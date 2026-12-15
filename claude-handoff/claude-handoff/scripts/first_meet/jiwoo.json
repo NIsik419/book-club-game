@@ -1,0 +1,105 @@
+{
+  "id": "first_meet.jiwoo",
+  "type": "first_meet",
+  "heroine": "jiwoo",
+  "background": "stacks",
+  "title": "민지우 (에세이·시): 모서리가 뚱뚱한 책",
+  "lines": [
+    {
+      "speaker": null,
+      "text": "서가 끝 창가 의자에 누가 앉아 있었다. 작은 시집이 얼굴을 반쯤 가리고 있다."
+    },
+    {
+      "speaker": null,
+      "text": "눈이 마주치자, 시집이 조금 더 올라갔다."
+    },
+    {
+      "speaker": "jiwoo",
+      "expr": "shy",
+      "text": "아… 죄, 죄송해요. 여기 앉으시는 줄 몰랐어요.",
+      "name": "???"
+    },
+    {
+      "speaker": "player",
+      "text": "아니에요, 책 꽂으러 온 거예요."
+    },
+    {
+      "speaker": "jiwoo",
+      "expr": "shy",
+      "text": "…그 책, {bookTitle}. 노트에서 봤어요. 제가 좋아하는 책이라서… 누가 읽었나 궁금했어요.",
+      "name": "???"
+    },
+    {
+      "speaker": "jiwoo",
+      "expr": "shy",
+      "text": "민지우예요. 에세이랑 시를… 좋아해요. 말은 잘 못 하는데, 글은 좋아해요."
+    },
+    {
+      "choice": [
+        {
+          "text": "그 책에서 좋았던 문장 있어요?",
+          "lines": [
+            {
+              "speaker": "jiwoo",
+              "expr": "surprised",
+              "text": "네? 아, 저는… 마지막 쪽에 있는 문장이요."
+            },
+            {
+              "speaker": "jiwoo",
+              "expr": "shy",
+              "text": "말로 하면 부끄러우니까… 나중에 직접 찾아봐 주세요."
+            }
+          ]
+        },
+        {
+          "text": "저는 아직 시는 잘 모르겠어요.",
+          "lines": [
+            {
+              "speaker": "jiwoo",
+              "expr": "smile",
+              "text": "저도 처음엔 그랬어요. 다 이해 안 해도 돼요. 한 줄만 마음에 남으면 그걸로 충분해요."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "jiwoo",
+      "expr": "normal",
+      "text": "저는 책에 연필로 밑줄을 그어요. 좋은 문장 만나면 그 페이지 모서리도 접고요."
+    },
+    {
+      "speaker": "jiwoo",
+      "expr": "shy",
+      "text": "그래서 제 책은 다 모서리가 뚱뚱해요… 이상하죠."
+    },
+    {
+      "speaker": "player",
+      "text": "아뇨, 좋은데요. 그만큼 좋은 문장이 많았다는 거잖아요."
+    },
+    {
+      "speaker": "jiwoo",
+      "expr": "smile",
+      "text": "…그렇게 말해 준 사람, 처음이에요."
+    },
+    {
+      "speaker": "jiwoo",
+      "expr": "normal",
+      "text": "저기, 이거… 제가 아끼는 에세이예요. 아무 데나 펴서 읽어도 괜찮은 책이에요."
+    },
+    {
+      "speaker": "jiwoo",
+      "expr": "shy",
+      "text": "『보통의 존재』요. 좋은 문장 찾으면… 저한테도 알려 줄래요?"
+    },
+    {
+      "speaker": null,
+      "text": "시집 위로, 아까보다 조금 더 많은 얼굴이 보였다."
+    }
+  ],
+  "hook": {
+    "title": "보통의 존재",
+    "author": "이석원",
+    "query": "보통의 존재"
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "id": "first_meet.history",
+  "type": "first_meet",
+  "heroine": "history",
+  "background": "stacks",
+  "title": "[역사 부원] (역사·예술): 동아리방 해설사",
+  "lines": [
+    {
+      "speaker": null,
+      "text": "서가 안쪽, 미술 도록이 꽂힌 칸 앞에서 베레모를 쓴 사람이 커다란 화집을 펼쳐 보고 있었다."
+    },
+    {
+      "speaker": null,
+      "text": "발소리를 들었는지, 그녀가 손가락 하나를 세우며 돌아봤다."
+    },
+    {
+      "speaker": "history",
+      "expr": "smile",
+      "text": "쉿. 지금 막 1503년 피렌체에 도착했거든요. 다빈치가 이 그림을 그리기 시작한 해예요.",
+      "name": "???"
+    },
+    {
+      "speaker": "history",
+      "expr": "normal",
+      "text": "아, 놀라게 했나요? 새로 온 신입이죠. {bookTitle} 읽은 분.",
+      "name": "???"
+    },
+    {
+      "speaker": "history",
+      "expr": "smile",
+      "text": "저는 [역사 부원]. 역사랑 미술 담당이에요. 다들 저보고 동아리방 해설사래요."
+    },
+    {
+      "speaker": "history",
+      "expr": "normal",
+      "text": "역사는 연도 외우는 과목이라고들 하죠. 저는 반대로 생각해요. 역사는 이야기예요. 누가, 왜, 그날 그 선택을 했는지."
+    },
+    {
+      "choice": [
+        {
+          "text": "외우는 거 진짜 싫어했어요.",
+          "lines": [
+            {
+              "speaker": "history",
+              "expr": "smile",
+              "text": "다들 그래요. 그러니까 외우지 말고 들어요. 이야기는 외우려 하지 않아도 남거든요."
+            }
+          ]
+        },
+        {
+          "text": "그림에도 이야기가 있어요?",
+          "lines": [
+            {
+              "speaker": "history",
+              "expr": "surprised",
+              "text": "좋은 질문이에요! 그림 한 장에 그 시대 사람들 고민이 다 들어 있어요. 누가 돈을 댔는지, 왜 그 색을 썼는지까지."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "history",
+      "expr": "serious",
+      "text": "예를 들어 옛날엔 군청색 물감이 금만큼 비쌌어요. 그래서 그림 속 파란 옷은 아무나 못 입었죠."
+    },
+    {
+      "speaker": "history",
+      "expr": "normal",
+      "text": "그걸 알고 미술관에 가면, 그림이 갑자기 말을 걸어요. 저는 그 순간이 제일 좋아요."
+    },
+    {
+      "speaker": "player",
+      "text": "듣고 나니까 미술관 가 보고 싶어지네요."
+    },
+    {
+      "speaker": "history",
+      "expr": "smile",
+      "text": "그럼 성공이에요. 오늘 해설은 여기까지. 다음 회차는 유료랍니다. 책 한 권으로요."
+    },
+    {
+      "speaker": "history",
+      "expr": "normal",
+      "text": "『서양미술사』. 두꺼워서 겁나죠? 그림부터 넘겨 봐도 돼요."
+    },
+    {
+      "speaker": "history",
+      "expr": "smile",
+      "text": "마음에 드는 그림 하나 골라 오면, 그 뒷이야기 들려 줄게요."
+    }
+  ],
+  "hook": {
+    "title": "서양미술사",
+    "author": "E.H. 곰브리치",
+    "query": "서양미술사"
+  }
+}

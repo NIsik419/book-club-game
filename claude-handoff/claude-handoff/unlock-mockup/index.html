@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>히로인 해금 연출 시안</title>
+<meta name="claude:search" content="책 동아리 연애 시뮬레이션 게임의 새 부원 해금 연출 시안. 책이 크게 펼쳐지며 장르 색 빛이 나오고, 어두운 화면에 빛나는 대사, 캐릭터 일부를 확대한 컷인 세 번, 빛줄기와 큰 이름 글자가 깔린 전체샷 순서로 이어진다. 가로 폰 화면 크기 무대에서 다시 보기, 부원 바꾸기, 소리 켜기를 할 수 있다. 가챠 뽑기 연출, 캐릭터 획득 화면과 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+@property --c{syntax:'<color>';inherits:true;initial-value:#fff1cf}
+:root{color-scheme:dark;--bg:#1d130c;--ink:#f6ead8;--mute:#c9b49a;--gold:#e9c27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Gowun Batang",serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0 0 8px}
+.lead{color:var(--mute);margin:0 0 20px;max-width:64ch}
+.frame{background:#0d0805;border-radius:28px;padding:10px;box-shadow:0 20px 60px #000a,inset 0 0 0 2px #4a3322}
+.view{position:relative;width:100%;aspect-ratio:844/390;overflow:hidden;border-radius:20px}
+.stage{position:absolute;left:0;top:0;width:844px;height:390px;transform-origin:0 0;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse 60% 70% at 50% 55%,#6b4426 0%,transparent 70%),repeating-linear-gradient(180deg,transparent 0 86px,#26170c 86px 98px),
+  repeating-linear-gradient(90deg,#5b3a20 0 14px,#4a2f19 14px 22px,#6a4526 22px 30px,#3d2715 30px 38px,#7a5230 38px 46px,#4f331c 46px 58px),#3a2616}
+.L{position:absolute;inset:0}
+.shade{background:radial-gradient(ellipse at 50% 50%,transparent 30%,#0b0603 100%)}
+.dim{background:#0b0603;opacity:0}
+.tint{background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--c) 55%,transparent) 0%,transparent 62%);opacity:0;mix-blend-mode:screen}
+.rays{position:absolute;left:50%;top:50%;width:1100px;height:1100px;margin:-550px 0 0 -550px;opacity:0;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--c) 70%,transparent) 0deg 5deg,transparent 5deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 0%,#0008 30%,transparent 62%);mask:radial-gradient(circle,#000 0%,#0008 30%,transparent 62%)}
+.spin{animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+canvas{position:absolute;inset:0;pointer-events:none}
+.label{position:absolute;left:0;right:0;top:24px;text-align:center;font:700 17px "Gowun Batang",serif;color:#fff6e4;text-shadow:0 2px 10px #000;opacity:0}
+.label small{display:block;font:13px "Gowun Dodum",sans-serif;color:var(--mute);margin-top:2px}
+
+/* book */
+.persp{position:absolute;left:50%;top:50%;width:0;height:0;perspective:900px}
+.book{position:absolute;left:-120px;top:-82px;width:240px;height:164px;transform-style:preserve-3d;opacity:0}
+.pg{position:absolute;top:2px;width:118px;height:160px;border-radius:2px 6px 6px 2px;
+  background-image:repeating-linear-gradient(180deg,transparent 0 13px,#d9cba9 13px 14px),linear-gradient(90deg,#e5d7b9,#f8f0de 22%);background-size:80% 100%,100% 100%;background-repeat:no-repeat;background-position:60% 30px,0 0}
+.pg.l{left:2px;transform:scaleX(-1)}.pg.r{left:120px}
+.leaf{position:absolute;left:120px;top:2px;width:118px;height:160px;transform-origin:0 50%;background:linear-gradient(90deg,#e6d8bb,#fbf4e4 30%);border-radius:0 6px 6px 0;box-shadow:inset 1px 0 0 #d6c6a2}
+.cover{position:absolute;left:120px;top:0;width:122px;height:164px;transform-origin:0 50%;transform-style:preserve-3d}
+.cover i{position:absolute;inset:0;border-radius:3px 8px 8px 3px;backface-visibility:hidden}
+.cover .out{background:linear-gradient(90deg,#4b1d1a,#7a2c25 12%,#6a2520);box-shadow:inset 0 0 0 3px #5a221d,inset 0 0 0 5px #c9a160aa}
+.cover .out b{position:absolute;left:14px;right:14px;top:46px;text-align:center;font:700 14px/1.3 "Gowun Batang",serif;color:#e9c98d}
+.cover .in{background:#5a221d;transform:rotateY(180deg)}
+.gutter{position:absolute;left:120px;top:82px;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--c);
+  box-shadow:0 0 30px 18px var(--c),0 0 90px 50px color-mix(in srgb,var(--c) 60%,transparent);opacity:0;transform:translateZ(1px)}
+
+/* quote */
+.qs{opacity:0;background:radial-gradient(ellipse 70% 80% at 50% 55%,color-mix(in srgb,var(--c) 22%,#07040d) 0%,#05030a 75%)}
+.qs svg{position:absolute;left:50%;top:50%;width:300px;margin:-150px 0 0 -150px;opacity:.13}
+.qt{position:absolute;left:40px;right:40px;top:50%;transform:translateY(-50%);text-align:center;font:700 25px/1.4 "Gowun Batang",serif;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#fff),#fff 50%,color-mix(in srgb,var(--c) 55%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 10px color-mix(in srgb,var(--c) 85%,transparent))}
+.qt span{display:inline-block;opacity:0}
+
+/* cut-ins */
+.cs{opacity:0;background:#05030a}
+.cbg{position:absolute;inset:-40px;background-size:cover;background-position:center 20%;filter:blur(22px) brightness(.35) saturate(1.3)}
+.panel{position:absolute;left:277px;top:0;width:290px;height:390px;overflow:hidden;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 55%,#fff),color-mix(in srgb,var(--c) 70%,#1d130c));box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 70%,transparent),0 0 60px color-mix(in srgb,var(--c) 50%,transparent)}
+.panel img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none}
+.leak{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#fff7 48%,color-mix(in srgb,var(--c) 50%,transparent) 56%,transparent 70%);mix-blend-mode:screen;transform:translateX(-110%)}
+.pflash{position:absolute;inset:0;background:#fff;opacity:0}
+
+/* full shot */
+.fs{opacity:0;background:linear-gradient(118deg,#090611 0%,color-mix(in srgb,var(--c) 35%,#0d0816) 52%,color-mix(in srgb,var(--c) 70%,#fff) 115%)}
+.spines{position:absolute;inset:-120px;transform:rotate(-14deg);opacity:.18;
+  background:repeating-linear-gradient(180deg,transparent 0 92px,#000 92px 100px),repeating-linear-gradient(90deg,#fff3 0 10px,transparent 10px 16px,#fff1 16px 30px,transparent 30px 38px,#fff2 38px 46px,transparent 46px 60px)}
+.bign{position:absolute;left:-40px;top:122px;white-space:nowrap;font:700 118px/1 "Gowun Batang",serif;color:color-mix(in srgb,var(--c) 55%,#fff);opacity:0;transform:rotate(-7deg)}
+.streak{position:absolute;left:-300px;height:12px;width:1500px;border-radius:99px;transform-origin:50% 50%;mix-blend-mode:screen;filter:blur(1.5px);
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 80%,transparent) 30%,#fff 50%,color-mix(in srgb,var(--c) 80%,transparent) 70%,transparent)}
+.hero{position:absolute;left:300px;top:-30px;height:600px;transform-origin:50% 30%;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--c) 75%,transparent)) drop-shadow(0 6px 10px #0008)}
+.plate{position:absolute;right:26px;bottom:24px;text-align:right;opacity:0}
+.plate em{display:block;font:700 15px "Gowun Batang",serif;font-style:normal;color:color-mix(in srgb,var(--c) 60%,#fff);text-shadow:0 0 8px color-mix(in srgb,var(--c) 80%,transparent)}
+.plate b{display:block;font:700 30px/1.25 "Gowun Batang",serif;color:#fff;text-shadow:0 0 14px color-mix(in srgb,var(--c) 90%,transparent),0 2px 4px #000a}
+.plate span{display:inline-block;margin-top:4px;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--c);color:#130c06}
+.bar{position:absolute;right:-30px;bottom:30px;width:420px;height:70px;transform:skewX(-24deg);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 45%,transparent));opacity:0}
+
+.qbg{opacity:.55;background-image:none}
+.cgimg,.cgshade{display:none}
+.cgimg{position:absolute;left:0;top:0;width:844px;height:390px;object-fit:cover;object-position:50% 22%;transform-origin:40% 30%}
+.cgshade{position:absolute;inset:0;background:linear-gradient(205deg,transparent 48%,#0a0612d9 74%,#0a0612 100%),linear-gradient(0deg,#0a0612b3,transparent 38%)}
+.fs.hascg .cgimg,.fs.hascg .cgshade{display:block}
+.fs.hascg .hero,.fs.hascg .spines{display:none}
+.fs.hascg .bign{mix-blend-mode:screen}
+.flash{background:radial-gradient(circle,#fff 0%,#fff 40%,color-mix(in srgb,var(--c) 60%,#fff) 100%);opacity:0;pointer-events:none}
+.hint{position:absolute;left:26px;bottom:26px;font-size:13.5px;color:#fff6e4;opacity:0}
+.hint.on{animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.35}50%{opacity:1}}
+.skip{position:absolute;right:14px;top:12px;font-size:12px;color:#fff6e4cc;border:1px solid #fff6e455;border-radius:999px;padding:3px 10px;background:#0006}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#000c;color:#fff;padding:7px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .3s;white-space:nowrap}
+
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 6px}
+button{font:inherit;color:var(--ink);background:#2e1f13;border:1px solid #5a3d26;border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{background:#3b2818}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{background:#4a3220;border-color:var(--gold)}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.go{background:var(--gold);color:#1d130c;border-color:var(--gold);font-weight:700}
+.go:hover{background:#f3d396}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+section{margin-top:44px}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px}
+.tl{display:grid;gap:8px;margin:16px 0}
+.row{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.track{position:relative;height:30px;background:#2a1b10;border-radius:8px}
+.seg{position:absolute;top:0;bottom:0;border-radius:8px;padding:0 8px;display:flex;align-items:center;font-size:12.5px;color:#1d130c;white-space:nowrap;overflow:hidden}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.box{background:#2a1b10;border-radius:14px;padding:16px 18px}
+.box h3{margin:0 0 6px;font:700 16px "Gowun Batang",serif;color:var(--gold)}
+.box p{margin:0;font-size:14.5px;color:#e8dac4}
+code{font-size:13px;background:#1a110a;padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+pre{background:#140c07;border-radius:12px;padding:14px;font-size:12.5px;line-height:1.55;overflow-x:auto;margin:0;white-space:pre-wrap}
+.copy{float:right;min-height:36px;padding:4px 12px;font-size:13px;margin:0 0 6px 8px}
+@media(prefers-reduced-motion:reduce){.spin,.hint.on{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>새 부원 해금 연출</h1>
+<p class="lead">책이 크게 펼쳐지고, 어두운 화면에 첫 대사가 빛나고, 짧은 컷인 세 번 뒤에 전체샷이 나와요. 컷인은 따로 그림 없이 같은 그림을 확대해서 만들었어요. 연출 중에 화면을 탭하면 바로 전체샷으로 건너뛰어요.</p>
+
+<div class="frame"><div class="view" id="view">
+<div class="stage" id="stage">
+  <div class="L shade"></div>
+  <div class="L dim" id="dim"></div>
+  <div class="L" id="glow"><div class="rays" id="rays"></div><div class="L tint" id="tint"></div></div>
+  <div class="label" id="label"></div>
+  <div class="persp" id="persp"><div class="book" id="book">
+    <div class="pg l"></div><div class="pg r"></div>
+    <div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div>
+    <div class="gutter" id="gutter"></div>
+    <div class="cover" id="cover"><i class="out"><b id="ctitle"></b></i><i class="in"></i></div>
+  </div></div>
+
+  <div class="L qs" id="qs"><div class="cbg qbg" id="qbg"></div><svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="40" stroke-dasharray="2 3"/><path d="M50 32c-8-5-19-6-28-4v40c9-2 20-1 28 4 8-5 19-6 28-4V28c-9-2-20-1-28 4Z"/><path d="M50 32v40"/></svg><div class="qt" id="qt"></div></div>
+
+  <div class="L cs" id="cs"><div class="cbg" id="cbg"></div><div class="panel"><img id="cimg" alt=""><div class="leak" id="leak"></div><div class="pflash" id="pflash"></div></div></div>
+
+  <div class="L fs" id="fs">
+    <div class="spines"></div>
+    <img class="cgimg" id="cgimg" alt=""><div class="cgshade"></div>
+    <div class="bign" id="bign"></div>
+    <div id="streaks"></div>
+    <img class="hero" id="hero" alt="">
+    <div class="bar" id="bar"></div>
+    <div class="plate" id="plate"><em id="ptitle"></em><b id="pname"></b><span id="pgenre"></span></div>
+  </div>
+
+  <canvas id="fx" width="844" height="390"></canvas>
+  <div class="L flash" id="flash"></div>
+  <div class="hint" id="hint">탭해서 첫 만남 보기 ▸</div>
+  <div class="skip" id="skip">탭해서 건너뛰기 ▸▸</div>
+  <div class="toast" id="toast"></div>
+</div>
+</div></div>
+
+<div class="ctl">
+  <button class="go" id="play">▶ 다시 보기</button>
+  <button id="snd" aria-pressed="true">소리 켜짐</button>
+  <button id="slow" aria-pressed="false">느리게 보기</button>
+</div>
+<div class="ctl" id="chips"></div>
+<p class="note">한채린은 새로 만든 해금 CG를 전체샷과 컷인에 그대로 썼어요. 다른 부원은 서 있는 그림에서 흰 배경만 지운 거예요. 경영 부원은 아직 그림이 없어서 임시 그림이고, 책 제목과 전체샷 제목은 예시예요.</p>
+
+<section>
+<h2>9초 안에 끝나요</h2>
+<p class="lead">레퍼런스보다 덜 움직이게, 장면마다 동작을 하나씩만 넣었어요. 처음 만나는 부원일 때만 전체를 보여 주고, 다시 보기에선 탭 한 번에 전체샷으로 가요.</p>
+<div class="tl" id="tl"></div>
+</section>
+
+<section>
+<h2>이런 그림이 있으면 훨씬 좋아져요</h2>
+<p class="lead">지금은 서 있는 그림을 기울이고 빛을 덧대서 전체샷을 만들었어요. 부원마다 가로 CG 한 장이 있으면 전체샷이 레퍼런스처럼 배경까지 꽉 차요. 컷인은 그 CG를 잘라 쓰면 되니까 그림은 한 장이면 돼요.</p>
+<div class="cols">
+  <div class="box"><h3>가로 CG 1장 (필수)</h3><p>1216×832 가로, 배경 있음, 투명 배경 끄기. 비스듬한 각도에 바람, 펼친 책에서 장르 색 빛이 올라오는 장면. 이게 전체샷이에요.</p></div>
+  <div class="box"><h3>컷인은 잘라서</h3><p>CG를 업스케일해 두면 눈, 손에 든 책, 머리 장식을 잘라도 선명해요. 세 군데가 화면 안에 잘 보이게 그려지면 충분해요.</p></div>
+  <div class="box"><h3>맞추면 좋은 것</h3><p>장르 색을 빛 색으로 넣기(예: 아라는 하늘색 빛). 얼굴은 화면 오른쪽 위 3분의 1쯤, 오른쪽 아래는 이름이 들어가니 비워 두기.</p></div>
+</div>
+<p class="note" style="margin-top:16px">서아라 예시 프롬프트예요. Reference는 늘 쓰던 대로 아라 그림에 Style only로 두면 돼요.</p>
+<div style="margin-top:6px"><button class="copy" data-t="pa">프롬프트 복사</button><button class="copy" data-t="pu">제외 태그 복사</button>
+<pre id="pa">1girl, solo, adult, mature female, 20 years old, natural proportions, golden blonde hair, long messy side ponytail, navy scrunchie, star hair ornament, pink eyes, wink, grin, gyaru, light makeup, star earrings, school uniform, open navy blazer, loose red necktie, beige cardigan tied around waist, pleated skirt, holding open book, galaxy print book cover, glowing pages, light blue light rising from book, floating pages, stars, dutch angle, dynamic angle, from side, looking back at viewer, wind, hair blowing, library, tall bookshelves, evening, light rays, light blue light streaks, sparkle, light particles, depth of field, cowboy shot, wide shot, painterly, delicate lineart, sparkling eyes, detailed eyes, warm lighting, best quality, very aesthetic, masterpiece</pre>
+<pre id="pu" style="margin-top:8px">child, loli, petite, flat chest, large breasts, huge breasts, nsfw, cleavage, underwear, panties, lowres, bad anatomy, bad hands, extra fingers, missing fingers, blurry, jpeg artifacts, text, watermark, signature, multiple views, flat color, multicolored hair, gradient hair, pink hair, simple background, white background</pre></div>
+</section>
+
+<section>
+<h2>프론트로 옮길 때</h2>
+<p class="lead">지금 코드의 <code>UnlockEvent.tsx</code> 에서 실루엣 공개 부분만 이 연출로 바꾸고, 끝에서 탭하면 원래대로 <code>StoryPlayer</code> 첫 만남 장면으로 가요. 코드는 아직 안 건드렸어요.</p>
+<div class="cols">
+  <div class="box"><h3>장면 네 개, 상태 하나</h3><p><code>phase</code> 를 book, quote, cutin, full 로 두고 장면마다 컴포넌트를 하나씩 만들어요. Framer Motion <code>useAnimate</code> 로 <code>await animate(...)</code> 를 차례로 부르면 이 시안 순서 그대로예요. 탭하면 <code>setPhase('full')</code>.</p></div>
+  <div class="box"><h3>컷인 데이터</h3><p>부원마다 <code>cutins: [{x, y, zoom}]</code> 세 개만 두면 돼요. 그림 속 초점 위치를 비율로 적고, 그 점이 가운데 오게 확대해서 살짝 밀어요. 가로 CG가 생기면 숫자만 바꾸면 돼요.</p></div>
+  <div class="box"><h3>장르 색 하나로 전부</h3><p>장르마다 색 하나를 <code>style={{ '--c': color }}</code> 로 넘기면 빛, 대사 글자, 빛줄기, 이름표가 다 따라와요. <code>@property --c</code> 를 선언하면 흰 빛에서 장르 색으로 부드럽게 바뀌어요.</p></div>
+  <div class="box"><h3>파티클과 소리</h3><p>파티클은 캔버스 하나에 requestAnimationFrame 루프라서 훅 하나면 돼요. 소리는 지금 브라우저에서 바로 만든 소리라, 나중에 mp3 다섯 개(책장, 상승음, 번쩍, 컷인, 등장)로 바꾸면 돼요.</p></div>
+</div>
+</section>
+</main>
+
+<script>
+{
+const H=[
+ {id:'seoha',name:'윤서하',en:'YUN SEOHA',sub:'부장',g:'문학',c:'#f5b942',book:'데미안',time:'첫 오후',img:'img/seoha.webp',q:'첫 장을 넘긴 순간부터, 넌 우리 부원이야.',cuts:[[.47,.2,3.2],[.7,.13,3.4],[.2,.7,2.4]]},
+ {id:'chaerin',name:'한채린',en:'HAN CHAERIN',g:'추리',c:'#9b6bff',book:'용의자 X의 헌신',time:'비 오는 밤',img:'img/chaerin.webp',cg:'cg/chaerin.webp',cgCuts:[[.35,.2,3],[.36,.42,2.4],[.6,.56,1.9]],q:'진실은 언제나, 마지막 장에 숨어 있어.',cuts:[[.53,.2,3.3],[.58,.13,4],[.58,.52,2.6]]},
+ {id:'ara',name:'서아라',en:'SEO ARA',g:'SF·판타지',c:'#4cc3ff',book:'삼체',time:'한낮',img:'img/ara.webp',q:'이 우주 어딘가엔, 우리가 읽을 별이 있어!',cuts:[[.5,.2,3.2],[.68,.24,3],[.18,.6,2.6]]},
+ {id:'jiwoo',name:'민지우',en:'MIN JIWOO',g:'에세이·시',c:'#ff8fb6',book:'언어의 온도',time:'창가의 오후',img:'img/jiwoo.webp',q:'말 대신… 이 문장을 건넬게요.',cuts:[[.44,.21,2.6],[.47,.13,3.6],[.67,.12,3.8]]},
+ {id:'soeun',name:'백소은',en:'BAEK SOEUN',g:'인문·과학',c:'#36dcc4',book:'코스모스',time:'실험 끝난 저녁',img:'img/soeun.webp',q:'모르는 건, 물어보면 돼. 끝날 때까지.',cuts:[[.53,.1,3.6],[.6,.45,2.8],[.8,.84,2.8]]},
+ {id:'history',name:'역사 부원',en:'HISTORY & ART',tbd:1,g:'역사·예술',c:'#e8495e',book:'총, 균, 쇠',time:'피렌체의 오후',img:'img/history.webp',q:'모든 그림 뒤엔, 아직 못 들은 이야기가 있어요.',cuts:[[.47,.16,3.3],[.85,.24,3],[.58,.6,2.6]]},
+ {id:'otaku',name:'만화 부원',en:'MANGA & NOVEL',tbd:1,g:'만화·라노벨·웹소설',c:'#c4f43a',book:'원피스 1',time:'새벽',img:'img/otaku.webp',q:'다음 화까지 못 기다려. 같이 읽자.',cuts:[[.55,.17,3.3],[.2,.33,2.6],[.55,.55,3]]},
+ {id:'business',name:'경영 부원',en:'BUSINESS',tbd:1,g:'경제경영·자기계발',c:'#ff9a3c',book:'부의 추월차선',time:'3시 2분',img:'img/business.svg',q:'책 한 권. 투자 대비 수익, 이만한 게 없어.',cuts:[[.5,.17,3],[.5,.4,2.6],[.5,.9,3]]}
+];
+const $=id=>document.getElementById(id);
+const st=$('stage'),view=$('view');
+let cur=1,run=0,state='idle',snd=true,slow=false,ac=null;
+new ResizeObserver(()=>{st.style.transform=`scale(${view.clientWidth/844})`}).observe(view);
+const imgs={};H.forEach(h=>{const i=new Image();i.src=h.cg||h.img;imgs[h.id]=i});
+
+$('chips').innerHTML=H.map((h,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===cur}"><i style="background:${h.c}"></i>${h.name} · ${h.g}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;for(const x of $('chips').children)x.setAttribute('aria-pressed',x===b);play()});
+$('play').onclick=()=>play();
+$('snd').onclick=e=>{snd=!snd;e.currentTarget.setAttribute('aria-pressed',snd);e.currentTarget.textContent=snd?'소리 켜짐':'소리 꺼짐'};
+$('slow').onclick=e=>{slow=!slow;e.currentTarget.setAttribute('aria-pressed',slow);play()};
+for(const b of document.querySelectorAll('.copy'))b.onclick=async()=>{const t=b.textContent;try{await navigator.clipboard.writeText($(b.dataset.t).textContent);b.textContent='복사됨'}catch(_){b.textContent='복사 안 됨'}setTimeout(()=>b.textContent=t,1500)};
+
+// sound
+function A(){if(!snd)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+function noise(a,dur){const b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;return s}
+function flick(t0){const a=A();if(!a)return;const t=a.currentTime+t0,s=noise(a,.09),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.frequency.value=2600+Math.random()*1500;f.Q.value=1.2;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.08);s.connect(f).connect(g).connect(a.destination);s.start(t)}
+function rise(d){const a=A();if(!a)return;const t=a.currentTime,o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain();o.type='sine';o2.type='triangle';
+  o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(900,t+d);o2.frequency.setValueAtTime(271,t);o2.frequency.exponentialRampToValueAtTime(1350,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);o2.connect(g);g.connect(a.destination);o.start(t);o2.start(t);o.stop(t+d);o2.stop(t+d)}
+function chime(base=784,vol=.12){const a=A();if(!a)return;const t=a.currentTime;[1,1.26,1.5,2].forEach((m,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=base*m;
+  g.gain.setValueAtTime(0,t+i*.04);g.gain.linearRampToValueAtTime(vol,t+i*.04+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.6);o.connect(g).connect(a.destination);o.start(t+i*.04);o.stop(t+1.7)})}
+function whoosh(v=.22){const a=A();if(!a)return;const t=a.currentTime,s=noise(a,.4),f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(6000,t+.25);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.1);g.gain.exponentialRampToValueAtTime(.001,t+.35);s.connect(f).connect(g).connect(a.destination);s.start(t)}
+function pad(){const a=A();if(!a)return;const t=a.currentTime;[220,277,330].forEach(f=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.4);g.gain.linearRampToValueAtTime(0,t+2);o.connect(g).connect(a.destination);o.start(t);o.stop(t+2.1)})}
+
+// particles
+const cx=$('fx').getContext('2d');let P=[],emit=0,col='#fff1cf',emitX=422,drift=0;
+function spawn(n,x,y,burst){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=burst?2+Math.random()*5:.3+Math.random()*1.2;
+  P.push({x:x+(burst?0:(Math.random()-.5)*160),y:y+(burst?0:(Math.random()-.5)*60),vx:Math.cos(a)*v,vy:burst?Math.sin(a)*v:-.6-Math.random()*1.6,l:1,s:1+Math.random()*2.6,d:.006+Math.random()*.012})}}
+function tick(){cx.clearRect(0,0,844,390);if(emit)spawn(emit,emitX,195,false);
+  if(drift&&Math.random()<drift)P.push({x:Math.random()*844,y:400,vx:(Math.random()-.5)*.4,vy:-.4-Math.random()*.8,l:1,s:.8+Math.random()*1.8,d:.004+Math.random()*.004});
+  cx.globalCompositeOperation='lighter';
+  P=P.filter(p=>(p.l-=p.d)>0);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy*=.99;cx.globalAlpha=p.l;cx.fillStyle=col;cx.beginPath();cx.arc(p.x,p.y,p.s,0,7);cx.fill();
+    cx.globalAlpha=p.l*.25;cx.beginPath();cx.arc(p.x,p.y,p.s*3.2,0,7);cx.fill()}
+  requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+
+const K=()=>slow?2.2:1;
+const wait=ms=>new Promise(r=>setTimeout(r,ms*K()));
+const all=[];
+const go=(el,kf,ms,o={})=>{const a=el.animate(kf,{duration:ms*K(),fill:'forwards',easing:'cubic-bezier(.2,.7,.2,1)',...o,delay:(o.delay||0)*K()});all.push(a);return a};
+function josa(w,a,b){const ch=w.trim().slice(-1);if(/[0-9]/.test(ch))return '013678'.includes(ch)?a:b;const c=ch.charCodeAt(0)-0xAC00;if(c<0||c>11171)return a;return c%28?a:b}
+function label(t,s){$('label').innerHTML=t+(s?`<small>${s}</small>`:'')}
+const show=(id,v)=>{$(id).style.opacity=v};
+
+function reset(h){
+  all.splice(0).forEach(a=>a.cancel());
+  st.style.setProperty('--c','#fff1cf');col='#fff1cf';P=[];emit=0;emitX=422;drift=0;
+  ['dim','tint','rays','label','book','gutter','qs','cs','fs','flash','hint','toast','plate','bign','bar'].forEach(i=>show(i,0));
+  $('rays').classList.remove('spin');$('hint').classList.remove('on');
+  for(const l of document.querySelectorAll('.leaf'))l.style.transform='';
+  $('ctitle').textContent=h.book;
+  $('qt').innerHTML=[...h.q].map(c=>`<span>${c===' '?'&nbsp;':c.replace(/[<>&]/g,'')}</span>`).join('');
+  const src=h.cg||h.img;$('cbg').style.backgroundImage=`url(${src})`;$('cimg').src=src;$('hero').src=h.img;
+  $('fs').classList.toggle('hascg',!!h.cg);if(h.cg)$('cgimg').src=h.cg;$('qbg').style.backgroundImage=h.cg?`url(${h.cg})`:'none';
+  $('bign').textContent=`${h.en}  ·  ${h.name}  ·  ${h.en}`;
+  $('ptitle').textContent=`『${h.book}』${josa(h.book,'과','와')} 함께한 ${h.time}`;
+  $('pname').textContent=h.name+(h.sub?' · '+h.sub:'');
+  $('pgenre').textContent=h.g+' 담당'+(h.tbd?' · 이름 미정':'');
+  $('streaks').innerHTML=[[60,-24,10],[150,-24,22],[230,-24,6],[300,-24,14],[110,-24,3]].map(([y,r,hh])=>`<div class="streak" style="top:${y}px;height:${hh}px;transform:rotate(${r}deg)"></div>`).join('');
+  show('skip',1);
+}
+
+async function play(){
+  const h=H[cur],me=++run;reset(h);state='run';
+  const ok=()=>me===run&&state==='run';
+  // 1 book: drop, open, flip, genre light, push in
+  go($('dim'),[{opacity:0},{opacity:.55}],500);
+  label(`『${h.book}』${josa(h.book,'을','를')} 서재에 꽂았어요`);go($('label'),[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],400);
+  go($('book'),[{opacity:0,transform:'translate(-60px,-70px) scale(.75) rotateX(20deg)'},{opacity:1,transform:'translate(-60px,0) scale(1)'}],550,{easing:'cubic-bezier(.3,1.4,.5,1)'});
+  await wait(600);if(!ok())return;
+  go($('book'),[{transform:'translate(-60px,0) scale(1)'},{transform:'translate(0,10px) scale(1.25) rotateX(18deg)'}],600);
+  go($('cover'),[{transform:'rotateY(0)'},{transform:'rotateY(-178deg)'}],600,{easing:'cubic-bezier(.5,0,.2,1)'});
+  flick(.1);
+  go($('gutter'),[{opacity:0,transform:'translateZ(1px) scale(.3)'},{opacity:.9,transform:'translateZ(1px) scale(1)'}],900);
+  await wait(400);if(!ok())return;
+  const leaves=[...document.querySelectorAll('.leaf')];
+  leaves.forEach((l,i)=>{go(l,[{transform:'rotateY(0)'},{transform:`rotateY(${-176+i}deg)`}],280,{delay:i*85,easing:'ease-in-out'});flick(i*.085*K()+.05)});
+  emit=1;
+  await wait(420);if(!ok())return;
+  st.style.setProperty('--c',h.c);col=h.c;
+  label(`${h.g} 장르 점수가 가득 찼어요`,'책 사이로 누군가의 기척이…');
+  go($('rays'),[{opacity:0},{opacity:.85}],800);$('rays').classList.add('spin');
+  go($('glow'),[{transform:'scale(.6)'},{transform:'none'}],800);
+  go($('tint'),[{opacity:0},{opacity:.9}],800);
+  rise(1.6*K());emit=3;
+  await wait(800);if(!ok())return;
+  go($('label'),[{opacity:1},{opacity:0}],300);
+  go($('persp'),[{transform:'scale(1)'},{transform:'scale(2.8)'}],750,{easing:'cubic-bezier(.6,0,.9,.6)'});
+  go($('gutter'),[{transform:'translateZ(1px) scale(1)'},{transform:'translateZ(1px) scale(5)'}],750,{easing:'ease-in'});
+  emit=7;
+  await wait(650);if(!ok())return;
+  // 2 quote
+  emit=0;chime(784,.1);
+  go($('flash'),[{opacity:0},{opacity:1}],120);
+  await wait(140);if(!ok())return;
+  ['book','label','dim','rays','tint'].forEach(i=>show(i,0));
+  show('qs',1);go($('flash'),[{opacity:1},{opacity:0}],500);
+  drift=.5;pad();
+  go($('qs').querySelector('svg'),[{transform:'scale(.9) rotate(-8deg)',opacity:0},{transform:'scale(1.05) rotate(4deg)',opacity:.13}],2000,{easing:'ease-out'});
+  [...$('qt').children].forEach((s,i)=>go(s,[{opacity:0,filter:'blur(6px)',transform:'translateY(6px)'},{opacity:1,filter:'blur(0)',transform:'none'}],420,{delay:250+i*38}));
+  await wait(250+h.q.length*38+1100);if(!ok())return;
+  // 3 cut-ins
+  await cutins(h,me);if(!ok())return;
+  await full(h,me);
+}
+
+function placeCut(img,fx,fy,z,dx,dy,s){
+  const H0=390*z*s,W0=H0*(img.naturalWidth/img.naturalHeight||.68);
+  return `translate(${145-fx*W0+dx}px,${195-fy*H0+dy}px) scale(${z*s*390/(img.naturalHeight||820)})`;
+}
+async function cutins(h,me){
+  const ok=()=>me===run&&state==='run';
+  const im=imgs[h.id];try{await im.decode()}catch(_){}
+  const ci=$('cimg');ci.style.width=(im.naturalWidth||560)+'px';ci.style.height=(im.naturalHeight||820)+'px';
+  whoosh();
+  go($('qs'),[{opacity:1},{opacity:0}],200);
+  show('cs',1);drift=.25;
+  const dirs=[[30,0],[0,-24],[-30,10]];
+  for(let i=0;i<3;i++){
+    const [fx,fy,z]=(h.cgCuts||h.cuts)[i],[dx,dy]=dirs[i];
+    if(i)whoosh(.16);
+    go($('pflash'),[{opacity:.9},{opacity:0}],220);
+    go(ci,[{transform:placeCut(im,fx,fy,z,dx,dy,1.08)},{transform:placeCut(im,fx,fy,z,0,0,1)}],620,{easing:'cubic-bezier(.15,.6,.3,1)'});
+    go($('leak'),[{transform:'translateX(-110%)'},{transform:'translateX(110%)'}],620,{easing:'ease-in-out'});
+    await wait(620);if(!ok())return;
+  }
+}
+async function full(h,me){
+  state='full';const ok=()=>me===run&&state==='full';
+  chime(1046,.13);whoosh(.25);
+  go($('flash'),[{opacity:0},{opacity:1}],110);
+  await wait(130);if(me!==run)return;
+  ['cs','qs','book','label','dim','rays','tint'].forEach(i=>{$(i).getAnimations().forEach(a=>a.cancel());show(i,0)});
+  st.style.setProperty('--c',h.c);col=h.c;
+  show('fs',1);show('skip',0);
+  go($('flash'),[{opacity:1},{opacity:0}],600,{easing:'ease-in'});
+  go($('hero'),[{transform:'translateX(60px) scale(1.18) rotate(-6deg)'},{transform:'translateX(0) scale(1) rotate(-3deg)'}],1100,{easing:'cubic-bezier(.15,.7,.2,1)'});
+  go($('cgimg'),[{transform:'scale(1.16) translate(18px,6px)'},{transform:'scale(1.03)'}],5200,{easing:'cubic-bezier(.15,.7,.2,1)'});
+  go($('bign'),[{opacity:0,transform:'translateX(80px) rotate(-7deg)'},{opacity:.16,transform:'translateX(-40px) rotate(-7deg)'}],5000,{easing:'linear'});
+  [...$('streaks').children].forEach((s,i)=>{const r=s.style.transform;go(s,[{transform:`translateX(-900px) ${r}`,opacity:0},{opacity:1,offset:.3},{transform:`translateX(700px) ${r}`,opacity:0}],900+i*120,{delay:80+i*90,easing:'cubic-bezier(.3,0,.3,1)'})});
+  spawn(90,560,150,true);drift=.6;emit=0;
+  await wait(650);if(!ok())return;
+  go($('bar'),[{opacity:0,transform:'skewX(-24deg) translateX(80px)'},{opacity:1,transform:'skewX(-24deg)'}],450);
+  go($('plate'),[{opacity:0,transform:'translateX(30px)'},{opacity:1,transform:'none'}],500,{delay:120});
+  await wait(900);if(me!==run)return;
+  state='done';show('hint','');$('hint').classList.add('on');
+}
+
+st.addEventListener('click',()=>{
+  if(state==='run'){const me=++run;all.splice(0).forEach(a=>a.cancel());emit=0;state='skip';full(H[cur],me);return}
+  if(state==='done'){const t=$('toast');t.textContent=`여기서 ${H[cur].name} 첫 만남 스토리로 넘어가요`;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,1800);return}
+  if(state==='idle')play();
+});
+
+const T=[['책 펼침',0,3,'#e9d9b8'],['빛나는 대사',3,5.2,'#9b6bff'],['컷인 세 번',5.2,7.1,'#4cc3ff'],['전체샷',7.1,8.8,'#f5b942']];
+$('tl').innerHTML=T.map(([n,a,b,c])=>`<div class="row"><span>${n}</span><div class="track"><div class="seg" style="left:${a/8.8*100}%;width:${(b-a)/8.8*100}%;background:${c}">${a.toFixed(1)}–${b.toFixed(1)}초</div></div></div>`).join('');
+
+reset(H[cur]);state='idle';show('skip',0);
+label('화면을 탭하거나 다시 보기를 눌러 보세요');show('label',1);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+{
+  "id": "first_meet.otaku",
+  "type": "first_meet",
+  "heroine": "otaku",
+  "background": "clubroom_evening",
+  "title": "[만화 부원] (만화·라노벨·웹소설): 배터리 3퍼센트",
+  "lines": [
+    {
+      "speaker": null,
+      "text": "동아리방 구석, 만화책이 탑처럼 쌓인 소파에 누가 반쯤 누워 있었다. 검은 트레이닝 재킷 소매가 손을 다 덮고 있다."
+    },
+    {
+      "speaker": "otaku",
+      "expr": "tired",
+      "text": "…어. 신입. 안녕. 나 정주행 끝내고 세 시간 잤어. 말 걸면 녹아.",
+      "name": "???"
+    },
+    {
+      "speaker": "player",
+      "text": "정주행이요?"
+    },
+    {
+      "speaker": "otaku",
+      "expr": "tired",
+      "text": "웹소설 연재분 따라잡기. 오늘이 마감이었어. 내가 정한 마감.",
+      "name": "???"
+    },
+    {
+      "speaker": null,
+      "text": "그때 내 가방 지퍼 사이로 『{bookTitle}』 표지가 삐죽 보였다."
+    },
+    {
+      "speaker": "otaku",
+      "expr": "excited",
+      "text": "…잠깐. 그거. 그거 너 읽었어? 어디까지? 아니, 다 읽었으니까 등록했겠지?!",
+      "name": "???"
+    },
+    {
+      "speaker": "otaku",
+      "expr": "excited",
+      "text": "나 [만화 부원]! 만화, 라노벨, 웹소설 담당! 방금까지 죽어 있던 건 잊어 줘!"
+    },
+    {
+      "choice": [
+        {
+          "text": "갑자기 엄청 살아나셨네요.",
+          "lines": [
+            {
+              "speaker": "otaku",
+              "expr": "excited",
+              "text": "원래 그래. 좋아하는 얘기 나오면 배터리 100퍼. 다른 얘기면 3퍼."
+            }
+          ]
+        },
+        {
+          "text": "제일 좋았던 장면 얘기해도 돼요?",
+          "lines": [
+            {
+              "speaker": "otaku",
+              "expr": "excited",
+              "text": "해도 되냐고? 해야지! 아니 잠깐, 내가 먼저. 아니야 너 먼저. 아 몰라, 동시에 말해!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "otaku",
+      "expr": "excited",
+      "text": "다들 만화는 가볍다고 하는데, 아니거든? 컷 하나에 표정 하나 넣으려고 작가가 며칠을 고민한다고."
+    },
+    {
+      "speaker": "otaku",
+      "expr": "tired",
+      "text": "…사실 여기 사람들한테 만화 얘기 길게 해 본 적 없어. 다들 진지한 책 읽잖아."
+    },
+    {
+      "speaker": "otaku",
+      "expr": "excited",
+      "text": "근데 넌 같은 편이니까. 앞으로 신간 나오면 무조건 너한테 먼저 말할 거야. 각오해."
+    },
+    {
+      "speaker": "otaku",
+      "expr": "excited",
+      "text": "입문용 하나 추천할게. 1권만 읽어 봐. 1권 끝나면 2권은 네 손이 알아서 집어."
+    },
+    {
+      "speaker": "otaku",
+      "expr": "excited",
+      "text": "『[추천 작품명]』! 다 읽으면 최애 캐릭터 누군지 말해 줘. 우리 싸우게 되더라도."
+    }
+  ],
+  "hook": {
+    "title": "[추천 작품명]",
+    "author": "",
+    "query": "라이트 노벨"
+  }
+}

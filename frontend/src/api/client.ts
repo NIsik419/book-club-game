@@ -1,0 +1,142 @@
+import type {
+  BookSearchItem, ChatMessage, GenreScore, HeroineDetail, HeroineState, Me,
+  RecommendationCard, RegisterBookResponse, TokenResponse, UserBook, UserBookStatus,
+} from './types'
+
+const TOKEN_KEY = 'bookclub.token'
+
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, message: string) {
+    super(message)
+  }
+}
+
+function headers(json = true): HeadersInit {
+  const h: Record<string, string> = {}
+  if (json) h['Content-Type'] = 'application/json'
+  const token = tokenStore.get()
+  if (token) h['Authorization'] = `Bearer ${token}`
+  return h
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers: headers(body !== undefined),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (res.status === 401) {
+    tokenStore.clear()
+    throw new ApiError(401, 'UNAUTHORIZED', '다시 로그인해 주세요.')
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ code: 'UNKNOWN', message: '문제가 생겼어요.' }))
+    throw new ApiError(res.status, err.code, err.message)
+  }
+  if (res.status === 204) return undefined as T
+  return res.json() as Promise<T>
+}
+
+// ---- auth / me
+export const authApi = {
+  signup: (email: string, password: string, nickname: string) =>
+    request<TokenResponse>('POST', '/auth/signup', { email, password, nickname }),
+  login: (email: string, password: string) =>
+    request<TokenResponse>('POST', '/auth/login', { email, password }),
+  me: () => request<Me>('GET', '/me'),
+  progress: (p: { prologueSeen?: boolean; tutorialDone?: boolean }) => request<Me>('PATCH', '/me/progress', p),
+}
+
+// ---- 책 검색 / 등록 / 서재
+export const bookApi = {
+  search: (q: string) => request<BookSearchItem[]>('GET', `/books/search?q=${encodeURIComponent(q)}`),
+  register: (isbn13: string, rating: number, review?: string) =>
+    request<RegisterBookResponse>('POST', '/books', { isbn13, rating, review }),
+  wantToRead: (isbn13: string, recommendedBy?: string) =>
+    request<UserBook>('POST', '/books/want', { isbn13, recommendedBy }),
+  mine: (status: UserBookStatus = 'READ') => request<UserBook[]>('GET', `/books/me?status=${status}`),
+  myBook: (id: number) => request<UserBook>('GET', `/books/me/${id}`),
+}
+
+// ---- 장르 점수
+export const genreApi = {
+  scores: () => request<GenreScore[]>('GET', '/genres/scores'),
+}
+
+// ---- 히로인 상태
+export const heroineApi = {
+  list: () => request<HeroineState[]>('GET', '/heroines'),
+  detail: (code: string) => request<HeroineDetail>('GET', `/heroines/${code}`),
+  setMain: (code: string) => request<void>('PUT', '/heroines/main', { code }),
+  firstMeetSeen: (code: string) => request<void>('POST', `/heroines/${code}/first-meet-seen`),
+}
+
+// ---- 대화 (SSE over fetch)
+export interface ChatStreamHandlers {
+  onChunk: (text: string) => void
+  onRecommendation?: (card: RecommendationCard) => void
+  onDone: (message: ChatMessage) => void
+  onError: (message: string) => void
+}
+
+export const chatApi = {
+  history: (code: string) => request<ChatMessage[]>('GET', `/chat/${code}/messages`),
+
+  /** EventSource 는 POST 를 못 해서 fetch 스트림을 직접 파싱 */
+  async send(code: string, content: string, h: ChatStreamHandlers, signal?: AbortSignal) {
+    const res = await fetch(`/api/chat/${code}/messages`, {
+      method: 'POST',
+      headers: { ...headers(true), Accept: 'text/event-stream' },
+      body: JSON.stringify({ content }),
+      signal,
+    })
+    if (!res.ok || !res.body) {
+      const err = await res.json().catch(() => ({ message: '답장을 못 받았어요.' }))
+      h.onError(err.message)
+      return
+    }
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buffer = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += value
+      let idx: number
+      while ((idx = buffer.indexOf('\n\n')) >= 0) {
+        const raw = buffer.slice(0, idx)
+        buffer = buffer.slice(idx + 2)
+        dispatch(raw, h)
+      }
+    }
+  },
+}
+
+function dispatch(raw: string, h: ChatStreamHandlers) {
+  let event = 'message'
+  const data: string[] = []
+  for (const line of raw.split('\n')) {
+    if (line.startsWith('event:')) event = line.slice(6).trim()
+    else if (line.startsWith('data:')) data.push(line.slice(5))
+  }
+  const payload = data.join('\n')
+  switch (event) {
+    case 'chunk':
+      h.onChunk(payload)
+      break
+    case 'recommendation':
+      h.onRecommendation?.(JSON.parse(payload))
+      break
+    case 'done':
+      h.onDone(JSON.parse(payload))
+      break
+    case 'error':
+      h.onError(JSON.parse(payload).message)
+      break
+  }
+}

@@ -1,0 +1,91 @@
+import { useMemo, useState } from 'react'
+
+/**
+ * 로비 배경 "A 나무 도서관": 호두나무 책장 + 아치 창 노을빛.
+ * public/assets/backgrounds/library.png 가 있으면 그 그림을 깔고 CSS 방은 숨김.
+ * 바닥에 러그·소파·테이블을 깔아 부원들이 모여 앉는 동아리방 느낌을 냄.
+ * 오른쪽 책장은 그림이 있어도 눌리는 자리(책장 책 열기)로 남음.
+ */
+const BOOK_COLORS = ['#8c3b2e', '#3f5e3a', '#2f4160', '#b8893a', '#e3d2ad', '#6d3a52', '#a4552f']
+
+function seeded(seed: number) {
+  let s = seed
+  return () => {
+    s = (s + 0x6d2b79f5) | 0
+    let t = Math.imul(s ^ (s >>> 15), 1 | s)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function ShelfRows({ seed }: { seed: number }) {
+  const rows = useMemo(() => {
+    const r = seeded(seed)
+    return Array.from({ length: 5 }, () => {
+      const books: { w: number; h: number; c: string; lean: boolean }[] = []
+      let width = 0
+      while (width < 76) {
+        const w = 7 + Math.floor(r() * 8)
+        const lean = r() < 0.06 && width < 50
+        books.push({ w, h: 52 + Math.floor(r() * 36), c: BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)], lean })
+        width += w + 1 + (lean ? 6 : 0)
+        if (r() < 0.08) width += 10
+      }
+      return books
+    })
+  }, [seed])
+  return (
+    <>
+      {rows.map((books, i) => (
+        <div className="shelf-row" key={i}>
+          {books.map((b, j) => (
+            <s key={j} className={b.lean ? 'lean' : ''} style={{ width: b.w, height: `${b.h}%`, background: b.c }} />
+          ))}
+        </div>
+      ))}
+    </>
+  )
+}
+
+const SPARKS: [number, number, number][] = [[18, 8, 0], [62, 24, 0.7], [30, 44, 1.3], [70, 58, 0.4], [20, 74, 1.0], [58, 4, 1.6]]
+
+export default function LobbyRoom({ sparkle, onShelfClick }: { sparkle: boolean; onShelfClick: () => void }) {
+  const [hasArt, setHasArt] = useState(false)
+  const particles = useMemo(() => {
+    const r = seeded(97)
+    return Array.from({ length: 14 }, () => ({
+      left: `${5 + r() * 90}%`, top: `${22 + r() * 60}%`,
+      delay: `${(r() * 7).toFixed(1)}s`, duration: `${(6 + r() * 4).toFixed(1)}s`,
+    }))
+  }, [])
+
+  return (
+    <div className={`room ${hasArt ? 'has-art' : ''}`}>
+      <img className="room-art" src="/assets/backgrounds/library.png" alt="" onLoad={() => setHasArt(true)}
+           onError={() => setHasArt(false)} />
+      <div className="room-wall" />
+      <div className="room-window" />
+      <div className="room-sill" />
+      <div className="room-shelf left"><ShelfRows seed={32} /></div>
+      <button className={`room-shelf right ${sparkle ? 'sparkle' : ''}`} onClick={onShelfClick} aria-label="책장 열기: 부원 명부">
+        <ShelfRows seed={9 + 4 * 17} />
+        {sparkle && (
+          <span className="shelf-stars">
+            {SPARKS.map(([x, y, d], i) => <b key={i} style={{ left: x, top: `${y}%`, animationDelay: `${d}s` }} />)}
+          </span>
+        )}
+      </button>
+      <div className="room-floor" />
+      <div className="room-rug" />
+      <div className="room-sofa left" />
+      <div className="room-sofa right" />
+      <div className="room-table"><i /><i /></div>
+      <div className="room-amb" />
+      <div className="room-particles">
+        {particles.map((p, i) => (
+          <i key={i} style={{ left: p.left, top: p.top, animationDelay: p.delay, animationDuration: p.duration }} />
+        ))}
+      </div>
+    </div>
+  )
+}

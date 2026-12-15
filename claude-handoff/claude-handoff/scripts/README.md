@@ -1,0 +1,60 @@
+# 책 동아리 스크립트 파일
+
+장면 하나 = JSON 파일 하나. 코드 베이스 밖에 따로 둔 원본이라, 나중에 백엔드가 `src/main/resources/scripts/` 로 복사해서 읽으면 돼.
+
+```
+prologue.json            서하 프롤로그
+tutorial.json            첫 책 등록 튜토리얼 말풍선 (키별 한 줄)
+first_meet/{code}.json   부원 첫 만남 (code = 이미지 폴더 이름: chaerin, ara, jiwoo, soeun, history, otaku, business)
+```
+
+## 장면 형식
+
+```json
+{
+  "id": "first_meet.chaerin",
+  "type": "first_meet",            // prologue | tutorial | first_meet
+  "heroine": "chaerin",            // 이 장면 주인공 (배경에 서 있는 그림)
+  "background": "clubroom_evening",// clubroom_day | clubroom_evening | stacks, 없으면 CSS 방
+  "title": "한채린 (추리): 동아리방의 셜록",
+  "lines": [ ... ],
+  "hook": { "title": "그리고 아무도 없었다", "author": "애거사 크리스티", "query": "그리고 아무도 없었다" }
+}
+```
+
+### 한 줄 (line)
+
+| 모양 | 뜻 |
+|---|---|
+| `{"speaker": "chaerin", "expr": "smile", "text": "..."}` | 부원 대사. `expr` 표정, 없으면 normal |
+| `{"speaker": "chaerin", "name": "???", ...}` | 이름 가림 (자기소개 전). 이름칸만 ??? 로 |
+| `{"speaker": null, "text": "..."}` | 나레이션 (이름칸 없음, 그림 유지) |
+| `{"speaker": "player", "text": "..."}` | 주인공 대사 (그림 바뀌지 않음, 이름칸은 닉네임 또는 "나") |
+| `{"choice": [{"text": "선택지", "lines": [ ... ]}, ...]}` | 선택지. 고른 쪽 `lines` 재생 후 다음 줄로 합류. 지금은 분위기용, 호감도 영향 없음 |
+
+### 치환자
+- `{nickname}` 가입 닉네임
+- `{bookTitle}` 방금 등록해서 해금을 일으킨 책 제목 (첫 만남 장면만)
+
+### 표정 (expr) → 그림 파일
+`heroines/{code}/standing_{expr}.png` 를 찾고, 없으면 `standing.png`. 그래서 지금은 표정 그림이 하나도 없어도 다 돌아가.
+
+| expr | 쓰는 부원 |
+|---|---|
+| normal | 전원 (기본 그림) |
+| smile | 전원 |
+| surprised | 전원 |
+| shy | 전원 (볼 홍조) |
+| serious | 전원 |
+| tired / excited | 만화 부원 전용 (이미 있는 standing_tired / standing_excited) |
+
+### hook
+장면 끝 추천 책. 채팅 추천 카드처럼 "읽을 책에 담기" 버튼으로 쓰면 돼. `query` 로 알라딘 검색. 스텁 모드 샘플 책과 제목이 같게 골라 둠 (만화 부원만 미정).
+
+### tutorial.json
+`bubbles` 키: intro, search, select, rate, result, result_literature, result_unmapped, done, skip. 지금 `TutorialPage` 의 guide(search/rate/result)를 이 파일로 바꾸면 돼.
+
+## 지금 코드와 다른 점 (코드 수정할 때 참고)
+- 지금은 `DataSeeder` 의 `firstMeetStory` 문자열("화자|대사")이라 표정·선택지·배경이 없어. 이 JSON 을 읽는 쪽으로 바꾸면 됨.
+- `ProloguePage` 가 마지막 줄 "그럼 첫 번째 책부터…"를 코드에서 붙이는데, 이 대사는 prologue.json 안에 들어 있어서 그 덧붙임은 빼야 해.
+- 시드의 아라 소개("핑크머리")는 옛 설정. 지금 그림은 금발 갸루라 스크립트도 금발로 씀.

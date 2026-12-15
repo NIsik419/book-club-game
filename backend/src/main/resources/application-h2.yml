@@ -1,0 +1,12 @@
+# Postgres 없이 바로 띄워볼 때: --spring.profiles.active=h2
+spring:
+  datasource:
+    url: jdbc:h2:mem:bookclub;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  h2:
+    console:
+      enabled: true

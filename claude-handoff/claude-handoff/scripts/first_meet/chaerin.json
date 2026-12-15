@@ -1,0 +1,99 @@
+{
+  "id": "first_meet.chaerin",
+  "type": "first_meet",
+  "heroine": "chaerin",
+  "background": "clubroom_evening",
+  "title": "한채린 (추리): 동아리방의 셜록",
+  "lines": [
+    {
+      "speaker": null,
+      "text": "노트에 『{bookTitle}』 제목을 적고 고개를 들었을 때, 맞은편 의자에 누군가 앉아 있었다. 언제부터였지?"
+    },
+    {
+      "speaker": "chaerin",
+      "expr": "serious",
+      "text": "움직이지 마. …오른손 검지, 종이에 살짝 베였지? 페이지를 급하게 넘긴 사람 손이야.",
+      "name": "???"
+    },
+    {
+      "speaker": "chaerin",
+      "expr": "normal",
+      "text": "소매 끝 커피 자국은 아직 덜 말랐고. 결론, 어젯밤 늦게까지 마지막 장을 붙잡고 있었다.",
+      "name": "???"
+    },
+    {
+      "choice": [
+        {
+          "text": "…맞아요. 어떻게 알았어요?",
+          "lines": [
+            {
+              "speaker": "chaerin",
+              "expr": "smile",
+              "text": "관찰이야. 탐정 소설 스무 권쯤 읽으면 너도 할 수 있어.",
+              "name": "???"
+            }
+          ]
+        },
+        {
+          "text": "그냥 찍은 거죠?",
+          "lines": [
+            {
+              "speaker": "chaerin",
+              "expr": "surprised",
+              "text": "어라, 들켰네. 반은 찍은 거 맞아. 커피 자국은 진짜고.",
+              "name": "???"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": null,
+      "text": "분홍 단발에 별 모양 핀, 트렌치코트. 그녀가 턱에 손을 괴고 한쪽 눈을 찡긋했다."
+    },
+    {
+      "speaker": "chaerin",
+      "expr": "smile",
+      "text": "한채린. 추리 소설 담당이야. 별명은 동아리방의 셜록. 내가 붙인 거지만."
+    },
+    {
+      "speaker": "chaerin",
+      "expr": "normal",
+      "text": "사실 너 처음 들어온 날부터 보고 있었어. 무슨 책을 고르나, 끝까지 읽나."
+    },
+    {
+      "speaker": "chaerin",
+      "expr": "serious",
+      "text": "추리 소설은 범인 알고 덮는 게 끝이 아니거든. 작가가 단서를 어디 숨겼는지 다시 넘겨 보는 데까지가 한 권이야."
+    },
+    {
+      "speaker": "chaerin",
+      "expr": "smile",
+      "text": "넌 두 권 다 끝까지 읽었더라. 합격."
+    },
+    {
+      "speaker": "player",
+      "text": "합격이요? 무슨 시험이었는데요?"
+    },
+    {
+      "speaker": "chaerin",
+      "expr": "smile",
+      "text": "그건 비밀. 탐정은 수법을 다 말하지 않는 법이야."
+    },
+    {
+      "speaker": "chaerin",
+      "expr": "normal",
+      "text": "그럼 다음 사건 의뢰. 외딴섬에 초대받은 열 명이 한 명씩 사라지는 이야기야."
+    },
+    {
+      "speaker": "chaerin",
+      "expr": "smile",
+      "text": "『그리고 아무도 없었다』. 다 읽으면 나한테 와. 범인 먼저 맞힌 사람이 커피 사기."
+    }
+  ],
+  "hook": {
+    "title": "그리고 아무도 없었다",
+    "author": "애거사 크리스티",
+    "query": "그리고 아무도 없었다"
+  }
+}

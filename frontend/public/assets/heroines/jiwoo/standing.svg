@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800">
+  <ellipse cx="200" cy="140" rx="85" ry="95" fill="#6aa37a"/>
+  <path d="M70 800 Q80 330 200 270 Q320 330 330 800 Z" fill="#6aa37a"/>
+  <rect x="40" y="690" width="320" height="70" rx="16" fill="#ffffff" opacity="0.85"/>
+  <text x="200" y="725" font-size="30" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" fill="#333">민지우</text>
+  <text x="200" y="752" font-size="18" text-anchor="middle" font-family="sans-serif" fill="#777">임시 이미지 · standing.png 로 교체</text>
+</svg>

@@ -1,0 +1,102 @@
+{
+  "id": "first_meet.business",
+  "type": "first_meet",
+  "heroine": "business",
+  "background": "clubroom_day",
+  "title": "[경영 부원] (경제경영·자기계발): 플래너 속 면담",
+  "lines": [
+    {
+      "speaker": null,
+      "text": "문을 열자, 테이블에 앉아 있던 사람이 손목시계를 내려다봤다."
+    },
+    {
+      "speaker": "business",
+      "expr": "normal",
+      "text": "3시 2분. 약속은 3시였지만, 신입이니까 2분은 봐줄게.",
+      "name": "???"
+    },
+    {
+      "speaker": "player",
+      "text": "저… 약속한 적 없는데요?"
+    },
+    {
+      "speaker": "business",
+      "expr": "smile",
+      "text": "내 플래너엔 적혀 있었어. '{bookTitle} 읽은 신입 오면 면담.' 두 권째 읽은 순간 예상했지.",
+      "name": "???"
+    },
+    {
+      "speaker": "business",
+      "expr": "smile",
+      "text": "[경영 부원]. 경제경영이랑 자기계발 담당. 동아리 예산도 내가 관리해. 간식비 포함."
+    },
+    {
+      "speaker": "business",
+      "expr": "normal",
+      "text": "하나만 물어볼게. 한 달에 책 몇 권 읽을 거야?"
+    },
+    {
+      "choice": [
+        {
+          "text": "한 달에 네 권이요!",
+          "lines": [
+            {
+              "speaker": "business",
+              "expr": "serious",
+              "text": "의욕은 좋아. 근데 첫 목표는 지킬 수 있는 숫자로 잡아야 돼. 두 권부터 하자. 넘기면 그때 올리고."
+            }
+          ]
+        },
+        {
+          "text": "음… 그냥 읽고 싶을 때요.",
+          "lines": [
+            {
+              "speaker": "business",
+              "expr": "smile",
+              "text": "솔직해서 좋네. 그럼 목표 말고 습관으로 가자. 자기 전에 딱 열 쪽. 그거면 돼."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "business",
+      "expr": "normal",
+      "text": "자기계발서는 다 뻔한 소리라고들 하잖아. 맞아, 뻔해. 문제는 그 뻔한 걸 아무도 안 한다는 거지."
+    },
+    {
+      "speaker": "business",
+      "expr": "smile",
+      "text": "그래서 난 한 권 읽으면 하나는 꼭 해 봐. 한 권에 하나. 그게 내 규칙이야."
+    },
+    {
+      "speaker": "business",
+      "expr": "normal",
+      "text": "이 플래너 보여? 다 그렇게 생긴 습관들이야. …아, 이 페이지는 보지 마."
+    },
+    {
+      "speaker": null,
+      "text": "접힌 페이지 귀퉁이에 '늦잠'이라고 작게 적혀 있었다."
+    },
+    {
+      "speaker": "business",
+      "expr": "shy",
+      "text": "…봤어? 못 본 걸로 해. 다음 분기 목표에 넣어 놨으니까."
+    },
+    {
+      "speaker": "business",
+      "expr": "smile",
+      "text": "자, 첫 과제. 습관 만드는 법을 제일 현실적으로 쓴 책이야."
+    },
+    {
+      "speaker": "business",
+      "expr": "normal",
+      "text": "『아주 작은 습관의 힘』. 다 읽으면 네가 해 볼 습관 하나 정해 와. 내 플래너에 같이 적어 둘게."
+    }
+  ],
+  "hook": {
+    "title": "아주 작은 습관의 힘",
+    "author": "제임스 클리어",
+    "query": "아주 작은 습관의 힘"
+  }
+}

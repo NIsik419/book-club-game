@@ -1,0 +1,134 @@
+import { useState, type FormEvent } from 'react'
+import { bookApi } from '../api/client'
+import type { BookSearchItem, RegisterBookResponse } from '../api/types'
+import BookCover from './BookCover'
+import ScoreBar from './ScoreBar'
+import Stars from './Stars'
+import UnlockEvent from './UnlockEvent'
+
+type Step = 'search' | 'rate' | 'result' | 'unlock'
+
+interface Props {
+  /** 서재의 "읽을 책"에서 바로 등록할 때 */
+  initialBook?: BookSearchItem
+  /** 튜토리얼에서 단계마다 서하가 말해 줄 대사 */
+  guide?: Partial<Record<Step, string>>
+  onFinished: (result: RegisterBookResponse | null) => void
+}
+
+/** 책 등록: 알라딘 검색 → 선택 → 별점 + 한 줄 리뷰 → 점수 애니메이션 → (해금 시) 첫 만남 스토리 */
+export default function RegisterFlow({ initialBook, guide, onFinished }: Props) {
+  const [step, setStep] = useState<Step>(initialBook ? 'rate' : 'search')
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<BookSearchItem[]>([])
+  const [searching, setSearching] = useState(false)
+  const [book, setBook] = useState<BookSearchItem | null>(initialBook ?? null)
+  const [rating, setRating] = useState(4)
+  const [review, setReview] = useState('')
+  const [result, setResult] = useState<RegisterBookResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const search = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!query.trim()) return
+    setSearching(true)
+    setError(null)
+    try {
+      setResults(await bookApi.search(query.trim()))
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  const submit = async () => {
+    if (!book) return
+    setSaving(true)
+    setError(null)
+    try {
+      const res = await bookApi.register(book.isbn13, rating, review.trim() || undefined)
+      setResult(res)
+      setStep('result')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const guideLine = guide?.[step]
+
+  return (
+    <div className="register">
+      {guideLine && <div className="guide-bubble"><strong>서하</strong> {guideLine}</div>}
+      {error && <p className="error">{error}</p>}
+
+      {step === 'search' && (
+        <>
+          <form className="search-form" onSubmit={search}>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="책 제목이나 작가" autoFocus />
+            <button disabled={searching}>{searching ? '…' : '검색'}</button>
+          </form>
+          <ul className="search-results">
+            {results.map((b) => (
+              <li key={b.isbn13} className={b.alreadyRead ? 'disabled' : ''}
+                  onClick={() => { if (!b.alreadyRead) { setBook(b); setStep('rate') } }}>
+                <BookCover title={b.title} coverUrl={b.coverUrl} small />
+                <div>
+                  <strong>{b.title}</strong>
+                  <span className="muted">{b.author}</span>
+                  <span className="genre-chip">{b.genreName ?? '장르 없음 (점수 없음)'}</span>
+                  {b.alreadyRead && <span className="muted">이미 서재에 있어요</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {!searching && results.length === 0 && (
+            <p className="muted center-text">스텁 모드라면 "추리", "삼체", "에세이" 같은 검색어로 해 봐요.</p>
+          )}
+        </>
+      )}
+
+      {step === 'rate' && book && (
+        <div className="rate">
+          <BookCover title={book.title} coverUrl={book.coverUrl} />
+          <h2>{book.title}</h2>
+          <p className="muted">{book.author}</p>
+          <span className="genre-chip">{book.genreName ?? '장르 없음'}</span>
+          <Stars value={rating} onChange={setRating} />
+          <input className="review-input" maxLength={100} value={review} onChange={(e) => setReview(e.target.value)}
+                 placeholder="한 줄 리뷰 (선택)" />
+          <div className="row">
+            {!initialBook && <button className="ghost" onClick={() => setStep('search')}>다시 고르기</button>}
+            <button className="primary" disabled={saving} onClick={submit}>{saving ? '등록 중…' : '다 읽었어요!'}</button>
+          </div>
+        </div>
+      )}
+
+      {step === 'result' && result && (
+        <div className="result">
+          <BookCover title={result.userBook.title} coverUrl={result.userBook.coverUrl} />
+          {result.genreCode ? (
+            <>
+              <p className="points-pop">+{result.pointsAdded}</p>
+              <ScoreBar label={result.genreName ?? ''} color="var(--accent)" from={result.scoreBefore}
+                        score={result.scoreAfter} threshold={result.threshold} />
+            </>
+          ) : (
+            <p className="muted">이 책은 아직 담당 부원이 없는 장르라 점수가 없어요.</p>
+          )}
+          <button className="primary" onClick={() =>
+            result.unlockedHeroines.length > 0 ? setStep('unlock') : onFinished(result)}>
+            {result.unlockedHeroines.length > 0 ? '어? 누가 온다…' : '확인'}
+          </button>
+        </div>
+      )}
+
+      {step === 'unlock' && result && (
+        <UnlockEvent heroines={result.unlockedHeroines} bookTitle={result.userBook.title} onDone={() => onFinished(result)} />
+      )}
+    </div>
+  )
+}

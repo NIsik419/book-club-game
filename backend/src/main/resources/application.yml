@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: book-club-game
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bookclub}
+    username: ${DB_USERNAME:bookclub}
+    password: ${DB_PASSWORD:bookclub}
+  jpa:
+    hibernate:
+      # 뼈대 단계라 update. 스키마가 굳으면 Flyway로 바꾸는 걸 추천
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: 8080
+
+jwt:
+  # 운영에서는 반드시 JWT_SECRET 환경변수로 32바이트 이상 값을 넣을 것
+  secret: ${JWT_SECRET:local-dev-secret-change-me-please-32bytes-min!!}
+  access-token-validity-minutes: ${JWT_VALIDITY_MINUTES:10080}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+aladin:
+  # stub: API 키 없이 내장 샘플 책으로 동작 / http: 실제 알라딘 Open API 호출
+  mode: ${ALADIN_MODE:stub}
+  ttb-key: ${ALADIN_TTB_KEY:}
+  base-url: https://www.aladin.co.kr/ttb/api
+
+llm:
+  # stub: 고정 응답을 한 글자씩 스트리밍 / 나중에 gemini, claude 구현체 추가
+  provider: ${LLM_PROVIDER:stub}
+  api-key: ${LLM_API_KEY:}
+  model: ${LLM_MODEL:}
+
+game:
+  points-per-book: 15
+  review-bonus: 0
+  unlock-threshold: 30
+  near-unlock-ratio: 0.8

@@ -1,0 +1,53 @@
+{
+  "id": "tutorial",
+  "type": "tutorial",
+  "heroine": "seoha",
+  "title": "첫 책 등록 튜토리얼 (서하 안내 말풍선)",
+  "bubbles": {
+    "intro": {
+      "speaker": "seoha",
+      "expr": "smile",
+      "text": "여기가 동아리 노트야. 다 읽은 책을 한 권씩 적어 두는 곳."
+    },
+    "search": {
+      "speaker": "seoha",
+      "expr": "normal",
+      "text": "최근에 읽은 책 제목이나 작가 이름으로 검색해 봐. 장르마다 담당 부원이 있어!"
+    },
+    "select": {
+      "speaker": "seoha",
+      "expr": "smile",
+      "text": "이 책 맞지? 표지 보니까 기억나는 장면 있어?"
+    },
+    "rate": {
+      "speaker": "seoha",
+      "expr": "normal",
+      "text": "별점이랑 한 줄 감상을 남겨 줘. 감상은 안 써도 괜찮아. 써 주면 나는 좋지만."
+    },
+    "result": {
+      "speaker": "seoha",
+      "expr": "smile",
+      "text": "장르 점수가 쌓였지? 30점이 되면 그 장르 부원이 동아리에 와."
+    },
+    "result_literature": {
+      "speaker": "seoha",
+      "expr": "shy",
+      "text": "어머, 문학이네? …나 지금 좀 기뻐."
+    },
+    "result_unmapped": {
+      "speaker": "seoha",
+      "expr": "normal",
+      "text": "이 책은 아직 담당 부원이 없는 장르네. 그래도 서재엔 잘 꽂아 둘게."
+    },
+    "done": {
+      "speaker": "seoha",
+      "expr": "smile",
+      "text": "첫 기록 완료! 이제 동아리방 구경하러 가자."
+    },
+    "skip": {
+      "speaker": "seoha",
+      "expr": "normal",
+      "text": "나중에 해도 돼. 책장은 어디 안 가니까."
+    }
+  }
+}

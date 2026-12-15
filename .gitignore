@@ -1,0 +1,13 @@
+.DS_Store
+.idea/
+*.iml
+.env
+node_modules/
+build/
+.gradle/
+dist/
+*.log
+.env.*
+# IDE/Eclipse 빌드 산출물
+bin/
+tsconfig.tsbuildinfo

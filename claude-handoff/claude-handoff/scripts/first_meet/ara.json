@@ -1,0 +1,96 @@
+{
+  "id": "first_meet.ara",
+  "type": "first_meet",
+  "heroine": "ara",
+  "background": "clubroom_day",
+  "title": "서아라 (SF·판타지): 지구인 발견!",
+  "lines": [
+    {
+      "speaker": null,
+      "text": "동아리방 문을 열자마자 이마에 포스트잇이 착 붙었다. '지구인 발견!!'"
+    },
+    {
+      "speaker": "ara",
+      "expr": "smile",
+      "text": "앗, 정통으로 맞았다! 미안미안, 원래 서하 언니 맞히려던 거야.",
+      "name": "???"
+    },
+    {
+      "speaker": null,
+      "text": "금발을 한쪽으로 높이 묶은 사람이 은하 무늬 표지의 책을 흔들며 다가왔다. 머리의 별 핀이 반짝였다."
+    },
+    {
+      "speaker": "ara",
+      "expr": "smile",
+      "text": "나 서아라! SF랑 판타지 담당. {bookTitle} 읽은 거 너지? 노트 보고 완전 소리 질렀잖아."
+    },
+    {
+      "speaker": "ara",
+      "expr": "surprised",
+      "text": "잠깐, 진짜 두 권이나 읽었어? 서하 언니가 시킨 거 아니고?"
+    },
+    {
+      "choice": [
+        {
+          "text": "재밌어서 읽은 건데요.",
+          "lines": [
+            {
+              "speaker": "ara",
+              "expr": "smile",
+              "text": "와, 찐이다. 나 이런 사람 기다렸어."
+            }
+          ]
+        },
+        {
+          "text": "사실 표지가 예뻐서…",
+          "lines": [
+            {
+              "speaker": "ara",
+              "expr": "smile",
+              "text": "인정! 표지 보고 고르는 거 완전 정답이야. 나도 이거 표지 보고 샀거든."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "ara",
+      "expr": "normal",
+      "text": "근데 다들 SF는 어렵다고 하더라. 과학 몰라도 돼. '만약에?' 하나만 있으면 돼."
+    },
+    {
+      "speaker": "ara",
+      "expr": "serious",
+      "text": "만약에 빛보다 빨리 못 가면? 만약에 외계인이 우리를 먼저 봤다면? …이런 거 생각하다 보면 밤새는 거야."
+    },
+    {
+      "speaker": "ara",
+      "expr": "shy",
+      "text": "사실 이 얘기 진지하게 들어 준 사람 별로 없어서… 나 좀 신났나 봐. 헤헤."
+    },
+    {
+      "speaker": "player",
+      "text": "아니에요. 듣는 거 재밌어요."
+    },
+    {
+      "speaker": "ara",
+      "expr": "surprised",
+      "text": "진짜? 그럼 나 앞으로 너한테 매일 떠들 거다?"
+    },
+    {
+      "speaker": "ara",
+      "expr": "smile",
+      "text": "그래서 말인데, 내 최애 하나 알려 줄게. 지구 바깥에서 신호가 오는 이야기야."
+    },
+    {
+      "speaker": "ara",
+      "expr": "smile",
+      "text": "『삼체』! 1권 다 읽으면 바로 연락해. 2권부터 진짜 미치거든. 스포는 절대 안 해. 아마도."
+    }
+  ],
+  "hook": {
+    "title": "삼체",
+    "author": "류츠신",
+    "query": "삼체"
+  }
+}

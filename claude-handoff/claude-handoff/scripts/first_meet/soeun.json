@@ -1,0 +1,112 @@
+{
+  "id": "first_meet.soeun",
+  "type": "first_meet",
+  "heroine": "soeun",
+  "background": "clubroom_day",
+  "title": "백소은 (인문·과학): 질문은 끝이 없어",
+  "lines": [
+    {
+      "speaker": null,
+      "text": "테이블 끝에서 흰 가운을 입은 사람이 책을 읽고 있었다. 페이지 넘기는 소리만 일정하게 들렸다."
+    },
+    {
+      "speaker": "soeun",
+      "expr": "normal",
+      "text": "…{bookTitle}. 네가 등록한 거지.",
+      "name": "???"
+    },
+    {
+      "speaker": "player",
+      "text": "네. 어떻게 아셨어요?"
+    },
+    {
+      "speaker": "soeun",
+      "expr": "normal",
+      "text": "노트 필체. 그리고 네 가방에 그 책이 꽂혀 있어.",
+      "name": "???"
+    },
+    {
+      "speaker": "soeun",
+      "expr": "normal",
+      "text": "백소은. 인문이랑 과학 담당. 실험 끝나고 바로 오는 거라 가운은 신경 쓰지 마."
+    },
+    {
+      "speaker": "soeun",
+      "expr": "normal",
+      "text": "질문 하나. 그 책 읽고 나서, 궁금한 거 생겼어?"
+    },
+    {
+      "choice": [
+        {
+          "text": "생겼어요. 근데 뭘 물어야 할지 모르겠어요.",
+          "lines": [
+            {
+              "speaker": "soeun",
+              "expr": "normal",
+              "text": "그게 정상이야. 질문은 원래 모양 없이 먼저 와."
+            },
+            {
+              "speaker": "soeun",
+              "expr": "shy",
+              "text": "…괜찮은 시작이네."
+            }
+          ]
+        },
+        {
+          "text": "음… 딱히 없는데요.",
+          "lines": [
+            {
+              "speaker": "soeun",
+              "expr": "serious",
+              "text": "그럼 아직 덜 읽은 거야."
+            },
+            {
+              "speaker": "soeun",
+              "expr": "normal",
+              "text": "…농담. 반만."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "soeun",
+      "expr": "normal",
+      "text": "나는 답보다 질문이 좋아. 답은 하나인데, 질문은 계속 늘어나거든."
+    },
+    {
+      "speaker": "soeun",
+      "expr": "normal",
+      "text": "별이 왜 빛나는지 물으면 핵융합이 나오고, 핵융합을 물으면 원자가 나와. 끝이 없어."
+    },
+    {
+      "speaker": "player",
+      "text": "그거… 안 피곤해요?"
+    },
+    {
+      "speaker": "soeun",
+      "expr": "shy",
+      "text": "…아니. 재밌어. 그런 얘기 들어 주는 사람이 있으면, 더."
+    },
+    {
+      "speaker": "soeun",
+      "expr": "normal",
+      "text": "…방금 건 못 들은 걸로 해."
+    },
+    {
+      "speaker": "soeun",
+      "expr": "normal",
+      "text": "이거. 우주 얘기부터 사람 얘기까지 다 들어 있어. 두꺼운데 아무 장이나 읽어도 돼."
+    },
+    {
+      "speaker": "soeun",
+      "expr": "normal",
+      "text": "『코스모스』. 다 읽으면 감상 말해. …들어 줄 테니까."
+    }
+  ],
+  "hook": {
+    "title": "코스모스",
+    "author": "칼 세이건",
+    "query": "코스모스"
+  }
+}

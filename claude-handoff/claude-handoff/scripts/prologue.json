@@ -1,0 +1,103 @@
+{
+  "id": "prologue",
+  "type": "prologue",
+  "heroine": "seoha",
+  "background": "clubroom_day",
+  "title": "프롤로그: 어서 와, 신입!",
+  "lines": [
+    {
+      "speaker": null,
+      "text": "학생회관 3층 복도 끝, 낡은 나무 문에 손글씨 팻말이 붙어 있다. '독서 동아리 — 신입 환영'"
+    },
+    {
+      "speaker": null,
+      "text": "노크를 하자마자 문이 활짝 열렸다."
+    },
+    {
+      "speaker": "seoha",
+      "expr": "smile",
+      "text": "어서 와, 신입! 진짜 와 줬구나."
+    },
+    {
+      "speaker": "seoha",
+      "expr": "smile",
+      "text": "나는 부장 윤서하. 고전 문학을 제일 좋아해. 부장이라고 불러도 되고, 서하라고 불러도 돼."
+    },
+    {
+      "speaker": "seoha",
+      "expr": "normal",
+      "text": "{nickname}, 맞지? 가입 신청서 글씨가 반듯해서 기억하고 있었어."
+    },
+    {
+      "speaker": null,
+      "text": "방 안은 생각보다 넓었다. 벽 한 면을 채운 책장, 창가 벤치, 둥근 테이블과 낡은 소파."
+    },
+    {
+      "speaker": null,
+      "text": "그런데 사람이 없다."
+    },
+    {
+      "speaker": "player",
+      "text": "저… 다른 부원분들은요?"
+    },
+    {
+      "speaker": "seoha",
+      "expr": "shy",
+      "text": "아, 그게… 다들 있긴 있어. 다만 각자 좋아하는 책 쪽에 숨어 있달까."
+    },
+    {
+      "speaker": "seoha",
+      "expr": "normal",
+      "text": "우리 동아리엔 장르마다 그 장르를 제일 좋아하는 부원이 한 명씩 있어. 추리, SF, 에세이, 과학… 성격도 다 제각각이야."
+    },
+    {
+      "speaker": "seoha",
+      "expr": "smile",
+      "text": "근데 다들 낯을 좀 가려. 자기 장르 책을 같이 읽어 준 사람한테만 마음을 여는 편이거든."
+    },
+    {
+      "choice": [
+        {
+          "text": "책을 읽으면 만날 수 있다는 거예요?",
+          "lines": [
+            {
+              "speaker": "seoha",
+              "expr": "smile",
+              "text": "정답. 읽은 책을 동아리 노트에 적어 두면, 그 장르 부원이 알아챌 거야."
+            }
+          ]
+        },
+        {
+          "text": "…좀 특이한 동아리네요.",
+          "lines": [
+            {
+              "speaker": "seoha",
+              "expr": "smile",
+              "text": "후후, 책 좋아하는 사람들은 원래 좀 그래. 대신 한번 친해지면 엄청 다정하다?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "seoha",
+      "expr": "normal",
+      "text": "읽은 책을 등록하면 그 장르에 점수가 쌓여. 두 권쯤 읽으면 담당 부원이 '어, 이 사람 내 책 읽었네?' 하고 찾아올 거야."
+    },
+    {
+      "speaker": "seoha",
+      "expr": "serious",
+      "text": "아, 다 읽은 책만이야. 읽은 척은 금방 들키거든. 특히 추리 쪽 애한테는."
+    },
+    {
+      "speaker": "seoha",
+      "expr": "smile",
+      "text": "오늘부터 이 방엔 {nickname} 자리도 있어. 저기 비어 있는 소파들 보이지? 언젠가 다 채워지면 좋겠다."
+    },
+    {
+      "speaker": "seoha",
+      "expr": "normal",
+      "text": "그럼 첫 번째 책부터 같이 등록해 볼까? 최근에 읽은 책, 아무거나 괜찮아."
+    }
+  ]
+}
