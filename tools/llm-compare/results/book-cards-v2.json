@@ -1,0 +1,883 @@
+[
+  {
+    "item_ids": [
+      1
+    ],
+    "book": "데미안",
+    "author": "헤르만 헤세",
+    "kakao": {
+      "title": "데미안",
+      "authors": "헤르만 헤세",
+      "translators": "전영애",
+      "publisher": "민음사",
+      "datetime": "2009-01-20",
+      "contents": "따스한 가정에서 착하게 살아가던 싱클레어 앞에 어느 날 신비한 소년 데미안이 나타나 성서 속 카인과 아벨 이야기로 선악의 진실을 하나씩 가르치기 시작한다. 내면의 선악 사이에서 고뇌하던 싱클레어는 유혹을 이기지 못하고 거리로 나가 금지된 쾌락을 추구하기도 하지만 베아트리체를 만나면서 어두운 내면을 이겨 낸다. 싱클레어가 그린 베아트리체의 초상화는 어딘지 데미안과 닮았다. 데미안에 대한 동경과 강렬한 그리움 때문이다. 그러던 어느 날 싱클레어는 길에서",
+      "isbn": "9788937460449"
+    },
+    "kakao_result_count": 10,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "헤르만 헤세",
+        "original_title": "Demian. Die Geschichte von Emil Sinclairs Jugend",
+        "first_published_year": 1919,
+        "one_line_from_memory": "새는 알을 깰 고통을 겪으며 세계를 향해 날아간다.",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "따스한 울타리 속에서 자라난 소년 에밀 싱클레어가 신비로운 소년 막스 데미안을 만나고, 두 개의 세계(밝고 편안한 세계와 어둡고 거친 세계) 사이에서 방황하며 진정한 자아를 찾아가는 이야기.",
+      "themes": [
+        "자아 탐구",
+        "성장통",
+        "선과 악의 이중성"
+      ],
+      "characters": [
+        {
+          "name": "에밀 싱클레어",
+          "role": "주인공",
+          "desc": "내면의 선과 악 사이에서 갈등하며 성장해 나가는 소년."
+        },
+        {
+          "name": "막스 데미안",
+          "role": "멘토",
+          "desc": "싱클레어에게 깊은 정신적 영향을 주는 비범하고 통찰력 있는 소년."
+        },
+        {
+          "name": "에바 부인",
+          "role": "정신적 안식처",
+          "desc": "데미안의 어머니이자 싱클레어가 그리워하는 궁극적인 모성애와 정신적 고향의 표상."
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "데미안은 싱클레어의 실제 인물인가, 아니면 내면의 분신인가?",
+          "side_a": "현실에 실존하며 싱클레어를 이끈 친구다.",
+          "side_b": "싱클레어가 만들어낸 정신적 자아이자 환영이다."
+        },
+        {
+          "question": "청소년기의 방황과 일탈은 성장에 꼭 필요한 과정인가?",
+          "side_a": "기존의 틀을 깨고 진정한 자아를 찾기 위해 필수적이다.",
+          "side_b": "불필요한 혼란이며 도덕적 규범을 지키는 것이 우선이다."
+        },
+        {
+          "question": "싱클레어가 겪는 고통은 타율적인가, 자발적인가?",
+          "side_a": "시대와 환경이 강요한 내면의 억압에서 오는 타율적 고통이다.",
+          "side_b": "스스로 알을 깨고 나오기 위해 겪어야만 하는 자발적 성장의 과정이다."
+        }
+      ],
+      "known_quotes": [
+        "새는 알을 깨고 나오기 위해 투쟁한다. 알은 세계이다. 태어나려는 자는 하나의 세계를 깨부수어야 한다."
+      ],
+      "spoiler_zones": [
+        {
+          "label": "데미안과 싱클레어의 결말",
+          "detail": "제1차 세계대전이 발발하고 참전한 싱클레어는 부상을 입고 야전병원에서 데미안과 재회한다. 데미안은 싱클레어에게 앞으로 힘들 때면 자신 안의 스승의 목소리를 들으라고 말한 뒤 사라지고, 싱클레어가 거울을 통해 자신의 내면을 들여다보았을 때 그것은 데미안과 완전히 닮아 있음을 깨닫는다."
+        }
+      ],
+      "unsure": []
+    }
+  },
+  {
+    "item_ids": [
+      2
+    ],
+    "book": "어린 왕자",
+    "author": "생텍쥐페리",
+    "kakao": {
+      "title": "어린 왕자(초판본)(1943년 오리지널 초판본 표지디자인)",
+      "authors": "앙투안 드 생텍쥐페리",
+      "translators": "김미정",
+      "publisher": "더스토리",
+      "datetime": "2021-10-04",
+      "contents": "세상에서 가장 순수한 영혼, 《어린 왕자》 오리지널 초판본 표지디자인!  생텍쥐페리는 프랑스의 유명한 소설가로, 그의 작품 《어린 왕자》는 전 세계적으로 《성경》, 《자본론》 다음으로 많이 읽히는 책이다. 250여 개 언어로 번역되었고 1억 부 이상이 팔렸다. 그런데 아이러니하게도 《어린 왕자》는 프랑스가 아니라 미국 뉴욕에서 처음 출판되었다. 당시 생텍쥐페리는 제2차 세계대전으로 미국에서 망명 중이었고, 《어린 왕자》는 1943년 4월 6일에 영어판",
+      "isbn": "9791164455300"
+    },
+    "kakao_result_count": 10,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "앙투안 드 생텍쥐페리",
+        "original_title": "Le Petit Prince",
+        "first_published_year": 1943,
+        "one_line_from_memory": "사막에 추락한 조종사가 다른 별에서 온 어린 왕자를 만나 교감하는 이야기",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "비행 중에 사막에 불시착한 조종사가 자신이 살던 소행성을 떠나 여러 별을 여행하다 지구에 도착한 어린 왕자를 만나면서 벌어지는 이야기입니다.",
+      "themes": [
+        "관계와 길들여짐",
+        "순수함과 어른들의 세계",
+        "본질적인 것의 중요성"
+      ],
+      "characters": [
+        {
+          "name": "어린 왕자",
+          "role": "주인공",
+          "desc": "자신이 사랑하는 장미 한 송이를 남겨두고 여러 별을 여행하며 순수한 질문을 던지는 소년."
+        },
+        {
+          "name": "조종사",
+          "role": "화자",
+          "desc": "사막에 고장난 비행기를 불시착한 상태에서 어린 왕자를 만나 그의 이야기를 듣는 인물."
+        },
+        {
+          "name": "여우",
+          "role": "조력자",
+          "desc": "어린 왕자에게 관계와 '길들임'의 의미를 가르쳐주는 지혜로운 동물."
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "어른들이 아이들보다 눈에 보이는 물질적인 것에 더 집착하는 이유는 무엇일까요?",
+          "side_a": "사회적 책임과 생존을 위해 현실적인 가치에 집중해야 하기 때문이다.",
+          "side_b": "성장 과정에서 중요하고 본질적인 감수성을 잃어버렸기 때문이다."
+        },
+        {
+          "question": "여우가 말한 '길들인다'는 것은 진정한 관계에서 꼭 필요한 과정일까요?",
+          "side_a": "서로에게 특별한 존재가 되기 위해서는 시간과 공들임이 반드시 필요하다.",
+          "side_b": "관계가 깊어질수록 책임과 상처의 위험도 커지므로 부담이 될 수 있다."
+        },
+        {
+          "question": "어린 왕자가 자신의 별과 장미를 떠난 것은 무책임한 행동이었을까요?",
+          "side_a": "사랑하는 방식을 아직 몰랐기 때문에 겪어야 했던 성장통이었다.",
+          "side_b": "남겨진 장미의 입장을 생각하면 이기적이고 경솔한 행동이었다."
+        }
+      ],
+      "known_quotes": [
+        "가장 중요한 것은 눈에 보이지 않아.",
+        "너의 장미꽃이 그렇게 소중한 것은, 그 꽃을 위해 네가 애쓴 그 시간 때문이야."
+      ],
+      "spoiler_zones": [
+        {
+          "label": "어린 왕자의 결말",
+          "detail": "어린 왕자는 자신의 별로 돌아가기 위해 독이 있는 뱀에게 물리기를 선택하고 육체를 버린 채 별로 돌아갑니다."
+        }
+      ],
+      "unsure": [
+        "더스토리 출판사에서 나온 이 특정 초판본 번역본만의 독특한 서문이나 주석 내용에 대해서는 세부적으로 알지 못함."
+      ]
+    }
+  },
+  {
+    "item_ids": [
+      3
+    ],
+    "book": "그리고 아무도 없었다",
+    "author": "애거서 크리스티",
+    "kakao": {
+      "title": "그리고 아무도 없었다",
+      "authors": "애거서 크리스티",
+      "translators": "김남주",
+      "publisher": "황금가지",
+      "datetime": "2014-11-25",
+      "contents": "가디언》에서 선정한 애거서 크리스티 베스트 10 목록 및 전 세계적인 애거서 크리스티의 판매고와 애거서 크리스티 본인이 직접 뽑은 자신이 가장 좋아하는 작품 목록 등을 고려하여, 그녀의 작품들 중에서도 인기와 명성이 높은 작품들을 골라 선정하였다. 시리즈를 10권으로 제한하여 독자들의 접근성을 높였으며 새로이 현대적인 디자인을 입혔다. 『그리고 아무도 없었다 』는 출간 이래 세계에서 가장 많이 팔리고 있는 미스터리 소설로, 애거서 크리스티의 대표작이다",
+      "isbn": "9788960177758"
+    },
+    "kakao_result_count": 10,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "애거서 크리스티",
+        "original_title": "And Then There Were None",
+        "first_published_year": 1939,
+        "one_line_from_memory": "고립된 섬에 초대된 열 명의 사람들이 차례로 살해당하는 추리 소설",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "외부와 완전히 단절된 외딴섬의 저택에 초대받아 모인 여덟 명의 손님과 두 명의 하인 등 총 열 명의 사람이 서로를 알지 못한 채 영문도 모른 채 갇히게 되고, 동요 속에서 거실에 놓인 동요 가사대로 한 명씩 의문의 죽음을 맞이한다.",
+      "themes": [
+        "법과 정의",
+        "죄책감",
+        "고립과 공포"
+      ],
+      "characters": [
+        {
+          "name": "오언 부부",
+          "role": "주최자",
+          "desc": "손님들을 섬으로 초대했으나 끝내 모습을 드러내지 않는 인물"
+        },
+        {
+          "name": "베라 클레이소른",
+          "role": "손님 / 전직 가정교사",
+          "desc": "섬에 초대되어 온 침착하면서도 점차 불안에 떨게 되는 젊은 여성"
+        },
+        {
+          "name": "로런스 워스거브",
+          "role": "손님 / 판사",
+          "desc": "냉철하고 이성적인 판단을 내리려 하는 은퇴한 법조인"
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "법의 심판을 피해간 범죄자들을 사적으로 처단하는 것은 정의인가?",
+          "side_a": "합법적인 처벌을 받지 않은 악인을 벌하는 것은 또 다른 정의의 실현이다.",
+          "side_b": "어떤 이유에서든 사적 복수나 처단은 정당화될 수 없으며 또 다른 범죄일 뿐이다."
+        },
+        {
+          "question": "극한의 공포 상황에서 인간은 어디까지 이성적일 수 있는가?",
+          "side_a": "끝까지 이성을 유지하고 합리적인 해결책을 찾으려 노력해야 한다.",
+          "side_b": "극한의 상황에서는 생존 본능이 앞서 타인을 의심하고 무너질 수밖에 없다."
+        },
+        {
+          "question": "과거의 잘못은 시간이 흐르면 자연스럽게 잊혀지거나 용서받는가?",
+          "side_a": "지나간 일이며 반성했다면 어느 정도 묻어둘 수 있다.",
+          "side_b": "저지른 죄는 사라지지 않으며 언젠가는 대가를 치르게 된다."
+        }
+      ],
+      "known_quotes": [
+        "열 사람이 인형을 가지고 놀았네. 하나가 실수를 해서 아홉이 남았네."
+      ],
+      "spoiler_zones": [
+        {
+          "label": "범인의 정체",
+          "detail": "초대받은 열 명의 손님 중 한 명인 판사 로런스 워스거브가 스스로를 죽은 것처럼 위장하고 범행을 저지른 진범이다."
+        },
+        {
+          "label": "결말",
+          "detail": "모든 사람이 사망하여 섬에는 시신만 남게 되고, 나중에 병사가 섬을 수색하면서 이들의 범행 기록이 담긴 병속의 편지가 발견된다."
+        }
+      ],
+      "unsure": [
+        "한국어 번역본 판형에 따른 세부 등장인물 직업의 번역 차이"
+      ]
+    }
+  },
+  {
+    "item_ids": [
+      4
+    ],
+    "book": "용의자 X의 헌신",
+    "author": "히가시노 게이고",
+    "kakao": {
+      "title": "용의자 X의 헌신",
+      "authors": "히가시노 게이고",
+      "translators": "양억관",
+      "publisher": "재인",
+      "datetime": "2017-08-30",
+      "contents": "히가시노 게이고 문학의 정수로 일컬어지는 추리 소설 『용의자 X의 헌신』. 일본 문학 전문 번역가 양억관이 자신의 번역을 대폭 손질해 원작이 지닌 문학적 향기와 감동을 오롯이 되살려냈다. 일본 추리소설에서 흔히 보여 지는 잔혹함이나 엽기 호러가 아닌 사랑과 헌신이라는 고전적이며 낭만적인 테마를 미로처럼 섬세하게 엮어낸 슬프고 아름다운 이야기로, 제134회 나오키상을 수상했다.    도쿄 에도가와 인근 한 연립 주택에서 중년 남자가 모녀에 의해 살해된다",
+      "isbn": "9788990982704"
+    },
+    "kakao_result_count": 8,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "히가시노 게이고",
+        "original_title": "容疑者Xの献身",
+        "first_published_year": 2005,
+        "one_line_from_memory": "천재 수학자가 사랑하는 여인을 지키기 위해 완벽한 알리바이를 만드는 미스터리 소설",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "이혼 여성 야스코와 그녀의 딸이 우발적으로 전 남편을 살해한다. 이웃에 사는 천재 수학자 이시가미는 이 사실을 알고 그들의 완벽한 알리바이를 설계하기로 결심한다.",
+      "themes": [
+        "순수한 사랑과 헌신",
+        "천재성과 논리",
+        "죄책감과 희생"
+      ],
+      "characters": [
+        {
+          "name": "이시가미 데쓰야",
+          "role": "주인공 / 수학 교사",
+          "desc": "천재적인 두뇌를 가졌으나 삶에 회의를 느끼던 고등학교 수학 교사로, 이웃 모녀를 위해 목숨을 건 계획을 세운다."
+        },
+        {
+          "name": "구사나이 슌페이",
+          "role": "형사",
+          "desc": "사건을 파헤치는 형사로, 대학 동기인 유가와의 협력을 통해 사건의 실마리를 쫓는다."
+        },
+        {
+          "name": "유가와 마나부",
+          "role": "물리학자 / 갈릴레오",
+          "desc": "이시가미의 대학 동창이자 천재 물리학자로, 친구의 비범함을 알아차리고 사건의 수수께끼를 풀어간다."
+        },
+        {
+          "name": "하나오카 야스코",
+          "role": "용의자",
+          "desc": "딸을 지키기 위해 전 남편을 살해하게 된 전직 바 호프 종업원이다."
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "타인을 위한 극단적인 희생과 헌신은 도덕적으로 정당화될 수 있는가?",
+          "side_a": "사랑하는 사람을 지키기 위한 순수한 행위이므로 고결하다.",
+          "side_b": "어떤 이유에서든 범죄와 기만을 정당화하는 것은 사회적 정의에 어긋난다."
+        },
+        {
+          "question": "진실을 밝히는 것과 침묵을 지키는 것 중 무엇이 더 중요한 가치인가?",
+          "side_a": "법과 정의를 위해 진실은 반드시 밝혀져야 한다.",
+          "side_b": "소중한 사람의 평화와 안위가 법적 정의보다 우선할 수 있다."
+        },
+        {
+          "question": "이시가미의 천재성은 축복인가, 비극인가?",
+          "side_a": "자신의 능력을 온전히 사랑을 위해 사용한 로맨틱한 선택이다.",
+          "side_b": "재능이 그릇된 방향으로 쓰여 비극을 초래한 안타까운 낭비이다."
+        }
+      ],
+      "known_quotes": [],
+      "spoiler_zones": [
+        {
+          "label": "알리바이의 트릭",
+          "detail": "이시가미는 살해된 시신이 야스코의 전 남편이 아닌, 신원 미상의 노숙자 시신이라는 트릭을 사용하여 경찰을 완전히 다른 방향으로 유도한다."
+        },
+        {
+          "label": "결말과 진실",
+          "detail": "이시가미는 자신이 야스코를 스토킹한 범인인 것처럼 자백하여 야스코를 보호하려 하지만, 유가와에 의해 진실이 밝혀지고 야스코 역시 자수하게 되며 이시가미는 오열한다."
+        }
+      ],
+      "unsure": []
+    }
+  },
+  {
+    "item_ids": [
+      5
+    ],
+    "book": "프로젝트 헤일메리",
+    "author": "앤디 위어",
+    "kakao": {
+      "title": "프로젝트 헤일메리",
+      "authors": "앤디 위어",
+      "translators": "강동혁",
+      "publisher": "알에이치코리아",
+      "datetime": "2026-02-19",
+      "contents": "전 세계 SF 팬들을 사로잡은 화제의 소설 《프로젝트 헤일메리》가 마침내 스크린으로 향한다. 한국에서도 초판 출간 이후 꾸준히 사랑받으며 “과학과 우주를 사랑하는 사람들에게 짜릿한” 순간을 선사해온 이 소설의 영화 판권은 치열한 경쟁 끝에 아마존 MGM이 따낸 지 5년 만에 막바지 작업만을 남겨두고 있다. 예고편 공개만으로 7억 회가 넘는 조회 수가 입증하듯, 영화 애호가뿐만 아니라 이 책의 영상화를 간절히 바라온 독자들도 한껏 기대감을 안고 개봉일을",
+      "isbn": "9788925588735"
+    },
+    "kakao_result_count": 8,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "Andy Weir",
+        "original_title": "Project Hail Mary",
+        "first_published_year": 2021,
+        "one_line_from_memory": "A lone astronaut wakes up with amnesia on a spaceship and must save Earth from an extinction-level threat.",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "Memory-less astronaut Ryland Grace wakes up aboard a spaceship light-years away from Earth with two dead crewmates. He must piece together his identity and solve a scientific mystery to save humanity from a stellar extinction event.",
+      "themes": [
+        "Survival",
+        "Science and Engineering",
+        "Friendship and Cooperation"
+      ],
+      "characters": [
+        {
+          "name": "Ryland Grace",
+          "role": "Protagonist",
+          "desc": "A former molecular biologist turned middle school science teacher who wakes up on a spaceship with amnesia."
+        },
+        {
+          "name": "Rocky",
+          "role": "Alien Companion",
+          "desc": "An alien engineer from the 40 Eridani system who becomes Grace's companion in deep space."
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "Is it ethical to embark on a suicide mission without the explicit consent of one's conscious self?",
+          "side_a": "Yes, survival of the species trumps individual autonomy.",
+          "side_b": "No, forced sacrifice violates fundamental human rights."
+        },
+        {
+          "question": "Can scientific cooperation bridge the gap between entirely different alien civilizations?",
+          "side_a": "Yes, the universal language of mathematics and science transcends biological differences.",
+          "side_b": "No, fundamental differences in psychology and communication would create insurmountable barriers."
+        },
+        {
+          "question": "Should personal survival be prioritized over a mission when the chances of success are extremely low?",
+          "side_a": "Every living being has a primal right to preserve their own life.",
+          "side_b": "A hero must put the greater good above their own survival regardless of the odds."
+        }
+      ],
+      "known_quotes": [
+        "Fist my bump!"
+      ],
+      "spoiler_zones": [
+        {
+          "label": "Rocky's survival",
+          "detail": "Rocky survives the dangerous mission, and Grace eventually rescues him instead of returning immediately to Earth."
+        },
+        {
+          "label": "Grace's past",
+          "detail": "It is revealed that Grace did not volunteer for the mission but was actually coerced and ultimately went because of cowardice regarding his mortality, which he later redeems."
+        }
+      ],
+      "unsure": [
+        "Exact release date in Korean translation or details of the movie adaptation progress."
+      ]
+    }
+  },
+  {
+    "item_ids": [
+      6
+    ],
+    "book": "삼체",
+    "author": "류츠신",
+    "kakao": {
+      "title": "삼체 1~3권 세트",
+      "authors": "류츠신",
+      "translators": "이현아",
+      "publisher": "자음과모음",
+      "datetime": "2024-06-07",
+      "contents": "SF의 신화가 된 류츠신『삼체』를 개정본으로 새롭게 만나다  오바마 전 미국 대통령이 선택하고, 노벨문학상 모옌이 극찬한 최고의 작품!  아시아 최초로 휴고상을 수상하며 SF 거장으로 등극한 류츠신의 대표작 『삼체』. 『1부-삼체문제』 『2부-암흑의 숲』 『3부-사신의 영생』으로 이어지는 ‘지구의 과거’ 3부작은 무수한 위험이 숨어 있는 ‘암흑의 숲’과 같은 우주에서 인류가 마주하게 될 운명을 대담한 상상력으로 그려냈다. 오바마 미국 전 대통령이",
+      "isbn": "9788954442688"
+    },
+    "kakao_result_count": 10,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "류츠신",
+        "original_title": "三体",
+        "first_published_year": 2006,
+        "one_line_from_memory": "문화대혁명 시기 지구 외계 문명과 접촉하게 되면서 벌어지는 SF 소설",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "문화대혁명으로 상처를 입은 천체물리학자 예원제는 외계 문명과의 접촉을 시도하고, 수십 년 뒤 과학계에는 설명할 수 없는 기이한 현상들이 연이어 발생하며 인류는 거대한 우주적 위기에 직면한다.",
+      "themes": [
+        "과학과 종교",
+        "외계 문명과의 조우",
+        "우주 사회학"
+      ],
+      "characters": [
+        {
+          "name": "예원제",
+          "role": "천체물리학자",
+          "desc": "과거의 비극적 상처로 인해 인류에게 환멸을 느끼고 삼체 문명과의 접촉에 결정적인 역할을 하는 인물"
+        },
+        {
+          "name": "왕먀오",
+          "role": "나노기술 연구원",
+          "desc": "과학계에 발생한 이상 현상을 조사하며 삼체 게임과 비밀 조직의 실체에 접근하는 과학자"
+        },
+        {
+          "name": "사강",
+          "role": "경찰",
+          "desc": "거칠지만 직관력이 뛰어나며 왕먀오를 도와 사건을 파헤치는 인물"
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "인류의 응답을 기다리는 외계 문명에게 우리의 위치를 알리는 것은 안전한가?",
+          "side_a": "우주에 다른 지성체가 존재한다는 것을 확인하고 소통을 시도해야 한다.",
+          "side_b": "의도나 능력을 알 수 없는 외계 문명에게 지구의 위치를 노출하는 것은 자살행위다."
+        },
+        {
+          "question": "과학의 발전이 인류에게 구원이 될 것인가, 파멸이 될 것인가?",
+          "side_a": "과학은 인류의 한계를 극복하고 번영을 가져다주는 필수적인 도구이다.",
+          "side_b": "고도의 과학 기술은 통제 불가능한 재앙과 인류의 파멸을 초래할 수 있다."
+        },
+        {
+          "question": "인류 전체의 생존을 위해 개인의 자유나 권리를 어디까지 제한할 수 있는가?",
+          "side_a": "절체절명의 위기 상황에서는 강력한 통제와 희생이 불가피하다.",
+          "side_b": "어떤 상황에서도 인간의 존엄성과 기본적 권리는 침해되어서는 안 된다."
+        }
+      ],
+      "known_quotes": [
+        "사방이 고요하다. 이것이 바로 암흑의 숲이다."
+      ],
+      "spoiler_zones": [
+        {
+          "label": "삼체 게임의 진실",
+          "detail": "삼체 게임은 지구를 침략하려는 삼체 문명이 자신들의 혹독한 생존 환경과 난제를 해결할 지성체를 지구인 중에서 선별하기 위해 만든 가상현실 시뮬레이션이었다."
+        },
+        {
+          "label": "ETO(지구 삼체 조직)의 분열",
+          "detail": "지구 삼체 조직은 삼체 문명을 구세주로 여기는 강경파와 인류의 완전한 구원 혹은 절멸을 바라는 세력 등으로 나뉘며 내부 갈등을 겪는다."
+        }
+      ],
+      "unsure": [
+        "카카오 정보가 1~3권 세트이므로 1권만의 정보와 혼동되는 부분이 있을 수 있음"
+      ]
+    }
+  },
+  {
+    "item_ids": [
+      7
+    ],
+    "book": "아몬드",
+    "author": "손원평",
+    "kakao": {
+      "title": "아몬드",
+      "authors": "손원평",
+      "translators": "",
+      "publisher": "창비",
+      "datetime": "2017-03-31",
+      "contents": "영화와도 같은 강렬한 사건과 매혹적인 문체로 시선을 사로잡는 한국형 영 어덜트 소설 『아몬드』. 타인의 감정에 무감각해진 공감 불능인 이 시대에 큰 울림을 주는 이 작품은 감정을 느끼지 못하는 한 소년의 특별한 성장을 그리고 있다. 감정을 느끼는 데 어려움을 겪는 열여섯 살 소년 선윤재와 어두운 상처를 간직한 곤이, 그와 반대로 맑은 감성을 지닌 도라와 윤재를 돕고 싶어 하는 심 박사 사이에서 펼쳐지는 이야기가 우리로 하여금 타인의 감정을 이해한다는",
+      "isbn": "9788936434267"
+    },
+    "kakao_result_count": 10,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "손원평",
+        "original_title": "아몬드",
+        "first_published_year": 2017,
+        "one_line_from_memory": "감정을 느끼지 못하는 소년 윤재의 특별한 성장 이야기",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "감정을 느끼지 못하는 알렉시미아증을 앓는 열여섯 살 소년 윤재가 비극적인 사건을 겪고 주변 인물들을 만나며 변화하고 성장해 가는 이야기입니다.",
+      "themes": [
+        "공감과 소통",
+        "타인의 감정 이해하기",
+        "성장과 연대"
+      ],
+      "characters": [
+        {
+          "name": "선윤재",
+          "role": "주인공",
+          "desc": "감정을 느끼지 못하는 알렉시미아증을 가진 열여섯 살 소년입니다."
+        },
+        {
+          "name": "곤이",
+          "role": "친구",
+          "desc": "어두운 상처와 반항심을 간직한 채 윤재의 주변에 나타나는 소년입니다."
+        },
+        {
+          "name": "도라",
+          "role": "친구",
+          "desc": "맑고 솔직한 감성을 지녀 윤재에게 다가가는 소녀입니다."
+        },
+        {
+          "name": "심박사",
+          "role": "조력자",
+          "desc": "윤재의 곁에서 그를 이해하고 돕고자 하는 정신과 의사입니다."
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "타인의 감정을 진정으로 이해하는 것은 학습을 통해 가능한가?",
+          "side_a": "노력과 교육을 통해 타인의 감정을 인지하고 공감하는 법을 배울 수 있다.",
+          "side_b": "타고난 감정적 교감 능력이 없다면 진정한 의미의 공감은 불가능하다."
+        },
+        {
+          "question": "윤재의 무감정은 결함인가, 아니면 세상의 폭력으로부터 자신을 지키는 방패인가?",
+          "side_a": "감정을 느끼지 못하는 것은 인간으로서의 중요한 부분이 결여된 결함이다.",
+          "side_b": "잔인한 세상에서 상처받지 않고 살아남기 위한 하나의 방어 기제다."
+        }
+      ],
+      "known_quotes": [
+        "어쩌면 내 안에 아몬드가 두 개인지도 모른다."
+      ],
+      "spoiler_zones": [
+        {
+          "label": "할머니와 엄마의 비극",
+          "detail": "크리스마스 날 벌어진 묻지마 폭력 사건으로 할머니는 숨지고 엄마는 식물인간이 됩니다."
+        },
+        {
+          "label": "곤이와의 관계 변화",
+          "detail": "곤이는 비행 청소년으로 살아가다가 윤재와 부딪히고 서로를 이해하며 극적인 변화를 겪습니다."
+        }
+      ],
+      "unsure": []
+    }
+  },
+  {
+    "item_ids": [
+      8
+    ],
+    "book": "채식주의자",
+    "author": "한강",
+    "kakao": {
+      "title": "채식주의자",
+      "authors": "한강",
+      "translators": "",
+      "publisher": "창비",
+      "datetime": "2022-03-28",
+      "contents": "2016년 인터내셔널 부커상을 수상하며 한국문학의 입지를 한단계 확장시킨 한강의 장편소설 『채식주의자』를 15년 만에 새로운 장정으로 선보인다. 상처받은 영혼의 고통과 식물적 상상력의 강렬한 결합을 정교한 구성과 흡인력 있는 문체로 보여주는 이 작품은 섬뜩한 아름다움의 미학을 한강만의 방식으로 완성한 역작이다. “탄탄하고 정교하며 충격적인 작품으로, 독자들의 마음에 그리고 아마도 그들의 꿈에 오래도록 머물 것이다”라는 평을 받으며 인터내셔널 부커상을",
+      "isbn": "9788936434595"
+    },
+    "kakao_result_count": 10,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "한강",
+        "original_title": "채식주의자",
+        "first_published_year": 2007,
+        "one_line_from_memory": "어느 날 갑자기 육식을 거부하고 식물이 되고자 하는 영혜와 그를 둘러싼 가족들의 이야기",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "평범한 삶을 살던 영혜가 어느 날 꿈을 꾼 후 육식을 전면 거부하기 시작하고, 이로 인해 가족들 간의 갈등과 폭력이 표면화되는 과정을 그린 연작 소설이다.",
+      "themes": [
+        "인간의 폭력성과 존엄성",
+        "식물적 상상력과 구원의 갈구",
+        "가족이라는 제도와 가부장적 폭력"
+      ],
+      "characters": [
+        {
+          "name": "영혜",
+          "role": "주인공",
+          "desc": "어느 날 끔찍한 꿈을 꾼 후 채식주의를 선언하고 식물이 되기를 갈망하는 인물."
+        },
+        {
+          "name": "남편",
+          "role": "영혜의 남편",
+          "desc": "지극히 평범하고 보수적인 인물로, 아내의 갑작스러운 변화를 이해하지 못하고 방관하거나 소외감을 느낀다."
+        },
+        {
+          "name": "인혜",
+          "role": "영혜의 언니",
+          "desc": "삶의 무게를 묵묵히 견뎌내며 일상을 지키려 애쓰는 인물."
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "영혜의 채식 선언은 단순한 식단 거부인가, 아니면 세상에 대한 적극적인 거부인가?",
+          "side_a": "인간 사회의 폭력성에 환멸을 느끼고 선택한 침묵의 저항이자 구원의 방식이다.",
+          "side_b": "현실을 회피하고 정신적 고통 속에서 나타난 극단적인 병리적 현상일 뿐이다."
+        },
+        {
+          "question": "영혜의 가족들이 보이는 반응은 이해받을 수 있는가?",
+          "side_a": "정상적인 사회적 기준에서 벗어난 가족을 돌보아야 하는 평범한 사람들의 고통이다.",
+          "side_b": "개인의 고통을 외면하고 폭력적인 방식으로 통제하려 했던 가부장적 폭력의 연장선이다."
+        },
+        {
+          "question": "이 작품에서 '식물이 되고자 하는 욕망'은 어떤 의미를 갖는가?",
+          "side_a": "모든 폭력과 상처로부터 완전히 벗어나려는 순수한 귀화의 욕망이다.",
+          "side_b": "인간으로서의 삶을 포기하고 죽음을 향해 가는 파괴적인 도피이다."
+        }
+      ],
+      "known_quotes": [],
+      "spoiler_zones": [
+        {
+          "label": "영혜의 결말과 정신 병원",
+          "detail": "영혜는 점차 음식을 거부하고 자신이 나무가 되어간다고 믿으며 식물로 변하려다 정신병원에 입원하게 된다."
+        },
+        {
+          "label": "예술과 파국",
+          "detail": "비디오 아티스트인 형부는 영혜의 몸에 채색을 하고 비디오 작업을 하다가 발각되어 파멸을 맞이한다."
+        }
+      ],
+      "unsure": [
+        "연작 소설을 구성하는 세 편('채식주의자', '몽고식탁', '나무 불꽃')의 세부적인 서사 전개가 완벽하게 기억나지 않을 수 있음"
+      ]
+    }
+  },
+  {
+    "item_ids": [
+      9
+    ],
+    "book": "사피엔스",
+    "author": "유발 하라리",
+    "kakao": {
+      "title": "사피엔스",
+      "authors": "유발 하라리",
+      "translators": "조현욱",
+      "publisher": "김영사",
+      "datetime": "2023-04-01",
+      "contents": "‘천재 사상가’(뉴욕타임스) 유발 하라리의 대표작 《사피엔스》. 이제 불황이라는 수식어가 전혀 어색하지 않은 국내 출판시장에서도 《사피엔스》는 인문교양 분야의 트렌드를 주도하며 2023년 1월 기준 ‘200쇄 발행·115만부 판매’라는 놀라운 기록을 거두고 있다. 인류 역사와 미래를 종횡무진 가로지르는 《사피엔스》의 통찰은 불확실하고 복잡한 세계를 이해하고 대비하는 데 반드시 필요하다. 책 서두에는 2011년 원서 출간 이후 10년을 돌아보고 위기 상황",
+      "isbn": "9788934972464"
+    },
+    "kakao_result_count": 10,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "유발 하라리",
+        "original_title": "Sapiens: A Brief History of Humankind",
+        "first_published_year": 2011,
+        "one_line_from_memory": "인류가 어떻게 지구의 지배자가 되었는지 인지혁명, 농업혁명, 과학혁명을 통해 설명하는 책",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "나약한 유인원에 불과했던 호모 사피엔스가 어떻게 지구의 생태계를 지배하고 만물의 영장이 되었는지를 인류학, 역사학, 생물학의 관점에서 거시적으로 조망한다.",
+      "themes": [
+        "인지혁명과 허구의 힘",
+        "농업혁명과 인류의 변화",
+        "과학혁명과 미래의 인류"
+      ],
+      "characters": [],
+      "debate_points": [
+        {
+          "question": "농업혁명은 인류에게 진정한 진보였는가, 아니면 거대한 사기였는가?",
+          "side_a": "식량 생산의 안정성과 문명의 발전을 가져온 진정한 진보이다.",
+          "side_b": "개개인의 노동량은 늘어나고 삶의 질은 오히려 떨어졌던 역사적 함정이다."
+        },
+        {
+          "question": "인류를 단결하게 만든 '상상 속의 질서'(국가, 종교, 화폐 등)는 앞으로도 유효한가?",
+          "side_a": "대규모 협력을 가능하게 하는 필수적인 사회적 장치이다.",
+          "side_b": "객관적 실체가 없으므로 미래에는 새로운 형태의 질서로 대체되어야 한다."
+        },
+        {
+          "question": "과학기술의 발전은 궁극적으로 인류를 행복하게 만들 것인가?",
+          "side_a": "질병과 가난을 극복하며 인류의 한계를 확장하고 있다.",
+          "side_b": "새로운 종교적 숭배 대상(데이터교 등)을 낳으며 인간의 주체성을 위협한다."
+        }
+      ],
+      "known_quotes": [
+        "우리는 상상 속의 질서에 동의함으로써 대규모로 협력할 수 있는 유일한 동물이다."
+      ],
+      "spoiler_zones": [
+        {
+          "label": "책의 결말과 미래 전망",
+          "detail": "저자는 사피엔스가 유전자 조작과 인공지능 등을 통해 스스로를 신의 영역으로 업그레이드하면서, 결국 현생 인류인 사피엔스라는 종 자체가 소멸하거나 완전히 다른 존재로 진화할 것이라고 경고한다."
+        }
+      ],
+      "unsure": [
+        "2023년 개정판에 추가된 서두의 구체적인 내용 전체"
+      ]
+    }
+  },
+  {
+    "item_ids": [
+      10,
+      12
+    ],
+    "book": "코스모스",
+    "author": "칼 세이건",
+    "kakao": {
+      "title": "코스모스",
+      "authors": "칼 세이건",
+      "translators": "홍승수",
+      "publisher": "사이언스북스",
+      "datetime": "2010-01-20",
+      "contents": "과학 교양서의 고전『코스모스』. 이 책에서 저자는 우주의 탄생과 은하계의 진화, 태양의 삶과 죽음, 우주를 떠돌던 먼지가 의식 있는 생명이 되는 과정, 외계 생명의 존재 문제 등에 관한 내용을 수 백장의 사진과 일러스트를 곁들여 흥미롭게 설명한다. 현대 천문학을 대표하는 저명한 과학자인 저자는 이 책에서 사람들의 상상력을 사로잡고, 난해한 개념을 명쾌하게 해설하는 놀라운 능력을 마음껏 발휘한다.    그는 에라토스테네스, 데모크리토스, 히파티아, 케플러",
+      "isbn": "9788983711892"
+    },
+    "kakao_result_count": 10,
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "칼 세이건",
+        "original_title": "Cosmos",
+        "first_published_year": 1980,
+        "one_line_from_memory": "우주는 우리 안에 있다. 우리는 우주가 자신을 돌아볼 수 있게 된 방법이다.",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "방대한 우주의 역사와 과학적 진실을 인류의 문화, 역사, 철학적 사유와 엮어 누구나 이해하기 쉽게 풀어낸 교양 과학서의 고전입니다.",
+      "themes": [
+        "우주의 기원과 진화",
+        "과학적 탐구와 인간의 이성",
+        "지구와 인류 생명의 가치"
+      ],
+      "characters": [],
+      "debate_points": [
+        {
+          "question": "외계 생명체는 우리 외에 존재할 것인가?",
+          "side_a": "우주의 광활함과 확률을 고려할 때 존재할 가능성이 매우 높다.",
+          "side_b": "지구와 같은 생명 탄생 조건은 극히 예외적이므로 존재하기 어렵다."
+        },
+        {
+          "question": "과학 기술의 발전은 인류의 구원인가 위협인가?",
+          "side_a": "우주적 시각을 통해 인류의 생존과 번영을 돕는 필수적인 도구이다.",
+          "side_b": "핵무기나 환경 파괴 등 인류 스스로를 파멸로 이끌 위험성을 동시에 내포한다."
+        },
+        {
+          "question": "우주 탐사 예산은 지구의 시급한 문제 해결보다 우선되어야 하는가?",
+          "side_a": "우주적 안목과 미래를 위한 투자는 장기적으로 지구의 문제를 해결하는 데 기여한다.",
+          "side_b": "기아와 빈곤 등 당장 지구상에서 고통받는 사람들을 돕는 것이 우선이다."
+        }
+      ],
+      "known_quotes": [
+        "코스모스는 과거에도 있었고 현재에도 있으며 미래에도 있을 모든 것이다.",
+        "우리는 우주 물질로 이루어져 있다. 우리 안에는 별의 물질이 들어있다."
+      ],
+      "spoiler_zones": [
+        {
+          "label": "후반부 인류의 미래 경고",
+          "detail": "책의 후반부에서 저자는 핵전쟁의 위험성과 환경 파괴를 경고하며, 지구라는 행성이 우주에서 얼마나 소중하고 연약한 존재인지를 강조합니다."
+        }
+      ],
+      "unsure": [
+        "국내 번역본의 개정판 세부 발행 연도나 서문 내용의 차이점"
+      ]
+    }
+  },
+  {
+    "item_ids": [
+      11
+    ],
+    "book": "별빛 우체국의 마지막 손님",
+    "author": "한서윤",
+    "kakao": {
+      "title": "",
+      "authors": "",
+      "translators": "",
+      "publisher": "",
+      "datetime": "",
+      "contents": "",
+      "isbn": ""
+    },
+    "kakao_result_count": 0,
+    "confidence_model": "low",
+    "confidence_adjusted": "low",
+    "adjust_reasons": [
+      "① 카카오 결과 없음 + known=false",
+      "③ match=false",
+      "⑤ 소개글 없음"
+    ],
+    "card": {
+      "identity": {
+        "known": false,
+        "author_from_memory": "",
+        "original_title": "",
+        "first_published_year": 0,
+        "one_line_from_memory": "",
+        "match": false
+      },
+      "confidence": "low",
+      "premise": "카카오 정보에 소개글이 제공되지 않아 구체적인 줄거리를 파악할 수 없습니다.",
+      "themes": [],
+      "characters": [],
+      "debate_points": [
+        {
+          "question": "정보가 부족한 상태에서 이 책을 어떻게 평가할 것인가?",
+          "side_a": "소개글이 없으므로 판단을 유보해야 한다.",
+          "side_b": "제목과 저자명만으로도 분위기를 유추할 수 있다."
+        },
+        {
+          "question": "우체국이라는 공간이 상징하는 바는 무엇일까?",
+          "side_a": "그리운 이와의 연결과 소통의 공간이다.",
+          "side_b": "지나간 시간을 추억하는 고립된 공간이다."
+        },
+        {
+          "question": "마지막 손님이라는 표현은 어떤 의미를 담고 있을까?",
+          "side_a": "더 이상 편지를 보낼 사람이 없는 절박한 상황을 뜻한다.",
+          "side_b": "우체국이 문을 닫기 전 찾아온 특별한 인연을 뜻한다."
+        }
+      ],
+      "known_quotes": [],
+      "spoiler_zones": [
+        {
+          "label": "결말의 비밀",
+          "detail": "소개글이 없어 결말 내용을 알 수 없습니다."
+        }
+      ],
+      "unsure": [
+        "카카오 정보에 소개글이 비어 있어 책의 실제 내용을 확인할 수 없습니다.",
+        "저자 한서윤의 다른 작품과 혼동될 여지가 있습니다."
+      ]
+    }
+  }
+]
