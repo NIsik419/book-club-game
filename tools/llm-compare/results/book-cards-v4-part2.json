@@ -1,0 +1,547 @@
+[
+  {
+    "item_ids": [
+      9
+    ],
+    "variant": "wiki",
+    "book": "사피엔스",
+    "author": "유발 하라리",
+    "kakao": {
+      "title": "사피엔스",
+      "authors": "유발 하라리",
+      "translators": "조현욱",
+      "publisher": "김영사",
+      "datetime": "2023-04-01",
+      "contents": "‘천재 사상가’(뉴욕타임스) 유발 하라리의 대표작 《사피엔스》. 이제 불황이라는 수식어가 전혀 어색하지 않은 국내 출판시장에서도 《사피엔스》는 인문교양 분야의 트렌드를 주도하며 2023년 1월 기준 ‘200쇄 발행·115만부 판매’라는 놀라운 기록을 거두고 있다. 인류 역사와 미래를 종횡무진 가로지르는 《사피엔스》의 통찰은 불확실하고 복잡한 세계를 이해하고 대비하는 데 반드시 필요하다. 책 서두에는 2011년 원서 출간 이후 10년을 돌아보고 위기 상황",
+      "isbn": "9788934972464"
+    },
+    "kakao_result_count": 10,
+    "wikipedia": {
+      "url": "https://ko.wikipedia.org/wiki/%EC%82%AC%ED%94%BC%EC%97%94%EC%8A%A4:_%EC%9C%A0%EC%9D%B8%EC%9B%90%EC%97%90%EC%84%9C_%EC%82%AC%EC%9D%B4%EB%B3%B4%EA%B7%B8%EA%B9%8C%EC%A7%80",
+      "lang": "ko",
+      "title": "사피엔스: 유인원에서 사이보그까지",
+      "sections": [
+        "소개"
+      ]
+    },
+    "wiki_notes": [],
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "유발 하라리",
+        "original_title": "Sapiens: A Brief History of Humankind",
+        "first_published_year": 2011,
+        "one_line_from_memory": "인류의 기원과 역사, 그리고 미래를 빅 히스토리 관점에서 다룬 교양서",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "약 7만 년 전 인지혁명을 시작으로 농업혁명과 과학혁명을 거치며 호모 사피엔스가 지구의 지배자로 자리 잡게 된 과정을 거대사의 관점에서 탐구한다.",
+      "themes": [
+        "인지혁명",
+        "농업혁명",
+        "과학혁명"
+      ],
+      "characters": [],
+      "debate_points": [
+        {
+          "question": "농업혁명은 인류에게 진정한 진보였는가?",
+          "side_a": "식량 생산의 증대와 문명의 발전을 가져온 축복이었다.",
+          "side_b": "개개인의 노동량은 늘어나고 삶의 질은 오히려 저하된 역사상 최대의 사기극이었다."
+        },
+        {
+          "question": "인간이 지구를 지배하게 된 가장 결정적인 원동력은 무엇인가?",
+          "side_a": "실존하지 않는 허구와 신화, 즉 상상을 공유하고 협력할 수 있는 능력이다.",
+          "side_b": "도구 사용과 언어 발달 같은 실질적인 생존 기술과 지능의 발전이다."
+        },
+        {
+          "question": "과학혁명과 자본주의의 결합은 인류를 행복하게 만들었는가?",
+          "side_a": "물부족과 질병을 극복하고 전례 없는 물질적 풍요를 가져다주었다.",
+          "side_b": "생태계를 파괴하고 인간성을 상실하게 만들며 새로운 불안을 낳았다."
+        }
+      ],
+      "known_quotes": [],
+      "spoiler_zones": [
+        {
+          "label": "인류의 미래와 사이보그",
+          "detail": "책의 후반부에서 저자는 생명공학과 인공지능의 발달로 인해 사피엔스라는 종 자체가 소멸하고 완전히 새로운 생물학적, 기술적 종인 사이보그나 신과 같은 존재로 대체될 수 있음을 경고한다."
+        }
+      ],
+      "unsure": [
+        "2023년 특별판에 추가된 서두 내용의 구체적인 세부사항"
+      ],
+      "sources": {
+        "wikipedia": {
+          "url": "https://ko.wikipedia.org/wiki/%EC%82%AC%ED%94%BC%EC%97%94%EC%8A%A4:_%EC%9C%A0%EC%9D%B8%EC%9B%90%EC%97%90%EC%84%9C_%EC%82%AC%EC%9D%B4%EB%B3%B4%EA%B7%B8%EA%B9%8C%EC%A7%80",
+          "lang": "ko",
+          "title": "사피엔스: 유인원에서 사이보그까지",
+          "sections": [
+            "소개"
+          ]
+        },
+        "google_search": null
+      }
+    }
+  },
+  {
+    "item_ids": [
+      10,
+      12
+    ],
+    "variant": "wiki",
+    "book": "코스모스",
+    "author": "칼 세이건",
+    "kakao": {
+      "title": "코스모스",
+      "authors": "칼 세이건",
+      "translators": "홍승수",
+      "publisher": "사이언스북스",
+      "datetime": "2010-01-20",
+      "contents": "과학 교양서의 고전『코스모스』. 이 책에서 저자는 우주의 탄생과 은하계의 진화, 태양의 삶과 죽음, 우주를 떠돌던 먼지가 의식 있는 생명이 되는 과정, 외계 생명의 존재 문제 등에 관한 내용을 수 백장의 사진과 일러스트를 곁들여 흥미롭게 설명한다. 현대 천문학을 대표하는 저명한 과학자인 저자는 이 책에서 사람들의 상상력을 사로잡고, 난해한 개념을 명쾌하게 해설하는 놀라운 능력을 마음껏 발휘한다.    그는 에라토스테네스, 데모크리토스, 히파티아, 케플러",
+      "isbn": "9788983711892"
+    },
+    "kakao_result_count": 10,
+    "wikipedia": {
+      "url": "https://ko.wikipedia.org/wiki/%EC%BD%94%EC%8A%A4%EB%AA%A8%EC%8A%A4_(%EC%B1%85)",
+      "lang": "ko",
+      "title": "코스모스 (책)",
+      "sections": [
+        "소개",
+        "주요내용"
+      ]
+    },
+    "wiki_notes": [],
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "칼 세이건",
+        "original_title": "Cosmos",
+        "first_published_year": 1980,
+        "one_line_from_memory": "우주의 광활함과 인류의 위치를 감성적인 서사로 풀어낸 최고의 과학 교양서이다.",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "우주의 탄생부터 현대 천문학과 물리학의 역사, 그리고 인류와 문명의 미래를 방대하면서도 감성적인 서사로 탐구하는 과학 교양서이다.",
+      "themes": [
+        "우주의 역사와 광활함",
+        "과학적 탐구와 인류의 발자취",
+        "과학과 철학의 융합"
+      ],
+      "characters": [
+        {
+          "name": "칼 세이건",
+          "role": "저자 및 안내자",
+          "desc": "우주의 역사와 과학적 진리를 감성적이고 명쾌한 언어로 독자들에게 안내한다."
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "과학적 사실 전달에 감성적 서사를 더하는 방식이 대중화에 효과적인가?",
+          "side_a": "인간적인 공감을 이끌어내어 과학에 대한 진입장벽을 낮추고 상상력을 자극한다.",
+          "side_b": "객관적이고 건조한 사실 전달에 방해가 되거나 주관적인 해석이 개입될 여지가 있다."
+        },
+        {
+          "question": "외계 생명체 탐색과 우주 이주에 대한 투자는 인류에게 시급한 과제인가?",
+          "side_a": "지구의 한계를 극복하고 인류의 생존과 지식의 지평을 넓히기 위해 필수적이다.",
+          "side_b": "현재 지구상에 존재하는 시급한 환경 및 사회적 문제 해결에 자원을 먼저 집중해야 한다."
+        },
+        {
+          "question": "과거 과학자들의 발자취를 배우는 것이 현대 과학 교육에 중요한가?",
+          "side_a": "과학이 발전해온 역사적 맥락과 탐구 정신을 이해하는 데 큰 도움이 된다.",
+          "side_b": "빠르게 변화하는 현대 과학 기술 환경에서는 최신 이론과 실용적 성과 중심의 교육이 더 효율적이다."
+        }
+      ],
+      "known_quotes": [
+        "코스모스는 우리 안에 있다. 우리는 우주로 이루어져 있다. 우주가 자기 자신을 돌아볼 수 있게 된 존재들인 것이다."
+      ],
+      "spoiler_zones": [
+        {
+          "label": "우주의 미래와 인류의 선택",
+          "detail": "책의 후반부에서는 인류가 핵전쟁이나 환경 파괴 같은 자멸의 위기를 극복하고 우주로 진출하여 다른 행성계로 나아갈 수 있을지에 대한 철학적이고 경고 섞인 전망을 제시한다."
+        }
+      ],
+      "unsure": [
+        "책에 수록된 수백 장의 사진과 일러스트 중 특정 시각 자료의 세부적인 출처나 판본별 차이에 대해서는 기억이 불확실하다."
+      ],
+      "sources": {
+        "wikipedia": {
+          "url": "https://ko.wikipedia.org/wiki/%EC%BD%94%EC%8A%A4%EB%AA%A8%EC%8A%A4_(%EC%B1%85)",
+          "lang": "ko",
+          "title": "코스모스 (책)",
+          "sections": [
+            "소개",
+            "주요내용"
+          ]
+        },
+        "google_search": null
+      }
+    }
+  },
+  {
+    "item_ids": [
+      11
+    ],
+    "variant": "wiki",
+    "book": "별빛 우체국의 마지막 손님",
+    "author": "한서윤",
+    "kakao": {
+      "title": "",
+      "authors": "",
+      "translators": "",
+      "publisher": "",
+      "datetime": "",
+      "contents": "",
+      "isbn": ""
+    },
+    "kakao_result_count": 0,
+    "wikipedia": null,
+    "wiki_notes": [
+      "한국어 위키 문서 없음"
+    ],
+    "confidence_model": "low",
+    "confidence_adjusted": "low",
+    "adjust_reasons": [
+      "① 카카오 결과 없음 + known=false",
+      "③ match=false",
+      "⑤ 소개글 없음"
+    ],
+    "card": {
+      "identity": {
+        "known": false,
+        "author_from_memory": "",
+        "original_title": "",
+        "first_published_year": 0,
+        "one_line_from_memory": "",
+        "match": false
+      },
+      "confidence": "low",
+      "premise": "별빛 우체국을 배경으로 벌어지는 마지막 손님에 관한 이야기로 추정됩니다.",
+      "themes": [
+        "추억",
+        "그리움",
+        "만남"
+      ],
+      "characters": [],
+      "debate_points": [
+        {
+          "question": "우체국에 마지막으로 찾아온 손님의 정체는 무엇일까?",
+          "side_a": "과거의 소중한 인연이나 그리운 사람일 것이다.",
+          "side_b": "주인공의 내면이 투영된 판타지적 존재일 것이다."
+        },
+        {
+          "question": "지나간 시간에 대한 그리움을 어떻게 극복해야 할까?",
+          "side_a": "추억을 아름답게 간직하며 현재에 충실해야 한다.",
+          "side_b": "마음속에 남겨둔 미련을 완전히 해소해야 한다."
+        },
+        {
+          "question": "편지라는 매개체가 주는 아날로그적 감성은 현대에 어떤 의미가 있는가?",
+          "side_a": "기다림의 미학을 통해 관계를 더 깊게 만든다.",
+          "side_b": "효율성을 중시하는 현대 사회에서는 다소 비실용적이다."
+        }
+      ],
+      "known_quotes": [],
+      "spoiler_zones": [],
+      "unsure": [
+        "위키백과 정보가 없고 카카오 소개글 내용도 비어 있어 책의 구체적인 줄거리와 설정을 알 수 없습니다.",
+        "저자 한서윤의 다른 작품과 혼동했을 가능성이 있습니다."
+      ],
+      "sources": {
+        "wikipedia": null,
+        "google_search": null
+      }
+    }
+  },
+  {
+    "item_ids": [
+      13
+    ],
+    "variant": "wiki",
+    "book": "위저드 베이커리",
+    "author": "구병모",
+    "kakao": {
+      "title": "위저드 베이커리",
+      "authors": "구병모",
+      "translators": "",
+      "publisher": "창비",
+      "datetime": "2022-03-27",
+      "contents": "50만 독자를 사로잡은 구병모 장편소설 『위저드 베이커리』가 소설Y 시리즈로 다시 돌아왔다. 2009년 출간 이후 멕시코 프랑스 태국 등 9개국에 번역 수출되며 꾸준히 사랑받은 작품으로, 가족에게서 도망친 한 소년이 우연히 몸을 피한 기묘한 빵집 ‘위저드 베이커리’에서 마법 같은 이야기가 흥미롭게 펼쳐진다. 시대에 맞게 바뀐 표현, 새롭게 정제되고 더해진 문장, 반지수 작가의 유려한 일러스트가 돋보이는 이번 개정판에선 구병모 작가 특유의 달콤쌉쌀한",
+      "isbn": "9788936434618"
+    },
+    "kakao_result_count": 6,
+    "wikipedia": null,
+    "wiki_notes": [
+      "한국어 위키 문서 없음",
+      "영어 위키 문서 없음"
+    ],
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "구병모",
+        "original_title": "위저드 베이커리",
+        "first_published_year": 2009,
+        "one_line_from_memory": "가족에게서 도망친 소년이 기묘한 빵집에 숨어들면서 벌어지는 이야기",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "계모의 흉계와 누명으로 집에서 도망친 소년이 우연히 들어간 마법의 빵집 위저드 베이커리에서 겪는 기묘하고도 긴장감 넘치는 이야기다.",
+      "themes": [
+        "성장",
+        "가족 갈등",
+        "선택과 책임"
+      ],
+      "characters": [
+        {
+          "name": "소년",
+          "role": "주인공",
+          "desc": "새어머니와 의붓동생과의 갈등을 피해 집을 나와 위저드 베이커리에 숨어드는 인물이다."
+        },
+        {
+          "name": "점장",
+          "role": "빵집 운영자",
+          "desc": "마법의 재료로 만든 빵을 파는 위저드 베이커리의 냉소적인 관리자이다."
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "마법의 빵을 통해 타인의 삶에 개입하는 것은 정당한가?",
+          "side_a": "자신의 고통을 해결하기 위해 도구를 사용하는 것은 생존을 위한 정당한 선택이다.",
+          "side_b": "남의 선택을 침해하거나 마법의 힘에 의존하는 것은 결국 더 큰 부메랑이 되어 돌아온다."
+        },
+        {
+          "question": "가족 구성원 간의 갈등에서 청소년이 취할 수 있는 최선의 행동은 무엇인가?",
+          "side_a": "부당한 환경에서 벗어나기 위해 적극적으로 가정을 떠나 독립을 도모해야 한다.",
+          "side_b": "어떻게든 갈등을 마주하고 대화나 제도적 방안을 통해 해결을 시도해야 한다."
+        },
+        {
+          "question": "위저드 베이커리의 마법은 인간의 구원인가, 파멸의 도구인가?",
+          "side_a": "절망에 빠진 이들에게 유일하게 손 내밀어 주는 구원의 수단이다.",
+          "side_b": "인간의 어두운 욕망을 부추겨 결국 파멸로 이끄는 함정이다."
+        }
+      ],
+      "known_quotes": [],
+      "spoiler_zones": [
+        {
+          "label": "결말과 반전",
+          "detail": "시간을 되돌리는 마법을 사용한 소년은 결국 비극적인 결말을 맞이하거나 원래의 현실로 돌아오게 되는 선택의 기로에 선다."
+        }
+      ],
+      "unsure": [
+        "2022년 개정판에서 추가되거나 미세하게 수정된 세부 묘사까지는 기억하지 못함"
+      ],
+      "sources": {
+        "wikipedia": null,
+        "google_search": null
+      }
+    }
+  },
+  {
+    "item_ids": [
+      14
+    ],
+    "variant": "wiki",
+    "book": "밤의 여행자들",
+    "author": "윤고은",
+    "kakao": {
+      "title": "밤의 여행자들",
+      "authors": "윤고은",
+      "translators": "",
+      "publisher": "민음사",
+      "datetime": "2013-10-11",
+      "contents": "윤고은의 장편소설 『밤의 여행자들』. 문학성과 다양성, 참신성을 기치로 한국문학의 미래를 이끌어 갈 신예들의 작품을 엄선한 「오늘의 젊은 작가」의 세 번째 작품이다. 한겨레문학상, 이효석문학상을 수상하며 문단에서 뜨거운 주목을 받고 있는 저자의 두 번째 장편소설로 EBS 《라디오 연재소설》을 통해 방송된 작품이다. 독특한 상상과 놀라운 현실의 세계를 엿볼 수 있다.  재난으로 폐허가 된 지역을 관광하는 재난 여행 상품만을 판매하는 여행사 ‘정글’의",
+      "isbn": "9788937473036"
+    },
+    "kakao_result_count": 8,
+    "wikipedia": null,
+    "wiki_notes": [
+      "한국어 위키 문서 없음"
+    ],
+    "confidence_model": "high",
+    "confidence_adjusted": "high",
+    "adjust_reasons": [],
+    "card": {
+      "identity": {
+        "known": true,
+        "author_from_memory": "윤고은",
+        "original_title": "밤의 여행자들",
+        "first_published_year": 2013,
+        "one_line_from_memory": "재난 여행을 상품으로 다루는 여행사를 배경으로 한 소설이다.",
+        "match": true
+      },
+      "confidence": "high",
+      "premise": "재난이 일어났거나 폐허가 된 지역을 관광하는 독특한 여행 상품을 판매하는 여행사 '정글'에서 벌어지는 일들을 다룬 소설이다. 주인공은 이 회사에서 일하며 예상치 못한 재난 여행 상품과 관련된 음모나 상황에 휘말리게 된다.",
+      "themes": [
+        "재난의 상품화",
+        "현대 사회의 부조리",
+        "자본주의와 인간"
+      ],
+      "characters": [
+        {
+          "name": "고민우",
+          "role": "주인공",
+          "desc": "재난 여행사 '정글'의 직원으로, 베트남의 한 재난 지역으로 출장을 가게 된다."
+        }
+      ],
+      "debate_points": [
+        {
+          "question": "실제로 재난 지역을 관광하는 상품이 존재한다면 윤리적으로 허용될 수 있는가?",
+          "side_a": "현실을 직시하고 역사적 교훈을 얻는 교육적 의미의 다크 투어리즘으로 볼 수 있다.",
+          "side_b": "타인의 고통과 비극을 구경거리이자 소비 대상으로 삼는 비윤리적인 행위이다."
+        },
+        {
+          "question": "기업이 이윤을 위해 재난이나 위험을 마케팅 수단으로 사용하는 것은 어디까지 정당화되는가?",
+          "side_a": "합법적인 수요가 존재하고 경제적 이익을 창출한다면 기업의 정당한 영업 활동이다.",
+          "side_b": "공공의 안전과 인간의 존엄성을 해치는 행위이므로 엄격히 규제해야 한다."
+        }
+      ],
+      "known_quotes": [],
+      "spoiler_zones": [
+        {
+          "label": "결말과 주인공의 선택",
+          "detail": "주인공 고민우는 출장지에서 회사가 꾸민 거대한 음모와 페이크 재난의 실체를 알게 되고, 자신이 그곳에 버려지거나 가짜 재난의 희생양이 될 위기에 처한 후 탈출과 생존을 위한 선택을 하게 된다."
+        }
+      ],
+      "unsure": [
+        "세부적인 등장인물의 이름이나 결말의 정확한 행동 양식은 기억에 의존한 부분이 있어 세밀한 검토가 필요할 수 있다."
+      ],
+      "sources": {
+        "wikipedia": null,
+        "google_search": null
+      }
+    }
+  },
+  {
+    "item_ids": [
+      15
+    ],
+    "variant": "wiki",
+    "book": "안개도서관의 필경사",
+    "author": "박하진",
+    "kakao": {
+      "title": "",
+      "authors": "",
+      "translators": "",
+      "publisher": "",
+      "datetime": "",
+      "contents": "",
+      "isbn": ""
+    },
+    "kakao_result_count": 0,
+    "wikipedia": null,
+    "wiki_notes": [
+      "한국어 위키 문서 없음"
+    ],
+    "confidence_model": "low",
+    "confidence_adjusted": "low",
+    "adjust_reasons": [
+      "① 카카오 결과 없음 + known=false",
+      "③ match=false",
+      "⑤ 소개글 없음"
+    ],
+    "card": {
+      "identity": {
+        "known": false,
+        "author_from_memory": "",
+        "original_title": "",
+        "first_published_year": 0,
+        "one_line_from_memory": "",
+        "match": false
+      },
+      "confidence": "low",
+      "premise": "안개도서관의 필경사와 관련된 책의 정보가 부족하여 전제 설정을 작성할 수 없습니다.",
+      "themes": [],
+      "characters": [],
+      "debate_points": [
+        {
+          "question": "책의 정보가 부족하여 토론 주제를 정할 수 없습니다.",
+          "side_a": "의견 없음",
+          "side_b": "의견 없음"
+        }
+      ],
+      "known_quotes": [],
+      "spoiler_zones": [],
+      "unsure": [
+        "책의 내용, 저자의 다른 작품 정보, 출판 연도 등 대부분의 정보를 알지 못합니다."
+      ],
+      "sources": {
+        "wikipedia": null,
+        "google_search": null
+      }
+    }
+  },
+  {
+    "item_ids": [
+      16
+    ],
+    "variant": "wiki",
+    "book": "모래시계 정류장에서 만난 고래",
+    "author": "오세린",
+    "kakao": {
+      "title": "",
+      "authors": "",
+      "translators": "",
+      "publisher": "",
+      "datetime": "",
+      "contents": "",
+      "isbn": ""
+    },
+    "kakao_result_count": 0,
+    "wikipedia": null,
+    "wiki_notes": [
+      "한국어 위키 문서 없음"
+    ],
+    "confidence_model": "low",
+    "confidence_adjusted": "low",
+    "adjust_reasons": [
+      "① 카카오 결과 없음 + known=false",
+      "③ match=false",
+      "⑤ 소개글 없음"
+    ],
+    "card": {
+      "identity": {
+        "known": false,
+        "author_from_memory": "",
+        "original_title": "",
+        "first_published_year": 0,
+        "one_line_from_memory": "",
+        "match": false
+      },
+      "confidence": "low",
+      "premise": "모래시계 정류장에서 고래를 만나는 환상적인 설정의 도서로 추정됩니다.",
+      "themes": [
+        "환상",
+        "만남",
+        "기억"
+      ],
+      "characters": [],
+      "debate_points": [
+        {
+          "question": "일상 속에서 판타지적 존재를 만나는 설정에 대해 어떻게 생각하는가?",
+          "side_a": "상상력을 자극하고 일상에 위로를 준다",
+          "side_b": "이야기의 현실성이 떨어질 수 있다"
+        }
+      ],
+      "known_quotes": [],
+      "spoiler_zones": [
+        {
+          "label": "결말 부분",
+          "detail": "책에 대한 상세한 정보가 부족하여 결말을 알 수 없습니다."
+        }
+      ],
+      "unsure": [
+        "저자 오세린의 해당 도서에 대한 상세한 줄거리와 위키백과 정보가 없어 정확한 내용을 알기 어렵습니다."
+      ],
+      "sources": {
+        "wikipedia": null,
+        "google_search": null
+      }
+    }
+  }
+]
