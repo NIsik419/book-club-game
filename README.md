@@ -114,7 +114,7 @@ IntelliJ 라면 Run Configuration → Environment variables 에 넣어도 돼.
 ### LLM (Gemini 무료 티어)
 
 - `GeminiLlmClient`: 채팅은 `streamGenerateContent`(SSE) 로 조각을 그대로 흘리고, 독후감 답장은 JSON 스키마를 건 `generateContent` 한 번. 키는 `x-goog-api-key` 헤더로만 보내고 로그·예외 메시지에 넣지 않는다.
-- 무료 티어(분당 15회) 보호: 호출 **시작 간격 5초 이상**(설정해도 5초 밑으론 안 내려감). 429 면 응답의 `retryDelay` 만큼 기다렸다 재시도, 일일 한도(`PerDay`)면 바로 포기. 503(과부하) 도 5·10·20초 백오프로 재시도. 끝내 실패하면 독후감은 고정 답장(`FALLBACK`)으로 대체된다.
+- 무료 티어(분당 15회) 보호: 호출 **시작 간격 5초 이상**(설정해도 5초 밑으론 안 내려감). 429 면 응답의 `retryDelay` 만큼 기다렸다 재시도, 일일 한도(`PerDay`)면 바로 포기. 503(과부하) 도 5·10·20초 백오프로 재시도. 끝내 실패하면 독후감은 고정 답장(`FALLBACK`)으로 대체되고, 선택 전이면 같은 책의 독후감을 다시 쓸 수 있다(새 답장이 옛 것을 교체).
 - 말투: `v2-prompts.md` 의 페르소나 블록을 `resources/llm/persona/{code}.txt`, 답장 규칙 v2 를 `resources/llm/reflection-template.txt` 로 옮겨 `PromptBuilder` 가 쓴다. **v2-prompts.md 의 말투 시트를 고치면 persona 파일도 같이 고칠 것** (`PromptBuilderTest` 가 두 쪽이 같은지 확인). 말투 시트가 없는 부원(가칭 3명)은 `Heroine.personality` 로 대신한다. 길이 규칙은 v3 에서 완화한 값(줄 120자·합 320자·선택지 30자·물음표 2개)을 썼다.
 - 책 내용: `book/card/BookCardSource` 인터페이스. 기본 `WikipediaBookCardSource` 가 한국어 위키백과에서 줄거리·등장인물 섹션을 잘라(개요 250자·줄거리 600자·인물 400자) 프롬프트의 `<book_card>` 에 붙인다. 못 찾으면 서점 소개글만, 그것도 없으면 `confidence: low` 로 "안 읽었다고 솔직히 말하기" 규칙이 걸린다. 정보나루 데이터(`bookImageURL` 포함)는 DB 저장도 프롬프트 입력도 하지 않는다. 다른 소스를 쓰려면 `BookCardSource` 구현체를 만들고 `book-card.source` 로 고르면 된다.
 - 독후감 답장의 LLM 호출은 DB 트랜잭션 밖에서 한다(검증 → LLM → 저장 세 단계). 호출 간격 때문에 몇 초~1분 걸릴 수 있어서 커넥션을 붙잡지 않게 하려는 것.

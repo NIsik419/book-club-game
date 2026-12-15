@@ -98,8 +98,13 @@ public class ReflectionService {
         ReflectionStatus finalStatus = status;
         try {
             return tx.execute(s -> {
-                if (reflectionRepository.existsByUserBookId(userBookId)) {
-                    throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
+                BookReflection old = reflectionRepository.findByUserBookId(userBookId).orElse(null);
+                if (old != null) {
+                    if (old.getStatus() != ReflectionStatus.FALLBACK) {
+                        throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
+                    }
+                    reflectionRepository.delete(old); // 고정 답장이던 독후감을 새 답장으로 교체 (unique user_book_id)
+                    reflectionRepository.flush();
                 }
                 UserBook userBook = userBookRepository.findByIdAndUserId(userBookId, userId)
                         .orElseThrow(() -> ApiException.notFound("USER_BOOK_NOT_FOUND", "서재에 없는 책이에요."));
@@ -121,14 +126,18 @@ public class ReflectionService {
         if (userBook.getStatus() != UserBookStatus.READ) {
             throw ApiException.badRequest("BOOK_NOT_READ", "다 읽은 책에만 독후감을 쓸 수 있어요.");
         }
-        if (reflectionRepository.existsByUserBookId(userBookId)) {
+        // LLM 실패로 고정 답장(FALLBACK)이 나간 독후감은 아직 선택 전이면 다시 쓸 수 있다
+        BookReflection existing = reflectionRepository.findByUserBookId(userBookId).orElse(null);
+        if (existing != null && existing.getStatus() != ReflectionStatus.FALLBACK) {
             throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
         }
 
         UserHeroine receiver = pickReceiver(userId, userBook.getBook());
         Heroine heroine = receiver.getHeroine();
         String hash = sha256(text);
-        boolean sloppy = reflectionRepository.existsByUserIdAndTextHash(userId, hash);
+        // 다시 쓰는 경우 대체될 옛 독후감과 같은 글이라고 sloppy 로 보지 않는다
+        boolean sloppy = existing == null ? reflectionRepository.existsByUserIdAndTextHash(userId, hash)
+                : reflectionRepository.existsByUserIdAndTextHashAndIdNot(userId, hash, existing.getId());
 
         List<Tone> tones = policy.pickTones(heroine.getCode(), ThreadLocalRandom.current());
         String nickname = userRepository.findById(userId).map(User::getNickname).orElse("신입");

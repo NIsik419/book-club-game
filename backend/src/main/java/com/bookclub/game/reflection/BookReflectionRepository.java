@@ -15,5 +15,9 @@ public interface BookReflectionRepository extends JpaRepository<BookReflection, 
 
     boolean existsByUserBookId(Long userBookId);
 
+    Optional<BookReflection> findByUserBookId(Long userBookId);
+
+    boolean existsByUserIdAndTextHashAndIdNot(Long userId, String textHash, Long id);
+
     boolean existsByUserIdAndTextHash(Long userId, String textHash);
 }
