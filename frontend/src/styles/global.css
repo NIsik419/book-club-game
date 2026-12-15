@@ -363,7 +363,7 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 .focus-overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; justify-content: center; }
 .focus-backdrop { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(28,16,10,.45); backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1); animation: focus-fade .25s ease-out; }
 .focus-stage { position: absolute; inset: 0; pointer-events: none; animation: focus-zoom .35s cubic-bezier(.2,.8,.2,1); }
-.focus-anchor { position: absolute; left: 50%; bottom: -2%; height: 100%; aspect-ratio: .6; transform: translateX(-50%); }
+.focus-anchor { position: absolute; left: 50%; bottom: -10%; height: 102%; aspect-ratio: .6; transform: translateX(-50%); }
 .focus-hit { position: absolute; left: 50%; bottom: 0; height: 88%; width: min(46vh, 70vw); transform: translateX(-50%); border: 0; padding: 0; background: none; pointer-events: auto; cursor: pointer; }
 .focus-loading { position: absolute; top: 45%; left: 0; right: 0; text-align: center; color: #fff8ee; font-size: 15px; }
 .focus-card { position: relative; margin-bottom: calc(18px + env(safe-area-inset-bottom)); width: min(560px, calc(100% - 24px)); padding: 12px 16px; border-radius: 18px; background: rgba(255,248,238,.96); color: var(--ink); box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); animation: focus-fade .3s ease-out; }
@@ -376,10 +376,9 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 @keyframes focus-fade { from { opacity: 0 } to { opacity: 1 } }
 @keyframes focus-zoom { from { opacity: 0; transform: scale(.92) translateY(4%) } to { opacity: 1; transform: none } }
 @media (orientation: landscape) {
-  .focus-anchor { left: 34%; height: 104%; bottom: -8%; }
-  .focus-hit { left: 34%; }
-  .focus-overlay { justify-content: flex-end; padding-right: 4%; align-items: center; }
-  .focus-card { width: min(400px, 46%); margin-bottom: 0; }
+  .focus-anchor { left: 32%; height: 112%; bottom: -17%; }
+  .focus-hit { left: 32%; }
+  .focus-card { position: absolute; left: auto; right: 4%; top: 50%; transform: translateY(-50%); width: min(400px, 42%); margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .focus-backdrop, .focus-stage, .focus-card { animation: none; }

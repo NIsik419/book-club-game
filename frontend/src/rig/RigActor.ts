@@ -44,6 +44,11 @@ interface Item {
   mask?: Sprite
 }
 
+const smooth = (a: number, b: number, x: number) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return k * k * (3 - 2 * k)
+}
+
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export class RigActor {
@@ -181,8 +186,10 @@ export class RigActor {
 
     const open = this.blink(dt)
     const eyesOpen = open > 0.35
-    this.mouth += ((this.talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.3 + 0.7)) : 0) - this.mouth) * Math.min(1, dt * 18)
-    const mouthOpen = this.mouth > 0.12
+    // 말할 때 입: 음절처럼 열렸다 닫혔다. 그림의 벌린 입은 크게 웃는 입이라 작게 줄여서 씀
+    const talkTarget = this.talking ? 0.3 + 0.6 * Math.abs(Math.sin(t * 8.5)) * (0.65 + 0.35 * Math.sin(t * 2.3)) : 0
+    this.mouth += (talkTarget - this.mouth) * Math.min(1, dt * 14)
+    const openA = smooth(0.12, 0.2, this.mouth)
     const [mx, my] = this.rig.mouth
     const [sx, sy] = this.rig.shoulderR
 
@@ -199,8 +206,13 @@ export class RigActor {
         case 'eyeOpen': m = face; visible &&= eyesOpen; break
         case 'eyeClosed': m = face; visible &&= !eyesOpen; break
         case 'iris': m = mul(face, tr(lx * 10 * amp, -ly * 6 * amp)); visible &&= eyesOpen; break
-        case 'mouthClosed': m = face; visible &&= !mouthOpen; break
-        case 'mouthOpen': m = mul(face, scaleAbout(1, 0.45 + 0.55 * this.mouth, mx, my - 10)); visible &&= mouthOpen; break
+        case 'mouthClosed': m = face; visible &&= openA < 0.99; it.sprite.alpha = 1 - openA; break
+        case 'mouthOpen':
+          // 윗입술 선을 기준으로 아래로 벌어짐
+          m = mul(face, scaleAbout(0.78 + 0.17 * this.mouth, 0.22 + 0.5 * this.mouth, mx, my - 24))
+          visible &&= openA > 0.01
+          it.sprite.alpha = openA
+          break
         case 'hairBack': m = mul(head, mul(tr(-lx * 5 * amp, ly * 2 * amp), rotAbout(back * 0.6, hx, p.y + 40))); break
         case 'hairSide': {
           const [rx, ry] = p.root ?? [p.x + p.w / 2, p.y]
