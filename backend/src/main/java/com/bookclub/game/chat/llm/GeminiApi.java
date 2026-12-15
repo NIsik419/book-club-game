@@ -1,0 +1,133 @@
+package com.bookclub.game.chat.llm;
+
+import lombok.extern.slf4j.Slf4j;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.function.LongConsumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Gemini REST 호출의 바깥쪽: 키 헤더, 호출 간격(5초 이상), 429·5xx 재시도.
+ * <ul>
+ *   <li>키는 URL 이 아니라 x-goog-api-key 헤더로만 보낸다 → URL 이 로그·예외에 찍혀도 키는 안 나옴.</li>
+ *   <li>429 는 응답의 retryDelay 만큼(없으면 지수 백오프) 기다렸다 재시도. 일일 한도(PerDay)면 바로 포기.</li>
+ *   <li>예외·로그에는 상태 코드만 남기고 요청/응답 본문은 넣지 않는다.</li>
+ * </ul>
+ */
+@Slf4j
+public class GeminiApi {
+
+    static final long MAX_WAIT_MS = 90_000;
+    private static final long BACKOFF_BASE_MS = 5_000;
+    private static final Pattern ERROR_STATUS = Pattern.compile("\"status\"\\s*:\\s*\"([A-Z_]+)\"");
+    private static final Pattern RETRY_DELAY = Pattern.compile("\"retryDelay\"\\s*:\\s*\"([0-9.]+)s\"");
+    private static final int ERROR_BODY_LIMIT = 8 * 1024;
+
+    private final LlmProperties props;
+    private final MinIntervalGate gate;
+    private final LongConsumer sleeperMs;
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+
+    public GeminiApi(LlmProperties props) {
+        this(props, new MinIntervalGate(props.minIntervalMs()), MinIntervalGate::sleep);
+    }
+
+    GeminiApi(LlmProperties props, MinIntervalGate gate, LongConsumer sleeperMs) {
+        this.props = props;
+        this.gate = gate;
+        this.sleeperMs = sleeperMs;
+    }
+
+    /** generateContent 한 번. 응답 본문 JSON 문자열 */
+    public String generate(String jsonBody) {
+        try (InputStream in = send("generateContent", jsonBody, Duration.ofSeconds(120))) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new LlmException("Gemini 응답을 읽지 못함", e);
+        }
+    }
+
+    /** streamGenerateContent(SSE). 호출한 쪽이 스트림을 닫는다 */
+    public InputStream stream(String jsonBody) {
+        return send("streamGenerateContent?alt=sse", jsonBody, Duration.ofSeconds(120));
+    }
+
+    private InputStream send(String method, String jsonBody, Duration timeout) {
+        URI uri = URI.create(props.baseUrl() + "/v1beta/models/" + props.model() + ":" + method);
+        HttpRequest request = HttpRequest.newBuilder(uri).timeout(timeout)
+                .header("content-type", "application/json")
+                .header("x-goog-api-key", props.apiKey())
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8)).build();
+
+        for (int attempt = 0; ; attempt++) {
+            gate.await();
+            long waitMs;
+            String reason;
+            try {
+                HttpResponse<InputStream> res = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+                int status = res.statusCode();
+                if (status == 200) return res.body();
+                String body = readLimited(res.body());
+                if (status == 429) {
+                    if (body.contains("PerDay")) {
+                        throw new LlmException("Gemini 일일 무료 한도 소진 (HTTP 429)", 429, true);
+                    }
+                    waitMs = retryDelayMs(body, attempt);
+                    reason = "HTTP 429" + statusOf(body);
+                } else if (status == 500 || status == 502 || status == 503 || status == 504) {
+                    waitMs = backoffMs(attempt);
+                    reason = "HTTP " + status + statusOf(body);
+                } else {
+                    throw new LlmException("Gemini 호출 실패 (HTTP " + status + ")", status, false);
+                }
+                if (waitMs > MAX_WAIT_MS) {
+                    throw new LlmException("Gemini 대기 시간이 너무 김 (" + reason + ")", status, false);
+                }
+            } catch (IOException e) {
+                waitMs = backoffMs(attempt);
+                reason = "연결 오류 " + e.getClass().getSimpleName();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new LlmException("Gemini 호출 중 인터럽트", e);
+            }
+            if (attempt >= props.maxRetries()) {
+                throw new LlmException("Gemini 호출 실패, 재시도 소진 (" + reason + ")");
+            }
+            log.warn("Gemini {} → {}초 뒤 재시도 ({}/{})", reason, waitMs / 1000, attempt + 1, props.maxRetries());
+            sleeperMs.accept(waitMs);
+        }
+    }
+
+    /** 에러 본문의 status 코드(UNAVAILABLE 등 고정 문자열)만 뽑는다. 메시지 본문은 로그에 안 남김 */
+    private static String statusOf(String body) {
+        Matcher m = ERROR_STATUS.matcher(body);
+        return m.find() ? " " + m.group(1) : "";
+    }
+
+    static long backoffMs(int attempt) {
+        return Math.min(MAX_WAIT_MS, BACKOFF_BASE_MS << Math.min(attempt, 5));
+    }
+
+    /** 429 본문의 retryDelay("34s")에 1초 여유. 없으면 백오프 */
+    static long retryDelayMs(String body, int attempt) {
+        Matcher m = RETRY_DELAY.matcher(body);
+        if (m.find()) {
+            return (long) Math.ceil(Double.parseDouble(m.group(1)) * 1000) + 1_000;
+        }
+        return backoffMs(attempt);
+    }
+
+    private static String readLimited(InputStream in) throws IOException {
+        try (in) {
+            return new String(in.readNBytes(ERROR_BODY_LIMIT), StandardCharsets.UTF_8);
+        }
+    }
+}

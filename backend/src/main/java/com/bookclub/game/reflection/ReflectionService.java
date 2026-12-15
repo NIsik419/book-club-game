@@ -9,6 +9,8 @@ import com.bookclub.game.book.Book;
 import com.bookclub.game.book.UserBook;
 import com.bookclub.game.book.UserBookRepository;
 import com.bookclub.game.book.UserBookStatus;
+import com.bookclub.game.book.card.BookCard;
+import com.bookclub.game.book.card.BookCardSource;
 import com.bookclub.game.chat.llm.LlmClient;
 import com.bookclub.game.chat.llm.ReflectionPrompt;
 import com.bookclub.game.chat.llm.ReflectionReply;
@@ -18,11 +20,15 @@ import com.bookclub.game.heroine.HeroineRepository;
 import com.bookclub.game.heroine.UserHeroine;
 import com.bookclub.game.heroine.UserHeroineRepository;
 import com.bookclub.game.reflection.ReflectionDtos.*;
+import com.bookclub.game.user.User;
+import com.bookclub.game.user.UserRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -37,7 +43,6 @@ import java.util.stream.IntStream;
 /**
  * 독후감 → 부원 답장 + 선택지 3개 → 선택 → 서버 규칙으로 호감도.
  * LLM 은 대사와 선택지 문장만 쓰고 호감도 숫자는 정하지 않는다.
- * TODO: 진짜 LLM 을 붙이면 LLM 호출을 트랜잭션 밖으로 빼기.
  */
 @Slf4j
 @Service
@@ -46,6 +51,7 @@ public class ReflectionService {
 
     static final int MIN_LENGTH = 20;
     static final int MAX_LENGTH = 300;
+    static final int MAX_LINE_LENGTH = 120;
     private static final String DEFAULT_HEROINE = "seoha";
     private static final Set<String> EXPRESSIONS = Set.of("normal", "smile", "surprised", "shy", "serious", "tired", "excited");
 
@@ -57,45 +63,92 @@ public class ReflectionService {
     private final AffectionService affectionService;
     private final CardService cardService;
     private final LlmClient llmClient;
+    private final BookCardSource bookCardSource;
+    private final UserRepository userRepository;
+    private final TransactionTemplate tx;
     private final ObjectMapper objectMapper;
 
-    @Transactional
+    /**
+     * LLM 호출(호출 간격 5초 + 429 재시도로 몇 초~1분)이 DB 트랜잭션·커넥션을 붙잡지 않게 세 단계로 나눈다:
+     * ① 검증·수신 부원 결정(트랜잭션) → ② 책 카드 조회 + LLM(트랜잭션 밖) → ③ 저장(트랜잭션).
+     */
     public ReflectionResponse write(Long userId, Long userBookId, String rawText) {
         String text = rawText == null ? "" : rawText.strip();
         if (text.length() < MIN_LENGTH || text.length() > MAX_LENGTH) {
             throw ApiException.badRequest("REFLECTION_LENGTH", "독후감은 " + MIN_LENGTH + "~" + MAX_LENGTH + "자로 써 주세요.");
         }
+        Draft draft = tx.execute(s -> prepare(userId, userBookId, text));
+
+        ReflectionPrompt prompt = draft.prompt();
+        if (llmClient.usesBookCard()) {
+            BookCard card = bookCardSource.find(prompt.bookTitle(), prompt.bookAuthor()).orElse(null);
+            prompt = new ReflectionPrompt(prompt.heroineCode(), prompt.heroineName(), prompt.genreName(), prompt.nickname(),
+                    prompt.bookTitle(), prompt.bookAuthor(), prompt.rating(), prompt.reflectionText(),
+                    prompt.affectionLevel(), prompt.tones(), card, prompt.bookDescription());
+        }
+        ReflectionStatus status = ReflectionStatus.ANSWERED;
+        ReflectionReply reply;
+        try {
+            reply = llmClient.reflect(prompt);
+            validate(reply, draft.tones());
+        } catch (RuntimeException e) {
+            log.warn("reflection LLM failed, using fallback ({})", e.getClass().getSimpleName());
+            reply = fallbackReply(draft.tones());
+            status = ReflectionStatus.FALLBACK;
+        }
+
+        ReflectionReply finalReply = reply;
+        ReflectionStatus finalStatus = status;
+        try {
+            return tx.execute(s -> {
+                BookReflection old = reflectionRepository.findByUserBookId(userBookId).orElse(null);
+                if (old != null) {
+                    if (old.getStatus() != ReflectionStatus.FALLBACK) {
+                        throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
+                    }
+                    reflectionRepository.delete(old); // 고정 답장이던 독후감을 새 답장으로 교체 (unique user_book_id)
+                    reflectionRepository.flush();
+                }
+                UserBook userBook = userBookRepository.findByIdAndUserId(userBookId, userId)
+                        .orElseThrow(() -> ApiException.notFound("USER_BOOK_NOT_FOUND", "서재에 없는 책이에요."));
+                BookReflection saved = reflectionRepository.saveAndFlush(new BookReflection(userId, userBook,
+                        draft.prompt().heroineCode(), text, draft.hash(), draft.sloppy(), finalStatus, toJson(finalReply), null));
+                return new ReflectionResponse(saved.getId(), draft.prompt().heroineCode(), finalReply.lines(), choiceViews(finalReply));
+            });
+        } catch (DataIntegrityViolationException e) { // 답장을 기다리는 사이 같은 독후감이 먼저 저장됨 (unique user_book_id)
+            throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
+        }
+    }
+
+    private record Draft(ReflectionPrompt prompt, List<Tone> tones, String hash, boolean sloppy) {
+    }
+
+    private Draft prepare(Long userId, Long userBookId, String text) {
         UserBook userBook = userBookRepository.findByIdAndUserId(userBookId, userId)
                 .orElseThrow(() -> ApiException.notFound("USER_BOOK_NOT_FOUND", "서재에 없는 책이에요."));
         if (userBook.getStatus() != UserBookStatus.READ) {
             throw ApiException.badRequest("BOOK_NOT_READ", "다 읽은 책에만 독후감을 쓸 수 있어요.");
         }
-        if (reflectionRepository.existsByUserBookId(userBookId)) {
+        // LLM 실패로 고정 답장(FALLBACK)이 나간 독후감은 아직 선택 전이면 다시 쓸 수 있다
+        BookReflection existing = reflectionRepository.findByUserBookId(userBookId).orElse(null);
+        if (existing != null && existing.getStatus() != ReflectionStatus.FALLBACK) {
             throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
         }
 
         UserHeroine receiver = pickReceiver(userId, userBook.getBook());
         Heroine heroine = receiver.getHeroine();
         String hash = sha256(text);
-        boolean sloppy = reflectionRepository.existsByUserIdAndTextHash(userId, hash);
+        // 다시 쓰는 경우 대체될 옛 독후감과 같은 글이라고 sloppy 로 보지 않는다
+        boolean sloppy = existing == null ? reflectionRepository.existsByUserIdAndTextHash(userId, hash)
+                : reflectionRepository.existsByUserIdAndTextHashAndIdNot(userId, hash, existing.getId());
 
         List<Tone> tones = policy.pickTones(heroine.getCode(), ThreadLocalRandom.current());
-        ReflectionPrompt prompt = new ReflectionPrompt(heroine.getCode(), heroine.getName(), userBook.getBook().getTitle(),
-                userBook.getRating(), text, policy.level(receiver.getAffection()), tones);
-        ReflectionStatus status = ReflectionStatus.ANSWERED;
-        ReflectionReply reply;
-        try {
-            reply = llmClient.reflect(prompt);
-            validate(reply, tones);
-        } catch (RuntimeException e) {
-            log.warn("reflection LLM failed, using fallback", e);
-            reply = fallbackReply(tones);
-            status = ReflectionStatus.FALLBACK;
-        }
-
-        BookReflection saved = reflectionRepository.save(new BookReflection(userId, userBook, heroine.getCode(), text,
-                hash, sloppy, status, toJson(reply), null));
-        return new ReflectionResponse(saved.getId(), heroine.getCode(), reply.lines(), choiceViews(reply));
+        String nickname = userRepository.findById(userId).map(User::getNickname).orElse("신입");
+        Book book = userBook.getBook();
+        ReflectionPrompt prompt = new ReflectionPrompt(heroine.getCode(), heroine.getName(), heroine.getGenre().getName(),
+                nickname, book.getTitle(), book.getAuthor(), userBook.getRating(), text,
+                policy.level(receiver.getAffection()), tones, null, book.getDescription());
+        return new Draft(prompt, tones, hash, sloppy);
     }
 
     @Transactional
@@ -155,13 +208,13 @@ public class ReflectionService {
         return uh;
     }
 
-    /** lines 1~3개(각 80자 이하), 선택지 정확히 3개이고 tone 이 요청과 일치, expr 허용 목록, quality 0~2 */
+    /** lines 1~4개(각 120자 이하, v2 프롬프트 규칙), 선택지 정확히 3개이고 tone 이 요청과 일치, expr 허용 목록, quality 0~2 */
     static void validate(ReflectionReply reply, List<Tone> tones) {
-        if (reply == null || reply.lines() == null || reply.lines().isEmpty() || reply.lines().size() > 3) {
+        if (reply == null || reply.lines() == null || reply.lines().isEmpty() || reply.lines().size() > 4) {
             throw new IllegalStateException("lines 개수가 이상함");
         }
         for (ReflectionReply.Line l : reply.lines()) {
-            if (l == null || l.text() == null || l.text().isBlank() || l.text().length() > 80
+            if (l == null || l.text() == null || l.text().isBlank() || l.text().length() > MAX_LINE_LENGTH
                     || !EXPRESSIONS.contains(l.expr())) {
                 throw new IllegalStateException("line 형식이 이상함");
             }

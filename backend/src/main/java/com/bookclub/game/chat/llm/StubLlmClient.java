@@ -1,17 +1,13 @@
 package com.bookclub.game.chat.llm;
 
 import com.bookclub.game.affection.Tone;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 
-/** API 키 없이 SSE 흐름을 확인하기 위한 가짜 LLM. 몇 글자씩 끊어서 보냄 */
-@Component
-@ConditionalOnProperty(name = "llm.provider", havingValue = "stub", matchIfMissing = true)
+/** API 키 없이 SSE 흐름을 확인하기 위한 가짜 LLM. 몇 글자씩 끊어서 보냄. LlmConfig 가 만든다 */
 public class StubLlmClient implements LlmClient {
 
     private static final List<String> REPLIES = List.of(
@@ -62,6 +58,11 @@ public class StubLlmClient implements LlmClient {
                         new ReflectionReply.Line("smile", STUB_CHOICES.get(t)[1])))
                 .toList();
         return new ReflectionReply(lines, choices, new ReflectionReply.Quality(1, 1));
+    }
+
+    @Override
+    public boolean usesBookCard() {
+        return false;
     }
 
     private void sleep() {

@@ -76,8 +76,10 @@ cd frontend && npm run build
 | `LIBRARY_PROVIDER` | `stub` | `data4library` 로 바꾸면 도서관 정보나루 호출 (인기대출·추천·장르 보완) |
 | `LIBRARY_API_KEY` | (빈 값) | 정보나루 인증키(`authKey`). `data4library` 모드에서 필수 |
 | `RECOMMEND_POPULAR_RATIO` | `0.25` | 추천 중 "요즘 인기"(인기대출)를 쓰는 비율. 열 번에 두세 번 |
-| `LLM_PROVIDER` | `stub` | 지금은 stub 만 있음 (아래 참고) |
-| `LLM_API_KEY`, `LLM_MODEL` | (빈 값) | LLM 붙일 때 쓸 자리 |
+| `LLM_PROVIDER` | `auto` | `auto`: `LLM_API_KEY` 가 있으면 Gemini, 없으면 stub / `gemini`: 키 없으면 경고 후 stub / `stub`: 고정 답장 (아래 참고) |
+| `LLM_API_KEY` | (빈 값) | Google AI Studio **무료 티어** 키. 환경변수/`.env` 로만 넣는다 |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` | |
+| `BOOK_CARD_SOURCE` | `wikipedia` | 독후감 답장에 붙일 책 줄거리·인물 카드의 출처. `none` 이면 조회 안 함 |
 | `JWT_SECRET` | 개발용 값 | 운영에선 32바이트 이상 랜덤 값 필수 |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | docker-compose 값 | |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:4173` | 쉼표로 여러 개, `https://*.xxx.pages.dev` 같은 패턴도 됨 |
@@ -109,9 +111,14 @@ IntelliJ 라면 Run Configuration → Environment variables 에 넣어도 돼.
 - 카카오는 `contents`(소개글)를 앞부분만 잘라서 주고, `isbn` 필드가 "ISBN10 ISBN13" 이라 13자리만 골라 쓴다. ISBN13 이 없는 책은 검색 결과에서 빠진다.
 - 이번엔 실제 키로 호출해 보지 못함. 응답 파싱은 샘플 JSON 단위 테스트로만 확인했어.
 
-### LLM 붙이는 법
+### LLM (Gemini 무료 티어)
 
-`chat/llm/LlmClient` 인터페이스 구현체를 하나 만들고 `@ConditionalOnProperty(name = "llm.provider", havingValue = "gemini")` 를 붙이면 끝. `stream()` 안에서 모델 스트리밍 응답을 조각마다 `onChunk` 로 넘기고 마지막에 전체 텍스트를 반환하면 돼. 캐릭터 프롬프트는 `PromptBuilder` 에 있어.
+- `GeminiLlmClient`: 채팅은 `streamGenerateContent`(SSE) 로 조각을 그대로 흘리고, 독후감 답장은 JSON 스키마를 건 `generateContent` 한 번. 키는 `x-goog-api-key` 헤더로만 보내고 로그·예외 메시지에 넣지 않는다.
+- 무료 티어(분당 15회) 보호: 호출 **시작 간격 5초 이상**(설정해도 5초 밑으론 안 내려감). 429 면 응답의 `retryDelay` 만큼 기다렸다 재시도, 일일 한도(`PerDay`)면 바로 포기. 503(과부하) 도 5·10·20초 백오프로 재시도. 끝내 실패하면 독후감은 고정 답장(`FALLBACK`)으로 대체되고, 선택 전이면 같은 책의 독후감을 다시 쓸 수 있다(새 답장이 옛 것을 교체).
+- 말투: `v2-prompts.md` 의 페르소나 블록을 `resources/llm/persona/{code}.txt`, 답장 규칙 v2 를 `resources/llm/reflection-template.txt` 로 옮겨 `PromptBuilder` 가 쓴다. **v2-prompts.md 의 말투 시트를 고치면 persona 파일도 같이 고칠 것** (`PromptBuilderTest` 가 두 쪽이 같은지 확인). 말투 시트가 없는 부원(가칭 3명)은 `Heroine.personality` 로 대신한다. 길이 규칙은 v3 에서 완화한 값(줄 120자·합 320자·선택지 30자·물음표 2개)을 썼다.
+- 책 내용: `book/card/BookCardSource` 인터페이스. 기본 `WikipediaBookCardSource` 가 한국어 위키백과에서 줄거리·등장인물 섹션을 잘라(개요 250자·줄거리 600자·인물 400자) 프롬프트의 `<book_card>` 에 붙인다. 못 찾으면 서점 소개글만, 그것도 없으면 `confidence: low` 로 "안 읽었다고 솔직히 말하기" 규칙이 걸린다. 정보나루 데이터(`bookImageURL` 포함)는 DB 저장도 프롬프트 입력도 하지 않는다. 다른 소스를 쓰려면 `BookCardSource` 구현체를 만들고 `book-card.source` 로 고르면 된다.
+- 독후감 답장의 LLM 호출은 DB 트랜잭션 밖에서 한다(검증 → LLM → 저장 세 단계). 호출 간격 때문에 몇 초~1분 걸릴 수 있어서 커넥션을 붙잡지 않게 하려는 것.
+- 테스트는 `application-test.yml` 이 `llm.provider=stub`, `book-card.source=none` 으로 고정해서 키가 환경에 있어도 외부 호출을 하지 않는다.
 
 ## 화면 흐름
 
@@ -163,7 +170,8 @@ com.bookclub.game
 ├── reflection 독후감 API (답장 + 선택지 3개 → 선택 → 호감도)
 ├── heroine   Heroine(마스터), UserHeroine(해금·호감도·메인)
 ├── chat      ChatMessage, SSE 컨트롤러
-│   └── llm     LlmClient 인터페이스 + Stub, PromptBuilder
+│   └── llm     LlmClient 인터페이스 + Gemini/Stub, PromptBuilder(말투 시트), GeminiApi(간격·재시도)
+├── book/card  책 내용 카드 (BookCardSource, 기본 위키백과)
 ├── seed      장르 8 + 매핑 18 + 히로인 8 시드
 ├── config    Security, CORS, 게임 규칙 프로퍼티, 가상 스레드 executor
 └── common    예외, 공통 엔티티
