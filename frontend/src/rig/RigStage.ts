@@ -4,6 +4,7 @@ import { RigActor } from './RigActor'
 interface Entry {
   actor: RigActor
   anchor: HTMLElement
+  minTop?: number
 }
 
 /**
@@ -58,11 +59,14 @@ export class RigStage {
     this.pointer = { x: e.clientX - r.left, y: e.clientY - r.top }
   }
 
-  /** tint: 배경 빛에 맞추는 색 (예 0xf7e6d1 = 노을빛에 살짝 따뜻하게) */
-  add(key: string, actor: RigActor, anchor: HTMLElement, opts: { tint?: number } = {}) {
+  /**
+   * tint: 배경 빛에 맞추는 색 (예 0xf7e6d1 = 노을빛에 살짝 따뜻하게)
+   * minTop: 머리 위 여백 (무대 높이 비율). 화면이 어떤 비율이든 머리 끝이 이 선보다 위로 안 올라감
+   */
+  add(key: string, actor: RigActor, anchor: HTMLElement, opts: { tint?: number; minTop?: number } = {}) {
     this.remove(key)
     if (opts.tint != null) actor.view.tint = opts.tint
-    this.entries.set(key, { actor, anchor })
+    this.entries.set(key, { actor, anchor, minTop: opts.minTop })
     this.app.stage.addChild(actor.view)
     this.layout(this.entries.get(key)!)
   }
@@ -91,7 +95,12 @@ export class RigStage {
     if (!r.height || !b.h) return { s: 0, ox: 0, oy: 0 }
     const s = r.height / b.h
     const ox = r.left - hr.left + r.width / 2 - (b.x + b.w / 2) * s
-    const oy = r.bottom - hr.top - (b.y + b.h) * s
+    let oy = r.bottom - hr.top - (b.y + b.h) * s
+    if (e.minTop != null) {
+      // 머리카락 흔들림·숨쉬기로 조금 더 올라가는 만큼 여유를 더 둠
+      const top = Math.max(e.minTop * hr.height, 14) + b.h * s * 0.015
+      if (oy + b.y * s < top) oy = top - b.y * s
+    }
     e.actor.view.scale.set(s)
     e.actor.view.position.set(ox, oy)
     return { s, ox, oy }

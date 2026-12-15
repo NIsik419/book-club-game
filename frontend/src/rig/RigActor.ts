@@ -129,8 +129,12 @@ export class RigActor {
     }
   }
 
-  /** 글자 하나 말할 때 그 모음에 맞는 입 모양 (talk / o / i, null 이면 다문 입) */
-  setMouthShape(shape: string | null) {
+  /** 입 모양을 직접 정함 (talk / o / i, null 이면 다문 입). undefined 면 다시 뻐끔으로 돌아감 */
+  setMouthShape(shape: string | null | undefined) {
+    if (shape === undefined) {
+      this.shapeExplicit = false
+      return
+    }
     this.shapeExplicit = true
     this.shape = shape && this.shapes.includes(shape) ? shape : null
   }
@@ -207,18 +211,16 @@ export class RigActor {
     const talkTarget = this.talking ? 0.3 + 0.6 * Math.abs(Math.sin(t * 8.5)) * (0.65 + 0.35 * Math.sin(t * 2.3)) : 0
     this.mouth += (talkTarget - this.mouth) * Math.min(1, dt * 14)
     const openA = smooth(0.12, 0.2, this.mouth)
-    // 입 모양 그림이 있으면: 글자마다 받은 모양, 안 받으면 알아서 돌아가며 바꿈
+    // 입 모양 그림이 있으면: 뻐끔 (작게 벌린 입 ↔ 다문 입을 천천히 번갈아), 따로 받은 모양이 있으면 그걸 씀
     if (this.shapes.length && this.talking && !this.shapeExplicit && t >= this.nextShapeAt) {
-      const pool = [...this.shapes, ...this.shapes.filter((x) => x === 'talk'), 'closed']
-      let next = pool[Math.floor(Math.random() * pool.length)]
-      if (next === this.shape) next = 'closed'
-      this.shape = next === 'closed' ? null : next
-      this.nextShapeAt = t + 0.09 + Math.random() * 0.07
+      const opening = this.shape === null
+      this.shape = opening ? (this.shapes.includes('talk') ? 'talk' : this.shapes[0]) : null
+      this.nextShapeAt = t + (opening ? 0.17 + Math.random() * 0.06 : 0.13 + Math.random() * 0.06)
     }
     let closedA = 1
     for (const sh of this.shapes) {
       const cur = this.shapeAlpha.get(sh) ?? 0
-      const v = cur + ((this.shape === sh ? 1 : 0) - cur) * Math.min(1, dt * 35)
+      const v = cur + ((this.shape === sh ? 1 : 0) - cur) * Math.min(1, dt * 22)
       this.shapeAlpha.set(sh, v)
       closedA -= v
     }

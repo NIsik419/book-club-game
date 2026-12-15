@@ -3,7 +3,7 @@ import { RigActor } from '../rig/RigActor'
 import { RigStage } from '../rig/RigStage'
 import { RIGGED, loadRig } from '../rig/registry'
 
-/** 한글 글자의 모음으로 입 모양 고르기: 아 계열 talk, 오·우·어 계열 o, 이·에·으 계열 i, 그 외 다문 입 */
+/** 문장 끝 글자의 모음으로 입 모양 고르기: 아 계열 talk, 오·우·어 계열 o, 이·에·으 계열 i, 그 외 다문 입 */
 const JUNG_TALK = new Set([0, 1, 2, 3, 9, 10, 14, 15])
 const JUNG_O = new Set([4, 6, 8, 11, 12, 13, 17])
 function mouthFor(ch: string | undefined): string | null {
@@ -14,6 +14,16 @@ function mouthFor(ch: string | undefined): string | null {
   if (JUNG_TALK.has(jung)) return 'talk'
   if (JUNG_O.has(jung)) return 'o'
   return 'i'
+}
+
+/** 문장(또는 대사)의 마지막 글자인지: 뒤에 문장부호나 끝만 남았으면 그 글자 모음으로 입을 잠깐 멈춤 */
+function isLastSpoken(chars: string[], idx: number): boolean {
+  for (let j = idx + 1; j < chars.length; j++) {
+    const c = chars[j]
+    if (/[.!?…~]/.test(c)) return true
+    if (!/[\s,]/.test(c)) return false
+  }
+  return true
 }
 
 interface Props {
@@ -51,7 +61,7 @@ export default function HeroineFocus({ code, name, title, greeting, onChat, onCl
         if (!alive) return
         const actor = new RigActor(rig, textures, 'full')
         actorRef.current = actor
-        stage.add(code, actor, anchor)
+        stage.add(code, actor, anchor, { minTop: 0.06 })
         setReady(true)
       })
       .catch((err) => console.warn('[rig] 확대 리그를 못 불러옴', err))
@@ -73,12 +83,17 @@ export default function HeroineFocus({ code, name, title, greeting, onChat, onCl
     const id = window.setInterval(() => {
       i += 1
       setShown(chars.slice(0, i).join(''))
-      actorRef.current?.setMouthShape(mouthFor(chars[i - 1]))
+      const a = actorRef.current
+      const ch = chars[i - 1]
+      // 문장부호·띄어쓰기에서는 입을 다물고, 글자가 나오면 다시 뻐끔
+      if (/[\s.,!?…~]/.test(ch)) a?.setMouthShape(null)
+      else if (isLastSpoken(chars, i - 1)) a?.setMouthShape(mouthFor(ch))
+      else a?.setMouthShape(undefined)
       if (i >= chars.length) {
         window.clearInterval(id)
-        window.setTimeout(() => actorRef.current?.setTalking(false), 180)
+        window.setTimeout(() => actorRef.current?.setTalking(false), 320)
       }
-    }, 85)
+    }, 75)
     return () => {
       window.clearInterval(id)
       actorRef.current?.setTalking(false)
