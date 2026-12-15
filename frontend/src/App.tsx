@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppShell, { RequireAuth } from './components/AppShell'
 import BookDetailPage from './pages/BookDetailPage'
+import CardCollectionPage from './pages/CardCollectionPage'
 import ChatListPage from './pages/ChatListPage'
 import ChatRoomPage from './pages/ChatRoomPage'
 import HeroineProfilePage from './pages/HeroineProfilePage'
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/members" element={<MembersPage />} />
           <Route path="/members/:code" element={<HeroineProfilePage />} />
+          <Route path="/cards" element={<CardCollectionPage />} />
           <Route path="/chat" element={<ChatListPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

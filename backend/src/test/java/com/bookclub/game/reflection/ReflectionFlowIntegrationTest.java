@@ -64,6 +64,9 @@ class ReflectionFlowIntegrationTest {
         assertThat(delta).isBetween(0, 6);
         assertThat(chosen.get("affectionAfter").asInt()).isEqualTo(delta);
         assertThat(chosen.get("reaction").get("text").asText()).isNotBlank();
+        assertThat(chosen.get("stage").asInt()).isZero(); // 6 이하라 아직 0단계, 카드 없음
+        assertThat(chosen.get("nextThreshold").asInt()).isEqualTo(10);
+        assertThat(chosen.get("newCards")).isEmpty();
 
         // 같은 독후감에 다시 선택 불가
         json(post("/api/reflections/" + reflectionId + "/choice").content("{\"choiceId\":0}"), 409);
