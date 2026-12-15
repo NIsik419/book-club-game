@@ -100,7 +100,7 @@ public class CardService {
         return new CardView(c.code(), c.heroineCode(),
                 unlocked ? uh.getHeroine().getName() : null,
                 uh == null ? null : uh.getHeroine().getGenre().getCode(),
-                c.stage(), stage.label(), stage.threshold(), c.rarity(),
+                c.stage(), stage.label(), stage.threshold(), c.rarity(), stage.unlocks(),
                 has, has && !owned.isSeen(), has ? owned.getObtainedAt() : null,
                 has ? c.title() : null, has ? c.quote() : null, has ? c.art() : null);
     }

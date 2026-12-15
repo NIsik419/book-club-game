@@ -89,6 +89,11 @@ export interface HeroineState {
   main: boolean
   firstMeetSeen: boolean
   affection: number
+  /** 호감도 단계 0~5 */
+  stage: number
+  stageName: string
+  /** 다음 단계 호감도. 마지막 단계면 null */
+  nextStageAt: number | null
   genreScore: number
   threshold: number
   progress: number
@@ -116,4 +121,46 @@ export interface RecommendationCard {
   coverUrl: string | null
   genreName: string
   recommendedBy: string
+}
+
+// ---- 카드 (호감도 단계마다 1장)
+export type CardRarity = 'R' | 'SR' | 'SAR'
+
+export interface CardView {
+  code: string
+  heroineCode: string
+  heroineName: string | null
+  genreCode: string | null
+  stage: number
+  stageName: string
+  threshold: number
+  rarity: CardRarity
+  /** 이 단계에서 같이 열리는 것 (의상, 이벤트 등) */
+  unlocks: string[]
+  owned: boolean
+  isNew: boolean
+  obtainedAt: string | null
+  /** 안 가진 카드면 아래 셋은 null */
+  title: string | null
+  quote: string | null
+  /** 그림 경로. 가졌는데 null 이면 아직 전용 그림이 없어서 서 있는 그림으로 대신 */
+  art: string | null
+}
+
+export interface HeroineCards {
+  heroineCode: string
+  heroineName: string | null
+  genreCode: string
+  unlocked: boolean
+  affection: number
+  stage: number
+  stageName: string
+  nextThreshold: number | null
+  cards: CardView[]
+}
+
+export interface CardCollection {
+  owned: number
+  total: number
+  heroines: HeroineCards[]
 }

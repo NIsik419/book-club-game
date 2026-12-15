@@ -21,6 +21,7 @@ public final class CardDtos {
             String stageName,
             int threshold,
             CardRarity rarity,
+            List<String> unlocks,   // 이 단계에서 같이 열리는 것 (의상, 이벤트 등)
             boolean owned,
             boolean isNew,
             LocalDateTime obtainedAt,

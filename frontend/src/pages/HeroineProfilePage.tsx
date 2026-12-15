@@ -31,7 +31,10 @@ export default function HeroineProfilePage() {
       <HeroineImage code={code} pose={code === 'otaku' ? 'standing_excited' : 'standing'} className="profile-art" />
       <h2>{s.name} {s.title && <small>{s.title}</small>}</h2>
       <p className="genre-chip">{s.genreName}</p>
-      <p className="muted">호감도 {s.affection}</p>
+      <p className="muted">
+        호감도 {s.affection} · {s.stage}단계 {s.stageName}
+        {s.nextStageAt != null && ` (다음 ${s.nextStageAt})`}
+      </p>
       {detail.personality && <p className="description">{detail.personality}</p>}
       <div className="row">
         <button className="primary" onClick={() => navigate(`/chat/${code}`)}>대화하기</button>
@@ -39,6 +42,7 @@ export default function HeroineProfilePage() {
           {s.main ? '로비에 있음' : '로비에 세우기'}
         </button>
       </div>
+      <button className="link" onClick={() => navigate(`/cards?h=${code}`)}>카드 보기</button>
       {detail.firstMeetStory.length > 0 && (
         <button className="link" onClick={() => setReplay(true)}>첫 만남 다시 보기</button>
       )}

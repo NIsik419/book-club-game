@@ -1,5 +1,5 @@
 import type {
-  BookSearchItem, ChatMessage, GenreScore, HeroineDetail, HeroineState, Me,
+  BookSearchItem, CardCollection, CardView, ChatMessage, GenreScore, HeroineDetail, HeroineState, Me,
   RecommendationCard, RegisterBookResponse, TokenResponse, UserBook, UserBookStatus,
 } from './types'
 
@@ -75,6 +75,14 @@ export const heroineApi = {
   detail: (code: string) => request<HeroineDetail>('GET', `/heroines/${code}`),
   setMain: (code: string) => request<void>('PUT', '/heroines/main', { code }),
   firstMeetSeen: (code: string) => request<void>('POST', `/heroines/${code}/first-meet-seen`),
+}
+
+// ---- 카드 도감
+export const cardApi = {
+  collection: () => request<CardCollection>('GET', '/cards'),
+  /** 아직 획득 연출을 안 본 카드 */
+  pending: () => request<CardView[]>('GET', '/cards/pending'),
+  seen: (code: string) => request<void>('POST', `/cards/${code}/seen`),
 }
 
 // ---- 대화 (SSE over fetch)
