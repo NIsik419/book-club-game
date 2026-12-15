@@ -1,0 +1,37 @@
+package com.bookclub.game.reflection;
+
+import com.bookclub.game.chat.llm.ReflectionReply;
+import jakarta.validation.constraints.NotBlank;
+
+import java.util.List;
+
+public final class ReflectionDtos {
+
+    private ReflectionDtos() {
+    }
+
+    public record WriteRequest(@NotBlank String text) {
+    }
+
+    public record ChooseRequest(int choiceId) {
+    }
+
+    /** 선택지는 id 와 문장만. 말투 태그·반응·점수는 서버에만 있음 */
+    public record ChoiceView(int id, String text) {
+    }
+
+    public record ReflectionResponse(Long reflectionId, String heroineCode, List<ReflectionReply.Line> lines,
+                                     List<ChoiceView> choices) {
+    }
+
+    public record ChooseResponse(ReflectionReply.Line reaction, int affectionDelta, int affectionAfter,
+                                 boolean levelUp, int level) {
+    }
+
+    /** 서재 상세에서 다시 보기 */
+    public record ReflectionDetailResponse(Long reflectionId, String heroineCode, String text, String status,
+                                           List<ReflectionReply.Line> lines, List<ChoiceView> choices,
+                                           Integer chosenChoiceId, ReflectionReply.Line reaction,
+                                           Integer affectionDelta) {
+    }
+}

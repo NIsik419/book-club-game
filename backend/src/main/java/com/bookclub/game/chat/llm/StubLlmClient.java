@@ -1,9 +1,11 @@
 package com.bookclub.game.chat.llm;
 
+import com.bookclub.game.affection.Tone;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 
@@ -40,6 +42,26 @@ public class StubLlmClient implements LlmClient {
             sleep();
         }
         return reply;
+    }
+
+    private static final Map<Tone, String[]> STUB_CHOICES = Map.of(
+            Tone.DEEP, new String[]{"그 장면이 오래 남았어. 인물 마음이 와닿더라", "…그렇게까지 생각해 줬구나. 고마워."},
+            Tone.QUESTION, new String[]{"너는 어느 부분이 제일 궁금했어?", "좋은 질문이야. 같이 더 찾아보자."},
+            Tone.PLAYFUL, new String[]{"솔직히 졸린 부분도 있었어 ㅋㅋ", "푸핫, 정직하네."},
+            Tone.PERSONAL, new String[]{"읽다가 내 얘기 같아서 좀 울컥했어", "그랬구나… 말해 줘서 고마워."},
+            Tone.CHALLENGE, new String[]{"난 결말이 좀 다르게 읽혔어", "오, 반론이라니. 흥미로운데?"});
+
+    /** 키 없이 독후감 흐름을 끝까지 돌리기 위한 고정 답장 + 선택지 3개 */
+    @Override
+    public ReflectionReply reflect(ReflectionPrompt prompt) {
+        List<ReflectionReply.Line> lines = List.of(
+                new ReflectionReply.Line("smile", "『" + prompt.bookTitle() + "』 읽었구나. 감상 잘 읽었어."),
+                new ReflectionReply.Line("normal", "그 부분을 짚다니, 꼼꼼히 읽었네."));
+        List<ReflectionReply.Choice> choices = prompt.tones().stream()
+                .map(t -> new ReflectionReply.Choice(t, STUB_CHOICES.get(t)[0],
+                        new ReflectionReply.Line("smile", STUB_CHOICES.get(t)[1])))
+                .toList();
+        return new ReflectionReply(lines, choices, new ReflectionReply.Quality(1, 1));
     }
 
     private void sleep() {

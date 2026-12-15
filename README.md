@@ -71,17 +71,43 @@ cd frontend && npm run build
 
 | 환경변수 | 기본값 | 설명 |
 |---|---|---|
-| `ALADIN_MODE` | `stub` | `http` 로 바꾸면 실제 알라딘 Open API 호출 |
-| `ALADIN_TTB_KEY` | (빈 값) | 알라딘 TTB 키. `http` 모드에서 필수 |
+| `BOOK_PROVIDER` | `stub` | `kakao` 로 바꾸면 카카오 책 검색 (알라딘 Open API 는 닫혀서 제거) |
+| `KAKAO_REST_KEY` | (빈 값) | 카카오 REST API 키. `kakao` 모드에서 필수 |
+| `LIBRARY_PROVIDER` | `stub` | `data4library` 로 바꾸면 도서관 정보나루 호출 (인기대출·추천·장르 보완) |
+| `LIBRARY_API_KEY` | (빈 값) | 정보나루 인증키(`authKey`). `data4library` 모드에서 필수 |
+| `RECOMMEND_POPULAR_RATIO` | `0.25` | 추천 중 "요즘 인기"(인기대출)를 쓰는 비율. 열 번에 두세 번 |
 | `LLM_PROVIDER` | `stub` | 지금은 stub 만 있음 (아래 참고) |
 | `LLM_API_KEY`, `LLM_MODEL` | (빈 값) | LLM 붙일 때 쓸 자리 |
 | `JWT_SECRET` | 개발용 값 | 운영에선 32바이트 이상 랜덤 값 필수 |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | docker-compose 값 | |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | |
 
-IntelliJ 라면 Run Configuration → Environment variables 에 넣으면 돼.
+키는 `backend/.env` 에 `KEY=값` 으로 적어도 돼 (`application.yml` 이 `optional:file:.env[.properties]` 로 읽음). `backend/.env.example` 을 복사해서 쓰고, `.env` 는 `.gitignore` 에 있어서 커밋되지 않아. 키를 로그·커밋·채팅에 붙여 넣지 말 것. 외부 도서 API 호출이 실패해도 예외 메시지엔 URL·키를 안 싣도록 해 뒀어 (정보나루는 키가 쿼리스트링이라 특히 중요). 테스트는 `.env` 가 있어도 항상 stub 으로 돌아.
 
-스텁 알라딘은 장르별 샘플 책 22권을 갖고 있어. "추리", "삼체", "에세이", "만화", "자기계발" 같은 걸로 검색해 봐. (ISBN 은 `979000000xxxx` 가짜 값)
+IntelliJ 라면 Run Configuration → Environment variables 에 넣어도 돼.
+
+스텁 도서 검색은 장르별 샘플 책 22권을 갖고 있어. "추리", "삼체", "에세이", "만화", "자기계발" 같은 걸로 검색해 봐. (ISBN 은 `979000000xxxx` 가짜 값)
+
+### 도서 API (카카오 + 도서관 정보나루)
+
+| 용도 | 쓰는 곳 | 코드 |
+|---|---|---|
+| 검색·표지·소개글 | 카카오 책 검색 `GET https://dapi.kakao.com/v3/search/book` (`Authorization: KakaoAK {키}`) | `book/client/KakaoBookClient` (공통 인터페이스 `BookSearchClient`) |
+| 인기대출 "요즘 인기" 칸 | 정보나루 `loanItemSrch` | `book/library/HttpLibraryClient.popularLoans`, `PopularRecommendPolicy` |
+| 취향 추천 후보 | 정보나루 `recommandList` (`type=mania`/`reader`, isbn13 최대 5개) | `HttpLibraryClient.recommendations` — 후보 풀 배치는 아직 안 만듦 |
+| 장르 보완 | 정보나루 `srchDtlList`(KDC·책소개), `keywordList` | `genre/BookGenreResolver` |
+
+- **표지는 카카오 `thumbnail` 만 쓴다.** 정보나루 `bookImageURL` 은 비영리 화면 표시만 허용되고 저장·재배포·AI 입력이 금지라서 코드(`LibraryBook` 등)에서 아예 받지 않는다.
+- **장르 보완 순서** (카카오엔 카테고리가 없음): ① 카테고리 문자열이 있으면(스텁) 기존 접두사 매핑 → ② 책을 **등록할 때만** 정보나루 상세의 KDC 분류로 큰 갈래(시·수필, 경제경영, 역사·예술, 인문·과학, 소설=문학) 결정 → ③ 소설이면 책소개·키워드로 추리·SF·판타지·만화로 세분화(`KeywordGenreClassifier`) → ④ 정보나루가 꺼져 있거나 실패하면 제목·카카오 소개글 키워드만. 검색 목록 화면은 호출을 아끼려고 ④만 쓰기 때문에 등록 후 장르와 다를 수 있어.
+- KDC 번호 → 장르 규칙(`KdcGenreMapper`)과 키워드 목록은 제안값이야. 실제 데이터 몇십 권으로 점검하고 고쳐 줘.
+
+**아직 확인 못 한 것 (정보나루 매뉴얼 v20260620 요약 기준으로만 작성함)**
+- 응답 JSON 의 정확한 최상위 구조. `response.docs[].doc{…}`(인기대출), `docs[].book{…}`(추천)로 짜 놓고, 구조가 달라도 읽히게 느슨하게 파싱함. `format=json` 이 모든 API 에서 되는지도 실제 호출로 확인 필요.
+- `srchDtlList`·`keywordList` 응답 필드명 (`class_no`, `class_nm`, `description`, `word`, `weight` 는 이름만 믿고 트리에서 찾는 방식).
+- `loanItemSrch` 의 `kdc`·`dtl_kdc`·`age`·`pageSize`·`pageNo` 허용 값과 `pageSize` 상한(매뉴얼 요약엔 최대 5000건).
+- 일일 호출 한도, 이용약관의 출처 표기 조건, https 지원 여부(매뉴얼은 `http://data4library.kr/api/` 라서 키가 평문으로 나감 → https 가 되면 `LIBRARY_BASE_URL` 로 바꿀 것).
+- 카카오는 `contents`(소개글)를 앞부분만 잘라서 주고, `isbn` 필드가 "ISBN10 ISBN13" 이라 13자리만 골라 쓴다. ISBN13 이 없는 책은 검색 결과에서 빠진다.
+- 이번엔 실제 키로 호출해 보지 못함. 응답 파싱은 샘플 JSON 단위 테스트로만 확인했어.
 
 ### LLM 붙이는 법
 
@@ -130,8 +156,11 @@ com.bookclub.game
 ├── auth      JWT 발급·검증, 가입/로그인
 ├── user      User, /api/me, 등급 규칙(RankPolicy)
 ├── book      Book, UserBook(읽은 책·읽을 책, 별점·리뷰), 등록 서비스
-│   └── aladin  AladinClient 인터페이스 + Stub / Http 구현
-├── genre     Genre, 알라딘 카테고리 매핑, UserGenreScore, PointPolicy, GenrePointService(점수·해금)
+│   ├── client   BookSearchClient 인터페이스 + Stub / Kakao 구현
+│   └── library  LibraryClient(도서관 정보나루) 인터페이스 + Stub / Http 구현, 인기 추천 비율
+├── genre     Genre, 카테고리 매핑, KDC·키워드 장르 보완(BookGenreResolver), UserGenreScore, PointPolicy, GenrePointService(점수·해금)
+├── affection 호감도 규칙(AffectionPolicy), 변동 기록, 하루 상한
+├── reflection 독후감 API (답장 + 선택지 3개 → 선택 → 호감도)
 ├── heroine   Heroine(마스터), UserHeroine(해금·호감도·메인)
 ├── chat      ChatMessage, SSE 컨트롤러
 │   └── llm     LlmClient 인터페이스 + Stub, PromptBuilder
@@ -143,9 +172,9 @@ com.bookclub.game
 ## 임의로 정한 기본값 (바꾸고 싶으면 여기)
 
 - **점수**: 책 1권 15점, 리뷰 보너스 0점, 해금 문턱 30점, 80% 이상이면 책장 반짝임 → `application.yml` 의 `game.*`
-- **장르 매핑**: 알라딘 `categoryName` 접두사 중 가장 긴 것이 이김. "소설/시/희곡" 전체는 문학, 그 아래 추리·SF·판타지·시는 따로 뺌. 매핑 없는 카테고리(요리 등)는 점수 없이 서재에만 들어감 → `DataSeeder.seedMappings`
+- **장르 매핑**: `categoryName` 접두사 중 가장 긴 것이 이김(스텁 모드). 카카오 모드는 위 "도서 API" 절의 KDC·키워드 보완. "소설/시/희곡" 전체는 문학, 그 아래 추리·SF·판타지·시는 따로 뺌. 매핑 없는 카테고리(요리 등)는 점수 없이 서재에만 들어감 → `DataSeeder.seedMappings`
 - **등급**: 읽은 책 0 신입, 3 정회원, 10 열혈 부원, 20 책벌레, 40 명예 부원 → `RankPolicy`
-- **호감도**: 대화 한 번에 +1 (임시)
+- **호감도**: 독후감 한 번에 +2~6 보통(`Δ = 1 + clamp(round(T×F×Q), -1, 5)`), 히로인별 하루 상한 +10, 상한 뒤엔 +1만. 채팅은 하루 첫 대화에만 +1 → `affection/AffectionPolicy`, 설계는 `claude-handoff/.../design-reading-affection-recs.md`
 - **로비 상단 진행 막대**: 합류한 부원 수 / 전체 부원 수
 - **스키마**: `ddl-auto: update`. 구조가 굳으면 Flyway 로 바꾸는 걸 추천
 - **JWT**: 액세스 토큰만, 유효기간 7일. 리프레시 토큰은 아직 없음

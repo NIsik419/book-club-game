@@ -1,11 +1,11 @@
 package com.bookclub.game.book;
 
 import com.bookclub.game.book.BookDtos.*;
-import com.bookclub.game.book.aladin.AladinBook;
-import com.bookclub.game.book.aladin.AladinClient;
+import com.bookclub.game.book.client.BookInfo;
+import com.bookclub.game.book.client.BookSearchClient;
 import com.bookclub.game.common.ApiException;
 import com.bookclub.game.genre.Genre;
-import com.bookclub.game.genre.GenreMapper;
+import com.bookclub.game.genre.BookGenreResolver;
 import com.bookclub.game.genre.GenrePointService;
 import com.bookclub.game.genre.GenrePointService.PointAwardResult;
 import com.bookclub.game.genre.PointPolicy;
@@ -24,8 +24,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class BookService {
 
-    private final AladinClient aladinClient;
-    private final GenreMapper genreMapper;
+    private final BookSearchClient bookClient;
+    private final BookGenreResolver genreResolver;
     private final BookRepository bookRepository;
     private final UserBookRepository userBookRepository;
     private final UserRepository userRepository;
@@ -35,9 +35,10 @@ public class BookService {
     @Transactional(readOnly = true)
     public List<BookSearchItem> search(Long userId, String query) {
         Set<String> mine = userBookRepository.findAllIsbnByUserId(userId);
-        return aladinClient.search(query).stream()
+        return bookClient.search(query).stream()
                 .map(b -> {
-                    Optional<Genre> genre = genreMapper.map(b.categoryName());
+                    // 목록은 네트워크 호출 없이 가볍게. 정확한 장르는 등록할 때 정해짐
+                    Optional<Genre> genre = genreResolver.resolveCheap(b);
                     return BookSearchItem.of(b,
                             genre.map(Genre::getCode).orElse(null),
                             genre.map(Genre::getName).orElse(null),
@@ -102,13 +103,13 @@ public class BookService {
                 .orElseThrow(() -> ApiException.notFound("BOOK_NOT_FOUND", "서재에 없는 책이에요."));
     }
 
-    /** DB에 있으면 그대로, 없으면 알라딘에서 가져와 장르 매핑 후 저장 */
+    /** DB에 있으면 그대로, 없으면 도서 API에서 가져와 장르 판별 후 저장 */
     @Transactional
     public Book findOrFetch(String isbn13) {
         return bookRepository.findByIsbn13(isbn13).orElseGet(() -> {
-            AladinBook a = aladinClient.lookup(isbn13)
-                    .orElseThrow(() -> ApiException.notFound("BOOK_NOT_FOUND", "알라딘에서 책을 찾지 못했어요."));
-            Genre genre = genreMapper.map(a.categoryName()).orElse(null);
+            BookInfo a = bookClient.lookup(isbn13)
+                    .orElseThrow(() -> ApiException.notFound("BOOK_NOT_FOUND", "책 정보를 찾지 못했어요."));
+            Genre genre = genreResolver.resolveFull(a).orElse(null);
             return bookRepository.save(new Book(a.isbn13(), a.title(), a.author(), a.publisher(), a.cover(),
                     a.categoryName(), a.pubDate(), truncate(a.description(), 2000), genre));
         });

@@ -19,7 +19,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** 회원가입 → 추리 책 2권 등록 → 채린 해금 → 대화(SSE) 까지 한 번에 */
-@SpringBootTest
+// backend/.env 에 실제 키·provider 가 있어도 테스트는 항상 stub 으로 (인기 칸도 꺼서 결과 고정)
+@SpringBootTest(properties = {"book.provider=stub", "library.provider=stub", "recommend.popular-ratio=0",
+        "llm.provider=stub"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class BookFlowIntegrationTest {

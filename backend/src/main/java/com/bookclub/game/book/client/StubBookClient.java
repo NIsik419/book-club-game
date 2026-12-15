@@ -1,4 +1,4 @@
-package com.bookclub.game.book.aladin;
+package com.bookclub.game.book.client;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -8,14 +8,14 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * API 키 없이 돌리기 위한 가짜 알라딘. 장르마다 2권 이상씩 샘플을 둠.
- * ISBN 은 979000000xxxx 형태의 가짜 값.
+ * API 키 없이 돌리기 위한 가짜 도서 검색. 장르마다 2권 이상씩 샘플을 둠.
+ * ISBN 은 979000000xxxx 형태의 가짜 값. categoryName 은 (옛 알라딘 형식) 접두사 매핑 시드와 맞춰 둠.
  */
 @Component
-@ConditionalOnProperty(name = "aladin.mode", havingValue = "stub", matchIfMissing = true)
-public class StubAladinClient implements AladinClient {
+@ConditionalOnProperty(name = "book.provider", havingValue = "stub", matchIfMissing = true)
+public class StubBookClient implements BookSearchClient {
 
-    private static final List<AladinBook> BOOKS = List.of(
+    private static final List<BookInfo> BOOKS = List.of(
             book("9790000000011", "데미안", "헤르만 헤세", "국내도서>소설/시/희곡>독일소설"),
             book("9790000000012", "이방인", "알베르 카뮈", "국내도서>소설/시/희곡>프랑스소설"),
             book("9790000000013", "논어", "공자", "국내도서>고전>동양고전문학"),
@@ -40,13 +40,13 @@ public class StubAladinClient implements AladinClient {
             book("9790000000091", "샘플 요리책", "샘플 작가", "국내도서>요리/살림>집밥")
     );
 
-    private static AladinBook book(String isbn, String title, String author, String category) {
-        return new AladinBook(isbn, title, author, "샘플출판사", null, category, "2020-01-01",
-                "스텁 모드 샘플 책이에요. 실제 정보는 ALADIN_MODE=http 로 바꾸면 알라딘에서 가져와요.");
+    private static BookInfo book(String isbn, String title, String author, String category) {
+        return new BookInfo(isbn, title, author, "샘플출판사", null, category, "2020-01-01",
+                "스텁 모드 샘플 책이에요. 실제 정보는 BOOK_PROVIDER=kakao 로 바꾸면 카카오 책 검색에서 가져와요.");
     }
 
     @Override
-    public List<AladinBook> search(String query) {
+    public List<BookInfo> search(String query) {
         if (query == null || query.isBlank()) return List.of();
         String q = query.toLowerCase(Locale.ROOT).strip();
         return BOOKS.stream()
@@ -57,7 +57,7 @@ public class StubAladinClient implements AladinClient {
     }
 
     @Override
-    public Optional<AladinBook> lookup(String isbn13) {
+    public Optional<BookInfo> lookup(String isbn13) {
         return BOOKS.stream().filter(b -> b.isbn13().equals(isbn13)).findFirst();
     }
 }

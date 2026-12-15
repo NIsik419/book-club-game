@@ -8,6 +8,7 @@ build/
 dist/
 *.log
 .env.*
+!.env.example
 # IDE/Eclipse 빌드 산출물
 bin/
 tsconfig.tsbuildinfo

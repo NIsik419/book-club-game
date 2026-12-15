@@ -1,6 +1,6 @@
 package com.bookclub.game.book;
 
-import com.bookclub.game.book.aladin.AladinBook;
+import com.bookclub.game.book.client.BookInfo;
 import com.bookclub.game.heroine.HeroineDtos.UnlockedHeroineResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -21,7 +21,7 @@ public final class BookDtos {
             String isbn13, String title, String author, String publisher, String coverUrl,
             String categoryName, String genreCode, String genreName, boolean alreadyRead
     ) {
-        public static BookSearchItem of(AladinBook b, String genreCode, String genreName, boolean alreadyRead) {
+        public static BookSearchItem of(BookInfo b, String genreCode, String genreName, boolean alreadyRead) {
             return new BookSearchItem(b.isbn13(), b.title(), b.author(), b.publisher(), b.cover(),
                     b.categoryName(), genreCode, genreName, alreadyRead);
         }

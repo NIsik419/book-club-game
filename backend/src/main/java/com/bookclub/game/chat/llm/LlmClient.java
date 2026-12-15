@@ -14,4 +14,10 @@ public interface LlmClient {
      * 블로킹 호출이라 가상 스레드 위에서 돌림.
      */
     String stream(LlmRequest request, Consumer<String> onChunk);
+
+    /**
+     * 독후감 답장 (스트리밍 없이 JSON 한 번). 대사 1~3줄 + prompt.tones 순서대로 선택지 3개.
+     * 형식이 틀리면 호출한 쪽(ReflectionService)이 검증해서 고정 답장으로 대체함.
+     */
+    ReflectionReply reflect(ReflectionPrompt prompt);
 }
