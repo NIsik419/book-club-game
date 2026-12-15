@@ -44,10 +44,18 @@ public class KakaoBookClient implements BookSearchClient {
                 .build();
     }
 
+    /** 제목 검색: target=title 로 제목에만 맞춰서 관련 없는 책이 섞이는 걸 줄임 */
     @Override
     public List<BookInfo> search(String query) {
         if (query == null || query.isBlank()) return List.of();
-        return call(query.strip(), null);
+        return call(query.strip(), "title");
+    }
+
+    /** 장르 키워드 검색: target 없이 제목·저자·출판사 전체에서 찾음 */
+    @Override
+    public List<BookInfo> searchByKeyword(String keyword) {
+        if (keyword == null || keyword.isBlank()) return List.of();
+        return call(keyword.strip(), null);
     }
 
     /** ISBN 으로 한 권 찾기 (target=isbn) */

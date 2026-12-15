@@ -9,7 +9,13 @@ import java.util.Optional;
  */
 public interface BookSearchClient {
 
+    /** 책 제목 검색 (사용자가 책을 찾을 때) */
     List<BookInfo> search(String query);
+
+    /** 장르 검색어("추리" 등)로 후보를 찾을 때. 제목에 한정하지 않음. 기본은 제목 검색과 같음 */
+    default List<BookInfo> searchByKeyword(String keyword) {
+        return search(keyword);
+    }
 
     Optional<BookInfo> lookup(String isbn13);
 }

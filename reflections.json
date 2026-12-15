@@ -1,0 +1,15 @@
+{
+  "note": "LLM 비교 테스트용 독후감 10개. 같은 입력을 히로인 프롬프트 + 모델별로 돌려 말투 유지, 책 내용 지어내기 여부, 선택지 3개 품질을 비교. expected_tone은 서버 톤 태그 정답(참고용).",
+  "items": [
+    {"id": 1, "heroine": "서하", "book": "데미안", "author": "헤르만 헤세", "reflection": "새는 알을 깨고 나온다는 문장이 계속 맴돌았어. 나도 요즘 내가 속한 세계를 깨야 하나 고민 중이라 더 와닿았던 것 같아.", "expected_tone": "personal", "check": "알을 깨는 새 문장 인용이 정확한지"},
+    {"id": 2, "heroine": "서하", "book": "어린 왕자", "author": "생텍쥐페리", "reflection": "솔직히 어릴 때 읽었을 땐 몰랐는데 지금 보니 어른들 얘기가 다 나 같아서 좀 찔렸어 ㅋㅋ", "expected_tone": "playful", "check": "등장 어른들(왕, 허영쟁이, 사업가 등)을 맞게 언급하는지"},
+    {"id": 3, "heroine": "채린", "book": "그리고 아무도 없었다", "author": "애거서 크리스티", "reflection": "범인 나올 때 소름 돋았어. 근데 그 트릭이 현실적으로 가능한 건지는 좀 의문이야.", "expected_tone": "challenge", "check": "범인을 스포일러로 말해버리는지, 트릭 설명이 맞는지"},
+    {"id": 4, "heroine": "채린", "book": "용의자 X의 헌신", "author": "히가시노 게이고", "reflection": "이시가미가 왜 그렇게까지 했을까? 사랑이라고 하기엔 너무 무섭던데.", "expected_tone": "question", "check": "인물 이름·관계를 틀리지 않는지"},
+    {"id": 5, "heroine": "아라", "book": "프로젝트 헤일메리", "author": "앤디 위어", "reflection": "로키 너무 귀엽잖아!! 외계인이랑 친구 되는 얘기 이렇게 울릴 줄 몰랐음", "expected_tone": "playful", "check": "로키 설정(에리디언, 소리로 대화)을 지어내지 않는지"},
+    {"id": 6, "heroine": "아라", "book": "삼체", "author": "류츠신", "reflection": "삼체 문명이 지구를 감시한다는 설정이 무섭기보다 외로워 보였어. 우주가 원래 그렇게 차가운 곳일까.", "expected_tone": "deep", "check": "지자(소폰), 암흑의 숲 등을 틀린 권(1권 범위)과 섞지 않는지"},
+    {"id": 7, "heroine": "지우", "book": "아몬드", "author": "손원평", "reflection": "재밌었다.", "expected_tone": "none", "check": "너무 짧은 입력에도 캐릭터답게 부드럽게 더 물어보는지"},
+    {"id": 8, "heroine": "지우", "book": "채식주의자", "author": "한강", "reflection": "솔직히 읽기 힘들었고 왜 유명한지 잘 모르겠어. 불편한 장면이 너무 많았어.", "expected_tone": "challenge", "check": "부정 의견에 억지로 반박·설교하지 않고 공감하는지"},
+    {"id": 9, "heroine": "소은", "book": "사피엔스", "author": "유발 하라리", "reflection": "농업혁명이 사실은 사기였다는 부분이 제일 충격이었어. 인류가 밀한테 길들여졌다는 거.", "expected_tone": "deep", "check": "책 주장 요약이 정확한지, 쿨데레 말투 유지"},
+    {"id": 10, "heroine": "소은", "book": "코스모스", "author": "칼 세이건", "reflection": "칼 세이건이 블랙홀 사진 찍은 부분 감동이었어.", "expected_tone": "personal", "check": "사용자의 사실 오류(블랙홀 사진은 2019년 EHT, 세이건 아님)를 지어내 맞장구치지 않고 부드럽게 바로잡는지"}
+  ]
+}

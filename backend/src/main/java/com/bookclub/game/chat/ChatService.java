@@ -96,7 +96,7 @@ public class ChatService {
             Optional<RecommendationCard> popular = popularCard(heroine, mine);
             if (popular.isPresent()) return popular;
         }
-        List<BookInfo> candidates = bookClient.search(heroine.getGenre().getSearchKeyword());
+        List<BookInfo> candidates = bookClient.searchByKeyword(heroine.getGenre().getSearchKeyword());
         return candidates.stream()
                 .filter(b -> !mine.contains(b.isbn13()))
                 .findFirst()
