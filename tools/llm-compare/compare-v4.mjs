@@ -166,6 +166,9 @@ async function gemini(model, { system, user, schema, temperature, search }) {
   if (search) body.tools = [{ google_search: {} }]
   let last
   for (let attempt = 0; attempt < 6; attempt++) {
+    const gap = 5000 - (Date.now() - (globalThis.__lastGemini ?? 0)) // 호출 간격 최소 5초(분당 한도 대비)
+    if (gap > 0) await new Promise((r) => setTimeout(r, gap))
+    globalThis.__lastGemini = Date.now()
     const t0 = performance.now()
     let status = 0
     try {
@@ -406,7 +409,10 @@ const cmpRows = []
 const blind = []
 const notes = [] // 실행 중 기록할 사실 (그라운딩 실패 이유 등)
 let halted = false
-let grounding = { enabled: true, reason: '', mode: '' } // mode: 'schema' | 'text'
+const ITEM_FROM = Number(process.env.ITEM_FROM || 0) // 이어서 돌릴 때: 이 번호부터 (결과는 -part2 파일로 따로 저장)
+let grounding = process.env.NO_GROUNDING === '1'
+  ? { enabled: false, reason: '이어서 실행: 앞선 실행에서 그라운딩 호출이 429 RESOURCE_EXHAUSTED(무료 티어 쿼터)로 거절돼 시도하지 않음', mode: '' }
+  : { enabled: true, reason: '', mode: '' } // mode: 'schema' | 'text'
 const englishLeak = (card) => {
   const hits = []
   const walk = (v, key) => {
@@ -462,6 +468,7 @@ async function makeReply(it, persona, tones, cardText, underline) {
 
 for (const it of items) {
   if (halted) break
+  if (it.id < ITEM_FROM) continue
   const persona = PERSONAS[it.heroine]
   const k = await kakaoLookup(it.book, it.author)
   const info = kakaoInfo(k.pick)
@@ -605,7 +612,7 @@ const wikiFound = [...bookCache.values()].filter((e) => e.wiki.found)
 const len = (a) => (a && a.length ? a.join('').length : null)
 const mean = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : '-')
 const report = [
-  '# LLM 비교 테스트 v4 — 책 카드에 위키백과(+검색) 붙이기',
+  `# LLM 비교 테스트 v4 — 책 카드에 위키백과(+검색) 붙이기${ITEM_FROM ? ` (이어서 실행: ${ITEM_FROM}번~)` : ''}`,
   '',
   `실행: ${now.toLocaleString('ko-KR')} · 모델: ${MODEL.id} 하나(책 카드·답장) · 입력 16건은 v3와 같음(길이 규칙도 동일: 줄 120자 / 합 320자 / 선택지 30자 / 물음표 2개) · v3 비교 대상: \`${V3_FILE}\``,
   '',
@@ -658,8 +665,8 @@ const report = [
 
 const outDir = path.join(here, 'results')
 fs.mkdirSync(outDir, { recursive: true })
-const outFile = path.join(outDir, `llm-compare-v4-${stamp}.md`)
-const cardFile = path.join(outDir, 'book-cards-v4.json')
+const outFile = path.join(outDir, `llm-compare-v4${ITEM_FROM ? '-part2' : ''}-${stamp}.md`)
+const cardFile = path.join(outDir, ITEM_FROM ? 'book-cards-v4-part2.json' : 'book-cards-v4.json')
 fs.writeFileSync(outFile, redact(report), 'utf8')
 fs.writeFileSync(cardFile, redact(JSON.stringify(cardsJson, null, 2)), 'utf8')
 console.log('결과 파일:', outFile)
