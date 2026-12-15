@@ -1,5 +1,6 @@
 package com.bookclub.game.book.client;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -11,9 +12,15 @@ import java.util.Optional;
  * API 키 없이 돌리기 위한 가짜 도서 검색. 장르마다 2권 이상씩 샘플을 둠.
  * ISBN 은 979000000xxxx 형태의 가짜 값. categoryName 은 (옛 알라딘 형식) 접두사 매핑 시드와 맞춰 둠.
  */
+@Slf4j
 @Component
 @ConditionalOnProperty(name = "book.provider", havingValue = "stub", matchIfMissing = true)
 public class StubBookClient implements BookSearchClient {
+
+    public StubBookClient() {
+        log.warn("책 검색: stub (샘플 책만 나옴). 카카오를 쓰려면 backend/.env 에 BOOK_PROVIDER=kakao 와 KAKAO_REST_KEY 를 넣어요. "
+                + "넣었는데도 이 줄이 보이면 .env 를 못 읽은 것 (실행 폴더: {})", System.getProperty("user.dir"));
+    }
 
     private static final List<BookInfo> BOOKS = List.of(
             book("9790000000011", "데미안", "헤르만 헤세", "국내도서>소설/시/희곡>독일소설"),

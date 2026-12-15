@@ -1,6 +1,7 @@
 package com.bookclub.game.book.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -21,6 +22,7 @@ import java.util.stream.StreamSupport;
  * 카카오 응답에는 카테고리가 없어서 categoryName 은 null → 장르는 BookGenreResolver 가 보완.
  * 소개글(contents)은 카카오가 앞부분만(약 100자) 잘라서 줌.
  */
+@Slf4j
 @Component
 @ConditionalOnProperty(name = "book.provider", havingValue = "kakao")
 public class KakaoBookClient implements BookSearchClient {
@@ -40,8 +42,9 @@ public class KakaoBookClient implements BookSearchClient {
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestFactory(factory)
-                .defaultHeader("Authorization", "KakaoAK " + restKey)
+                .defaultHeader("Authorization", "KakaoAK " + restKey.strip())
                 .build();
+        log.info("책 검색: 카카오");
     }
 
     /** 제목 검색: target=title 로 제목에만 맞춰서 관련 없는 책이 섞이는 걸 줄임 */

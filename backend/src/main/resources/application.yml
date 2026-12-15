@@ -1,7 +1,11 @@
 spring:
   config:
     # backend/.env 의 KEY=VALUE 를 환경변수처럼 읽음 (없어도 됨). .env 는 git 에 올리지 않는다.
-    import: optional:file:.env[.properties]
+    # 상대 경로는 "실행한 폴더" 기준이라, backend 폴더에서 돌릴 때(./gradlew bootRun)와
+    # 저장소 최상위에서 돌릴 때(IntelliJ 기본값) 둘 다 찾게 두 군데를 본다.
+    import:
+      - optional:file:./backend/.env[.properties]
+      - optional:file:./.env[.properties]
   application:
     name: book-club-game
   datasource:
