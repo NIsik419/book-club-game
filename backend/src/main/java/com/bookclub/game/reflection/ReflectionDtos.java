@@ -1,5 +1,6 @@
 package com.bookclub.game.reflection;
 
+import com.bookclub.game.card.CardDtos.CardView;
 import com.bookclub.game.chat.llm.ReflectionReply;
 import jakarta.validation.constraints.NotBlank;
 
@@ -24,8 +25,10 @@ public final class ReflectionDtos {
                                      List<ChoiceView> choices) {
     }
 
+    /** stage 0~5. 단계를 넘었으면 stageUp=true, 새로 받은 카드는 newCards (보통 0~1장) */
     public record ChooseResponse(ReflectionReply.Line reaction, int affectionDelta, int affectionAfter,
-                                 boolean levelUp, int level) {
+                                 boolean stageUp, int stage, String stageName, Integer nextThreshold,
+                                 List<CardView> newCards) {
     }
 
     /** 서재 상세에서 다시 보기 */

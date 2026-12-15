@@ -2,6 +2,8 @@ package com.bookclub.game.reflection;
 
 import com.bookclub.game.affection.AffectionPolicy;
 import com.bookclub.game.affection.AffectionService;
+import com.bookclub.game.affection.AffectionStage;
+import com.bookclub.game.card.CardService;
 import com.bookclub.game.affection.Tone;
 import com.bookclub.game.book.Book;
 import com.bookclub.game.book.UserBook;
@@ -53,6 +55,7 @@ public class ReflectionService {
     private final UserHeroineRepository userHeroineRepository;
     private final AffectionPolicy policy;
     private final AffectionService affectionService;
+    private final CardService cardService;
     private final LlmClient llmClient;
     private final ObjectMapper objectMapper;
 
@@ -116,11 +119,13 @@ public class ReflectionService {
         double f = policy.bookFit(uh.getHeroine().getGenre().getCode(), bookGenre, false); // TODO: 그 히로인이 추천한 책이면 1.8
         double q = policy.quality(r.isSloppy(), reply.quality().specific(), reply.quality().onBook());
 
-        int levelBefore = policy.level(uh.getAffection());
-        int granted = affectionService.grantReflection(uh, policy.delta(t, f, q), r.getId());
-        int levelAfter = policy.level(uh.getAffection());
-        r.choose(choiceId, granted);
-        return new ChooseResponse(choice.reaction(), granted, uh.getAffection(), levelAfter > levelBefore, levelAfter);
+        AffectionService.Result result = affectionService.grantReflection(uh, policy.delta(t, f, q), r.getId());
+        r.choose(choiceId, result.granted());
+        AffectionStage stage = result.stageAfter();
+        AffectionStage next = stage.next();
+        return new ChooseResponse(choice.reaction(), result.granted(), result.affectionAfter(), result.stageUp(),
+                stage.number(), stage.label(), next == null ? null : next.threshold(),
+                result.newCards().stream().map(c -> cardService.ownedView(c, uh)).toList());
     }
 
     @Transactional(readOnly = true)

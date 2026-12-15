@@ -1,5 +1,6 @@
 package com.bookclub.game.heroine;
 
+import com.bookclub.game.affection.AffectionStage;
 import com.bookclub.game.common.ApiException;
 import com.bookclub.game.genre.PointPolicy;
 import com.bookclub.game.genre.UserGenreScore;
@@ -97,6 +98,8 @@ public class HeroineService {
         Heroine h = uh.getHeroine();
         int score = scores.getOrDefault(h.getGenre().getCode(), 0);
         boolean unlocked = uh.isUnlocked();
+        AffectionStage stage = AffectionStage.of(uh.getAffection());
+        AffectionStage next = stage.next();
         return new HeroineStateResponse(
                 h.getCode(),
                 unlocked ? h.getName() : null,
@@ -108,6 +111,9 @@ public class HeroineService {
                 uh.isMain(),
                 uh.isFirstMeetSeen(),
                 uh.getAffection(),
+                stage.number(),
+                stage.label(),
+                next == null ? null : next.threshold(),
                 score,
                 pointPolicy.unlockThreshold(),
                 unlocked ? 1.0 : pointPolicy.progress(score),

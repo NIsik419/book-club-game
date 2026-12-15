@@ -19,6 +19,9 @@ public final class HeroineDtos {
             boolean main,
             boolean firstMeetSeen,
             int affection,
+            int stage,            // 호감도 단계 0~5
+            String stageName,
+            Integer nextStageAt,  // 다음 단계 호감도. 마지막 단계면 null
             int genreScore,
             int threshold,
             double progress,
