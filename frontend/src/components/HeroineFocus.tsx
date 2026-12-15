@@ -93,7 +93,7 @@ export default function HeroineFocus({ code, name, title, greeting, onChat, onCl
         window.clearInterval(id)
         window.setTimeout(() => actorRef.current?.setTalking(false), 320)
       }
-    }, 75)
+    }, 95)
     return () => {
       window.clearInterval(id)
       actorRef.current?.setTalking(false)
