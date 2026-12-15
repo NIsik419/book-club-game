@@ -1,0 +1,12 @@
+// Cloudflare Workers 정적 배포 설정 (Workers Builds 의 배포 명령 `npx wrangler deploy` 가 읽음)
+// name 은 Cloudflare 대시보드의 Worker 이름과 똑같아야 빌드가 통과함
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "book-club-game",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // 새로고침하거나 /lobby 같은 주소로 바로 들어와도 index.html 을 줘서 화면이 안 깨지게
+    "not_found_handling": "single-page-application"
+  }
+}
