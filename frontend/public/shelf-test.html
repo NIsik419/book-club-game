@@ -149,7 +149,7 @@ const SERIF='"Gowun Batang", serif';
 const canvas=$('#gl');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
-catch(e){$('#load').textContent='이 브라우저에선 입체 화면(WebGL)을 켤 수 없어요.';throw e}
+catch(e){const t=document.createElement('canvas');const g2=!!t.getContext('webgl2'),g1=!!document.createElement('canvas').getContext('webgl');$('#load').textContent=`이 브라우저에선 입체 화면(WebGL)을 켤 수 없어요. (webgl2 ${g2?'있음':'없음'}, webgl ${g1?'있음':'없음'})`;throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,isPhone()?1.75:2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
