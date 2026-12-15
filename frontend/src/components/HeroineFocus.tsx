@@ -1,0 +1,110 @@
+import { useEffect, useRef, useState } from 'react'
+import { RigActor } from '../rig/RigActor'
+import { RigStage } from '../rig/RigStage'
+import { RIGGED, loadRig } from '../rig/registry'
+
+interface Props {
+  code: string
+  name: string
+  title?: string | null
+  greeting?: string | null
+  onChat: () => void
+  onClose: () => void
+}
+
+/**
+ * 로비에서 리그가 있는 부원을 누르면 뜨는 확대 화면.
+ * 뒤는 흐리게, 가운데에 풀 리그(머리카락 흔들림, 시선 따라오기, 말할 때 입).
+ * 부원을 한 번 더 누르면 포즈가 바뀌고 그 포즈 대사를 말함.
+ */
+export default function HeroineFocus({ code, name, title, greeting, onChat, onClose }: Props) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const anchorRef = useRef<HTMLDivElement>(null)
+  const actorRef = useRef<RigActor | null>(null)
+  const [ready, setReady] = useState(false)
+  const [line, setLine] = useState(greeting ?? '')
+  const [shown, setShown] = useState('')
+  const poseLines = RIGGED[code]?.poseLines ?? {}
+
+  // 무대 + 풀 리그
+  useEffect(() => {
+    const host = hostRef.current
+    const anchor = anchorRef.current
+    if (!host || !anchor) return
+    const stage = new RigStage(host, { followPointer: true })
+    let alive = true
+    Promise.all([stage.whenReady(), loadRig(code, 'full')])
+      .then(([, { rig, textures }]) => {
+        if (!alive) return
+        const actor = new RigActor(rig, textures, 'full')
+        actorRef.current = actor
+        stage.add(code, actor, anchor)
+        setReady(true)
+      })
+      .catch((err) => console.warn('[rig] 확대 리그를 못 불러옴', err))
+    return () => {
+      alive = false
+      actorRef.current = null
+      stage.destroy()
+    }
+  }, [code])
+
+  // 대사를 한 글자씩, 그동안 입이 움직임
+  useEffect(() => {
+    if (!ready) return
+    setShown('')
+    if (!line) return
+    const chars = [...line]
+    let i = 0
+    actorRef.current?.setTalking(true)
+    const id = window.setInterval(() => {
+      i += 1
+      setShown(chars.slice(0, i).join(''))
+      if (i >= chars.length) {
+        window.clearInterval(id)
+        window.setTimeout(() => actorRef.current?.setTalking(false), 180)
+      }
+    }, 55)
+    return () => {
+      window.clearInterval(id)
+      actorRef.current?.setTalking(false)
+    }
+  }, [line, ready])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const switchPose = () => {
+    const a = actorRef.current
+    if (!a) return
+    const poses = a.rig.poses
+    if (poses.length < 2) return
+    const next = poses[(poses.indexOf(a.getPose()) + 1) % poses.length]
+    a.setPose(next)
+    setLine(poseLines[next] ?? greeting ?? '')
+  }
+
+  return (
+    <div className="focus-overlay" role="dialog" aria-label={`${name} 크게 보기`}>
+      <button className="focus-backdrop" onClick={onClose} aria-label="닫기" />
+      <div ref={hostRef} className="focus-stage">
+        <div ref={anchorRef} className="focus-anchor" />
+        <button className="focus-hit" onClick={switchPose} aria-label={`${name} 포즈 바꾸기`} />
+      </div>
+      {!ready && <div className="focus-loading">불러오는 중…</div>}
+      <div className="focus-card">
+        <small>{name}{title ? ` · ${title}` : ''}</small>
+        <p>{shown || ' '}</p>
+        <div className="focus-actions">
+          <button className="focus-chat" onClick={onChat}>대화하기</button>
+          <button className="focus-close" onClick={onClose}>닫기</button>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,234 @@
+import { Container, Matrix, Sprite, Texture } from 'pixi.js'
+import type { RigData, RigMode, RigPart } from './types'
+
+/**
+ * 우리 자체 2.5D 리그 렌더러 (PixiJS). 파트마다 "어떻게 움직이는지(drive)"만 보고
+ * 매 프레임 변환 행렬을 계산해서 스프라이트에 넣는다. 메시 변형은 없음.
+ *
+ * - lite: 숨쉬기, 눈 깜빡임, 고개 살짝 (로비에서 여러 명 동시에)
+ * - full: 위 + 시선/고개 따라오기, 눈동자, 머리카락 흔들림, 팔 흔들림, 말할 때 입, 포즈 바꾸기
+ */
+
+type M = [number, number, number, number, number, number] // a b c d tx ty
+
+const I: M = [1, 0, 0, 1, 0, 0]
+const mul = (A: M, B: M): M => [
+  A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1],
+  A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3],
+  A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5],
+]
+const tr = (x: number, y: number): M => [1, 0, 0, 1, x, y]
+const rotAbout = (a: number, px: number, py: number): M => {
+  const c = Math.cos(a), s = Math.sin(a)
+  return [c, s, -s, c, px - c * px + s * py, py - s * px - c * py]
+}
+const scaleAbout = (sx: number, sy: number, px: number, py: number): M => [sx, 0, 0, sy, px - sx * px, py - sy * py]
+
+/** 감쇠 스프링 하나 (머리카락, 팔) */
+class Spring {
+  v = 0
+  x = 0
+  constructor(private k: number, private c: number) {}
+  step(target: number, dt: number) {
+    const a = -this.k * (this.x - target) - this.c * this.v
+    this.v += a * dt
+    this.x += this.v * dt
+    return this.x
+  }
+}
+
+interface Item {
+  part: RigPart
+  sprite: Sprite
+  local: M
+  mask?: Sprite
+}
+
+const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+export class RigActor {
+  readonly view = new Container()
+  readonly rig: RigData
+  readonly mode: RigMode
+  private items: Item[] = []
+  private t = Math.random() * 10
+  private look = { x: 0, y: 0 }
+  private lookTarget = { x: 0, y: 0 }
+  private prevHeadRot = 0
+  private hairSide = new Spring(60, 7)
+  private bangs = new Spring(80, 9)
+  private hairBack = new Spring(40, 6)
+  private arm = new Spring(30, 6)
+  private nextBlink = 1.5 + Math.random() * 3
+  private blinkT = -1
+  private doubleBlink = false
+  private talking = false
+  private mouth = 0
+  private pose: string
+  /** 이 리그의 그림이 실제로 있는 영역 (캔버스 좌표). 자리에 맞출 때 씀 */
+  readonly bounds: { x: number; y: number; w: number; h: number }
+
+  constructor(rig: RigData, textures: Map<string, Texture>, mode: RigMode) {
+    this.rig = rig
+    this.mode = mode
+    this.pose = rig.poses[0] ?? ''
+    const parts = mode === 'full' ? rig.full : rig.lite
+    const byId = new Map<string, Item>()
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    for (const part of parts) {
+      const tex = textures.get(part.id)
+      if (!tex) continue
+      const sprite = new Sprite(tex)
+      const local = mul(tr(part.x, part.y), [part.w / tex.width, 0, 0, part.h / tex.height, 0, 0])
+      const item: Item = { part, sprite, local }
+      this.items.push(item)
+      byId.set(part.id, item)
+      this.view.addChild(sprite)
+      if (!part.pose || part.pose === this.pose) {
+        x0 = Math.min(x0, part.x); y0 = Math.min(y0, part.y)
+        x1 = Math.max(x1, part.x + part.w); y1 = Math.max(y1, part.y + part.h)
+      }
+    }
+    this.bounds = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+    // 잘라서 보이는 파트 (홍채는 흰자 안쪽만, 이는 입 안쪽만)
+    for (const item of this.items) {
+      const clipId = item.part.clip
+      const clip = clipId ? byId.get(clipId) : undefined
+      if (!clip) continue
+      const mask = new Sprite(clip.sprite.texture)
+      this.view.addChild(mask)
+      item.sprite.mask = mask
+      item.mask = mask
+    }
+    this.update(0)
+  }
+
+  /** -1..1, 오른쪽/위가 + */
+  setLook(x: number, y: number) {
+    this.lookTarget.x = Math.max(-1, Math.min(1, x))
+    this.lookTarget.y = Math.max(-1, Math.min(1, y))
+  }
+
+  setTalking(on: boolean) {
+    this.talking = on
+  }
+
+  setPose(pose: string) {
+    if (this.rig.poses.includes(pose)) this.pose = pose
+  }
+
+  getPose() {
+    return this.pose
+  }
+
+  /** 눈 깜빡임 정도 1(뜸) → 0(감음) */
+  private blink(dt: number) {
+    if (this.blinkT < 0) {
+      this.nextBlink -= dt
+      if (this.nextBlink <= 0) {
+        this.blinkT = 0
+        this.doubleBlink = Math.random() < 0.2
+      }
+      return 1
+    }
+    this.blinkT += dt
+    const d = 0.16
+    if (this.blinkT >= d) {
+      if (this.doubleBlink) {
+        this.doubleBlink = false
+        this.blinkT = -0.08
+        return 1
+      }
+      this.blinkT = -1
+      this.nextBlink = 2.2 + Math.random() * 3.8
+      return 1
+    }
+    return Math.abs(this.blinkT / d - 0.5) * 2
+  }
+
+  update(dtMs: number) {
+    const dt = Math.min(0.05, dtMs / 1000)
+    this.t += dt
+    const t = this.t
+    const full = this.mode === 'full'
+    const amp = reduceMotion ? 0.35 : 1
+    const [W, H] = this.rig.canvas
+    const [hx, hy] = this.rig.headPivot
+
+    // 시선은 부드럽게 따라옴
+    const ease = 1 - Math.pow(0.001, dt)
+    this.look.x += (this.lookTarget.x - this.look.x) * ease * 0.6
+    this.look.y += (this.lookTarget.y - this.look.y) * ease * 0.6
+    const lx = full ? this.look.x : 0
+    const ly = full ? this.look.y : 0
+
+    // 숨쉬기: 발밑 기준으로 아주 살짝 늘었다 줄었다
+    const br = Math.sin((t * Math.PI * 2) / 3.8)
+    const body = mul(rotAbout(0.004 * amp * Math.sin(t * 0.9), W / 2, H), scaleAbout(1 + 0.003 * br * amp, 1 + 0.008 * br * amp, W / 2, H))
+
+    // 고개
+    const idle = 0.012 * amp * Math.sin(t * 0.7) + 0.006 * amp * Math.sin(t * 1.9)
+    const headRot = idle + lx * 0.07 * amp
+    const headVel = dt > 0 ? (headRot - this.prevHeadRot) / dt : 0
+    this.prevHeadRot = headRot
+    const head = mul(body, mul(tr(lx * 12 * amp, -ly * 7 * amp - br * 2), rotAbout(headRot, hx, hy)))
+    const face = mul(head, tr(lx * 6 * amp, -ly * 4 * amp))
+    const wind = 0.012 * amp * Math.sin(t * 1.3) + 0.006 * amp * Math.sin(t * 2.7 + 1)
+    const side = this.hairSide.step(-headVel * 0.35 + wind, dt)
+    const bang = this.bangs.step(-headVel * 0.18 + wind * 0.5, dt)
+    const back = this.hairBack.step(-headVel * 0.25 + wind * 0.6, dt)
+    const armA = this.arm.step(0.01 * amp * Math.sin(t * 1.1) + 0.008 * br * amp - headVel * 0.05, dt)
+
+    const open = this.blink(dt)
+    const eyesOpen = open > 0.35
+    this.mouth += ((this.talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.3 + 0.7)) : 0) - this.mouth) * Math.min(1, dt * 18)
+    const mouthOpen = this.mouth > 0.12
+    const [mx, my] = this.rig.mouth
+    const [sx, sy] = this.rig.shoulderR
+
+    const finals = new Map<string, M>()
+    for (const it of this.items) {
+      const p = it.part
+      let m: M = I
+      let visible = !p.pose || p.pose === this.pose
+      switch (p.drive) {
+        case 'body': m = body; break
+        case 'head': m = head; break
+        case 'face': m = face; break
+        case 'brow': m = mul(face, tr(0, -ly * 2)); break
+        case 'eyeOpen': m = face; visible &&= eyesOpen; break
+        case 'eyeClosed': m = face; visible &&= !eyesOpen; break
+        case 'iris': m = mul(face, tr(lx * 10 * amp, -ly * 6 * amp)); visible &&= eyesOpen; break
+        case 'mouthClosed': m = face; visible &&= !mouthOpen; break
+        case 'mouthOpen': m = mul(face, scaleAbout(1, 0.45 + 0.55 * this.mouth, mx, my - 10)); visible &&= mouthOpen; break
+        case 'hairBack': m = mul(head, mul(tr(-lx * 5 * amp, ly * 2 * amp), rotAbout(back * 0.6, hx, p.y + 40))); break
+        case 'hairSide': {
+          const [rx, ry] = p.root ?? [p.x + p.w / 2, p.y]
+          m = mul(head, mul(tr(lx * 4 * amp, -ly * 2 * amp), rotAbout(side, rx, ry)))
+          break
+        }
+        case 'bangs': {
+          const [rx, ry] = p.root ?? [p.x + p.w / 2, p.y]
+          m = mul(head, mul(tr(lx * 9 * amp, -ly * 5 * amp), rotAbout(bang * 0.5, rx, ry)))
+          break
+        }
+        case 'arm':
+          // 턱 괸 손이 고개에서 너무 떨어지지 않게 고개 움직임의 반쯤 따라감
+          m = mul(body, mul(tr(lx * 7 * amp, -ly * 4 * amp), rotAbout(armA, sx, sy)))
+          break
+      }
+      it.sprite.visible = visible
+      const f = mul(m, it.local)
+      finals.set(p.id, f)
+      it.sprite.setFromMatrix(new Matrix(f[0], f[1], f[2], f[3], f[4], f[5]))
+      if (it.mask && p.clip) {
+        const c = finals.get(p.clip)
+        if (c) it.mask.setFromMatrix(new Matrix(c[0], c[1], c[2], c[3], c[4], c[5]))
+      }
+    }
+  }
+
+  destroy() {
+    this.view.destroy({ children: true })
+  }
+}

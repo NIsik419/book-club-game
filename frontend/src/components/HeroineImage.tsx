@@ -7,7 +7,7 @@ import { useState } from 'react'
  * → NovelAI 이미지를 standing.png 로 넣기만 하면 바로 교체됨.
  */
 export function heroineArtCandidates(code: string, pose = 'standing'): string[] {
-  const base = `/assets/heroines/${code}`
+  const base = `${import.meta.env.BASE_URL}assets/heroines/${code}`
   const list = [`${base}/${pose}.png`, `${base}/${pose}.svg`]
   if (pose !== 'standing') list.push(`${base}/standing.png`, `${base}/standing.svg`)
   return list

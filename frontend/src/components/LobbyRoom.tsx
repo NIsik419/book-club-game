@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 
 /**
  * 로비 배경 "A 나무 도서관": 호두나무 책장 + 아치 창 노을빛.
- * public/assets/backgrounds/library.png 가 있으면 그 그림을 깔고 CSS 방은 숨김.
+ * public/assets/backgrounds/clubroom.webp 가 있으면 그 그림을 깔고 CSS 방은 숨김.
+ * 그림은 .room-scene(그림 비율 그대로, 화면을 덮게) 안에 있어서 그 위의 자리는 그림 기준 % 로 잡음.
  * 바닥에 러그·소파·테이블을 깔아 부원들이 모여 앉는 동아리방 느낌을 냄.
  * 오른쪽 책장은 그림이 있어도 눌리는 자리(책장 책 열기)로 남음.
  */
@@ -61,8 +62,20 @@ export default function LobbyRoom({ sparkle, onShelfClick }: { sparkle: boolean;
 
   return (
     <div className={`room ${hasArt ? 'has-art' : ''}`}>
-      <img className="room-art" src="/assets/backgrounds/library.png" alt="" onLoad={() => setHasArt(true)}
-           onError={() => setHasArt(false)} />
+      <div className="room-scene">
+        <img className="room-art" src={`${import.meta.env.BASE_URL}assets/backgrounds/clubroom.webp`} alt="" onLoad={() => setHasArt(true)}
+             onError={() => setHasArt(false)} />
+        {/* 그림 배경일 때 책장 열기는 왼쪽 책장 자리 */}
+        {hasArt && (
+          <button className={`scene-shelf ${sparkle ? 'sparkle' : ''}`} onClick={onShelfClick} aria-label="책장 열기: 부원 명부">
+            {sparkle && (
+              <span className="shelf-stars">
+                {SPARKS.map(([x, y, d], i) => <b key={i} style={{ left: x, top: `${y}%`, animationDelay: `${d}s` }} />)}
+              </span>
+            )}
+          </button>
+        )}
+      </div>
       <div className="room-wall" />
       <div className="room-window" />
       <div className="room-sill" />

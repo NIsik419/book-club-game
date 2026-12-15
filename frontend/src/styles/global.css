@@ -356,3 +356,62 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
   .book { height: 82dvh; }
   .book-overlay-title { top: 8px; font-size: 16px; }
 }
+
+/* ── 라이브 리그 (src/rig) ── */
+.live-layer { position: absolute; inset: 0; pointer-events: none; z-index: 69; }
+.lobby-member.live .heroine-img { visibility: hidden; }
+.focus-overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; justify-content: center; }
+.focus-backdrop { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(28,16,10,.45); backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1); animation: focus-fade .25s ease-out; }
+.focus-stage { position: absolute; inset: 0; pointer-events: none; animation: focus-zoom .35s cubic-bezier(.2,.8,.2,1); }
+.focus-anchor { position: absolute; left: 50%; bottom: -2%; height: 100%; aspect-ratio: .6; transform: translateX(-50%); }
+.focus-hit { position: absolute; left: 50%; bottom: 0; height: 88%; width: min(46vh, 70vw); transform: translateX(-50%); border: 0; padding: 0; background: none; pointer-events: auto; cursor: pointer; }
+.focus-loading { position: absolute; top: 45%; left: 0; right: 0; text-align: center; color: #fff8ee; font-size: 15px; }
+.focus-card { position: relative; margin-bottom: calc(18px + env(safe-area-inset-bottom)); width: min(560px, calc(100% - 24px)); padding: 12px 16px; border-radius: 18px; background: rgba(255,248,238,.96); color: var(--ink); box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); animation: focus-fade .3s ease-out; }
+.focus-card small { display: block; font-size: 12px; opacity: .7; }
+.focus-card p { margin: 4px 0 10px; font-size: 16px; line-height: 1.45; min-height: 2.9em; }
+.focus-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.focus-actions button { padding: 8px 14px; border-radius: 12px; border: 0; font-size: 14px; }
+.focus-chat { background: var(--wood-dark); color: #fff8ee; }
+.focus-close { background: rgba(0,0,0,.08); color: var(--ink); }
+@keyframes focus-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes focus-zoom { from { opacity: 0; transform: scale(.92) translateY(4%) } to { opacity: 1; transform: none } }
+@media (orientation: landscape) {
+  .focus-anchor { left: 34%; height: 104%; bottom: -8%; }
+  .focus-hit { left: 34%; }
+  .focus-overlay { justify-content: flex-end; padding-right: 4%; align-items: center; }
+  .focus-card { width: min(400px, 46%); margin-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-backdrop, .focus-stage, .focus-card { animation: none; }
+}
+.demo-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 90; padding: 6px 12px; border-radius: 999px; background: rgba(40,22,12,.6); color: #fff8ee; font-size: 12px; white-space: nowrap; }
+
+/* ── 그림 배경 장면 좌표 (clubroom.webp 1536x640) ──
+   .room-scene 은 그림 비율 그대로 화면을 덮고, 그 안의 자리는 그림 기준 % 로 잡음.
+   --shift 만큼 오른쪽(채린 자리)으로 당겨서 보여줌. 빈 가장자리가 생기지 않게 min() 으로 막음. */
+.lobby { container-type: size; }
+.room-scene {
+  --sw: max(100cqw, 240cqh);
+  --sh: max(100cqh, 41.667cqw);
+  --shift: .08;
+  position: absolute; width: var(--sw); height: var(--sh);
+  left: calc(50cqw - var(--sw) / 2 - min(var(--sw) * var(--shift), (var(--sw) - 100cqw) / 2));
+  top: calc(50cqh - var(--sh) / 2);
+}
+@media (orientation: portrait) { .room-scene { --shift: .3; } }
+.room-scene .room-art { inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.scene-layer, .scene-fg { pointer-events: none; }
+.scene-layer > * { pointer-events: auto; }
+.scene-fg { z-index: 72; }
+.scene-fg img { position: absolute; left: 80%; top: 50%; width: 20%; height: 50%; }
+.scene-shelf { position: absolute; left: 10%; top: 0; width: 15%; height: 70%; border: 0; padding: 0; background: none; }
+.room.has-art .room-shelf.right { display: none; }
+/* 서 있는 자리: 오른쪽 책장 옆. 그림이 허벅지까지라 아래는 화면 밖 + 앞 화분 뒤로 */
+.lobby-member.main.scene-stand { left: 84%; bottom: -4%; height: 80%; aspect-ratio: .46; z-index: 70; }
+.lobby-member.main.scene-stand::before { display: none; }
+.lobby-member.main.scene-stand .heroine-img { filter: sepia(.12) saturate(1.02) brightness(.95); }
+.room-scene .lobby-bubble.scene-bubble { left: auto; right: 23%; top: 24%; max-width: min(240px, 18%); }
+@media (orientation: portrait) {
+  .room-scene .lobby-bubble.scene-bubble { right: auto; left: 71%; top: 9%; max-width: 170px; }
+}
+.scene-shelf.sparkle::after { content: ''; position: absolute; inset: -2px; border-radius: 4px; box-shadow: 0 0 0 2px var(--spark), 0 0 26px 6px var(--spark-glow); opacity: 0; animation: pulse 2.4s ease-in-out infinite; }

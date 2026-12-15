@@ -1,0 +1,373 @@
+{
+ "version": 1,
+ "canvas": [
+  1664,
+  2432
+ ],
+ "headPivot": [
+  808,
+  692
+ ],
+ "shoulderR": [
+  470,
+  790
+ ],
+ "eyeR": [
+  703,
+  529
+ ],
+ "eyeL": [
+  896,
+  462
+ ],
+ "mouth": [
+  830,
+  616
+ ],
+ "poses": [
+  "chin",
+  "point"
+ ],
+ "full": [
+  {
+   "id": "back_hair",
+   "file": "full/back_hair.webp",
+   "x": 389,
+   "y": 47,
+   "w": 1169,
+   "h": 2279,
+   "drive": "hairBack"
+  },
+  {
+   "id": "body_inner",
+   "file": "full/body_inner.webp",
+   "x": 282,
+   "y": 501,
+   "w": 1098,
+   "h": 1931,
+   "drive": "body"
+  },
+  {
+   "id": "body_arms_crossed",
+   "file": "full/body_arms_crossed.webp",
+   "x": 727,
+   "y": 837,
+   "w": 843,
+   "h": 1501,
+   "drive": "body"
+  },
+  {
+   "id": "face_base",
+   "file": "full/face_base.webp",
+   "x": 589,
+   "y": 191,
+   "w": 440,
+   "h": 504,
+   "drive": "head"
+  },
+  {
+   "id": "nose",
+   "file": "full/nose.webp",
+   "x": 787,
+   "y": 551,
+   "w": 28,
+   "h": 36,
+   "drive": "face"
+  },
+  {
+   "id": "mouth_cavity",
+   "file": "full/mouth_cavity.webp",
+   "x": 774,
+   "y": 578,
+   "w": 100,
+   "h": 78,
+   "drive": "mouthOpen"
+  },
+  {
+   "id": "mouth_teeth",
+   "file": "full/mouth_teeth.webp",
+   "x": 784,
+   "y": 594,
+   "w": 89,
+   "h": 47,
+   "drive": "mouthOpen",
+   "clip": "mouth_cavity"
+  },
+  {
+   "id": "mouth_closed",
+   "file": "full/mouth_closed.webp",
+   "x": 788,
+   "y": 594,
+   "w": 84,
+   "h": 45,
+   "drive": "mouthClosed"
+  },
+  {
+   "id": "eye_R_sclera",
+   "file": "full/eye_R_sclera.webp",
+   "x": 644,
+   "y": 506,
+   "w": 102,
+   "h": 54,
+   "drive": "eyeOpen"
+  },
+  {
+   "id": "eye_R_iris",
+   "file": "full/eye_R_iris.webp",
+   "x": 668,
+   "y": 506,
+   "w": 71,
+   "h": 47,
+   "drive": "iris",
+   "clip": "eye_R_sclera"
+  },
+  {
+   "id": "eye_R_highlight_main",
+   "file": "full/eye_R_highlight_main.webp",
+   "x": 678,
+   "y": 505,
+   "w": 56,
+   "h": 44,
+   "drive": "iris",
+   "clip": "eye_R_sclera"
+  },
+  {
+   "id": "eye_R_lashes_lower",
+   "file": "full/eye_R_lashes_lower.webp",
+   "x": 657,
+   "y": 535,
+   "w": 80,
+   "h": 37,
+   "drive": "eyeOpen"
+  },
+  {
+   "id": "eye_R_lashes_upper",
+   "file": "full/eye_R_lashes_upper.webp",
+   "x": 602,
+   "y": 438,
+   "w": 148,
+   "h": 119,
+   "drive": "eyeOpen"
+  },
+  {
+   "id": "eye_R_closed",
+   "file": "full/eye_R_closed.webp",
+   "x": 616,
+   "y": 506,
+   "w": 137,
+   "h": 55,
+   "drive": "eyeClosed"
+  },
+  {
+   "id": "eye_L_sclera",
+   "file": "full/eye_L_sclera.webp",
+   "x": 850,
+   "y": 431,
+   "w": 93,
+   "h": 67,
+   "drive": "eyeOpen"
+  },
+  {
+   "id": "eye_L_iris",
+   "file": "full/eye_L_iris.webp",
+   "x": 862,
+   "y": 433,
+   "w": 69,
+   "h": 60,
+   "drive": "iris",
+   "clip": "eye_L_sclera"
+  },
+  {
+   "id": "eye_L_highlight_main",
+   "file": "full/eye_L_highlight_main.webp",
+   "x": 868,
+   "y": 441,
+   "w": 52,
+   "h": 48,
+   "drive": "iris",
+   "clip": "eye_L_sclera"
+  },
+  {
+   "id": "eye_L_lashes_lower",
+   "file": "full/eye_L_lashes_lower.webp",
+   "x": 870,
+   "y": 460,
+   "w": 86,
+   "h": 38,
+   "drive": "eyeOpen"
+  },
+  {
+   "id": "eye_L_lashes_upper",
+   "file": "full/eye_L_lashes_upper.webp",
+   "x": 815,
+   "y": 367,
+   "w": 171,
+   "h": 132,
+   "drive": "eyeOpen"
+  },
+  {
+   "id": "eye_L_closed",
+   "file": "full/eye_L_closed.webp",
+   "x": 848,
+   "y": 433,
+   "w": 131,
+   "h": 61,
+   "drive": "eyeClosed"
+  },
+  {
+   "id": "brow_R",
+   "file": "full/brow_R.webp",
+   "x": 599,
+   "y": 438,
+   "w": 114,
+   "h": 45,
+   "drive": "brow"
+  },
+  {
+   "id": "brow_L",
+   "file": "full/brow_L.webp",
+   "x": 816,
+   "y": 367,
+   "w": 123,
+   "h": 46,
+   "drive": "brow"
+  },
+  {
+   "id": "hair_side_R",
+   "file": "full/hair_side_R.webp",
+   "x": 463,
+   "y": 111,
+   "w": 270,
+   "h": 818,
+   "drive": "hairSide",
+   "root": [
+    598.0,
+    176.44
+   ]
+  },
+  {
+   "id": "hair_side_L",
+   "file": "full/hair_side_L.webp",
+   "x": 732,
+   "y": 69,
+   "w": 388,
+   "h": 847,
+   "drive": "hairSide",
+   "root": [
+    926.0,
+    136.76
+   ]
+  },
+  {
+   "id": "hair_bangs",
+   "file": "full/hair_bangs.webp",
+   "x": 389,
+   "y": 47,
+   "w": 681,
+   "h": 651,
+   "drive": "bangs",
+   "root": [
+    729.5,
+    99.08
+   ]
+  },
+  {
+   "id": "headdress_main",
+   "file": "full/headdress_main.webp",
+   "x": 899,
+   "y": 258,
+   "w": 98,
+   "h": 109,
+   "drive": "bangs",
+   "root": [
+    948.0,
+    266.72
+   ]
+  },
+  {
+   "id": "arm_R_chin",
+   "file": "full/arm_R_chin.webp",
+   "x": 312,
+   "y": 655,
+   "w": 615,
+   "h": 936,
+   "drive": "arm",
+   "pose": "chin"
+  },
+  {
+   "id": "arm_R_point",
+   "file": "full/arm_R_point.webp",
+   "x": 312,
+   "y": 621,
+   "w": 624,
+   "h": 970,
+   "drive": "arm",
+   "pose": "point"
+  }
+ ],
+ "lite": [
+  {
+   "id": "back",
+   "file": "lite/back.webp",
+   "x": 386.0,
+   "y": 44.0,
+   "w": 736.0,
+   "h": 888.0,
+   "drive": "hairBack"
+  },
+  {
+   "id": "body",
+   "file": "lite/body.webp",
+   "x": 280.0,
+   "y": 498.0,
+   "w": 1292.0,
+   "h": 1934.0,
+   "drive": "body"
+  },
+  {
+   "id": "face",
+   "file": "lite/face.webp",
+   "x": 586.0,
+   "y": 188.0,
+   "w": 446.0,
+   "h": 510.0,
+   "drive": "head"
+  },
+  {
+   "id": "eyes_open",
+   "file": "lite/eyes_open.webp",
+   "x": 600.0,
+   "y": 364.0,
+   "w": 388.0,
+   "h": 210.0,
+   "drive": "eyeOpen"
+  },
+  {
+   "id": "eyes_closed",
+   "file": "lite/eyes_closed.webp",
+   "x": 614.0,
+   "y": 430.0,
+   "w": 366.0,
+   "h": 134.0,
+   "drive": "eyeClosed"
+  },
+  {
+   "id": "front",
+   "file": "lite/front.webp",
+   "x": 386.0,
+   "y": 44.0,
+   "w": 736.0,
+   "h": 886.0,
+   "drive": "head"
+  },
+  {
+   "id": "arm",
+   "file": "lite/arm.webp",
+   "x": 310.0,
+   "y": 652.0,
+   "w": 620.0,
+   "h": 942.0,
+   "drive": "body"
+  }
+ ]
+}
