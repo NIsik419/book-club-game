@@ -47,10 +47,21 @@ recommend:
   popular-ratio: ${RECOMMEND_POPULAR_RATIO:0.25}
 
 llm:
-  # stub: 고정 응답을 한 글자씩 스트리밍 / 나중에 gemini, claude 구현체 추가
-  provider: ${LLM_PROVIDER:stub}
+  # auto: LLM_API_KEY 가 있으면 Gemini, 없으면 stub / gemini: 키 없으면 경고 후 stub / stub: 고정 응답
+  provider: ${LLM_PROVIDER:auto}
+  # Google AI Studio 무료 티어 키. 환경변수/.env 로만 넣고 코드·커밋·로그에 남기지 않는다
   api-key: ${LLM_API_KEY:}
+  # 비우면 gemini-3.5-flash-lite
   model: ${LLM_MODEL:}
+  base-url: ${LLM_BASE_URL:}
+  # 무료 티어 분당 15회 → 호출 시작 간격 5초 이상 (5초 밑으로는 설정해도 5초로 올라감)
+  min-interval-ms: ${LLM_MIN_INTERVAL_MS:5000}
+  # 429(한도)·5xx 면 응답의 retryDelay 만큼 기다렸다 재시도할 횟수
+  max-retries: ${LLM_MAX_RETRIES:3}
+
+book-card:
+  # wikipedia: 한국어 위키백과에서 줄거리·인물 발췌 / none: 카드 없음. 다른 소스는 BookCardSource 구현체를 추가
+  source: ${BOOK_CARD_SOURCE:wikipedia}
 
 game:
   points-per-book: 15

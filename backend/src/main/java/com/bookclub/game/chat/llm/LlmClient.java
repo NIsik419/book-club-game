@@ -3,9 +3,8 @@ package com.bookclub.game.chat.llm;
 import java.util.function.Consumer;
 
 /**
- * LLM 추상화. 지금은 {@link StubLlmClient} 하나.
- * 나중에 GeminiLlmClient(Flash-Lite) 나 ClaudeLlmClient(Haiku) 를 만들고
- * llm.provider 값으로 골라 쓰면 됨.
+ * LLM 추상화. {@link GeminiLlmClient}(무료 티어 Flash-Lite) 와 {@link StubLlmClient}(키 없을 때).
+ * 고르는 곳은 {@link LlmConfig}.
  */
 public interface LlmClient {
 
@@ -20,4 +19,9 @@ public interface LlmClient {
      * 형식이 틀리면 호출한 쪽(ReflectionService)이 검증해서 고정 답장으로 대체함.
      */
     ReflectionReply reflect(ReflectionPrompt prompt);
+
+    /** 책 카드(위키 조회)를 프롬프트에 쓰는 구현체인지. false 면 서버가 외부 조회를 건너뜀 */
+    default boolean usesBookCard() {
+        return false;
+    }
 }

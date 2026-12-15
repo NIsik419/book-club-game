@@ -10,3 +10,9 @@ spring:
   h2:
     console:
       enabled: true
+
+# 테스트는 외부 호출 없이: 키가 환경에 있어도 stub, 위키 조회 없음
+llm:
+  provider: stub
+book-card:
+  source: none
