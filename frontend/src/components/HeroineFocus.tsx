@@ -3,6 +3,19 @@ import { RigActor } from '../rig/RigActor'
 import { RigStage } from '../rig/RigStage'
 import { RIGGED, loadRig } from '../rig/registry'
 
+/** 한글 글자의 모음으로 입 모양 고르기: 아 계열 talk, 오·우·어 계열 o, 이·에·으 계열 i, 그 외 다문 입 */
+const JUNG_TALK = new Set([0, 1, 2, 3, 9, 10, 14, 15])
+const JUNG_O = new Set([4, 6, 8, 11, 12, 13, 17])
+function mouthFor(ch: string | undefined): string | null {
+  if (!ch) return null
+  const code = ch.charCodeAt(0) - 0xac00
+  if (code < 0 || code > 11171) return /[a-zA-Z0-9]/.test(ch) ? 'talk' : null
+  const jung = Math.floor((code % 588) / 28)
+  if (JUNG_TALK.has(jung)) return 'talk'
+  if (JUNG_O.has(jung)) return 'o'
+  return 'i'
+}
+
 interface Props {
   code: string
   name: string
@@ -60,11 +73,12 @@ export default function HeroineFocus({ code, name, title, greeting, onChat, onCl
     const id = window.setInterval(() => {
       i += 1
       setShown(chars.slice(0, i).join(''))
+      actorRef.current?.setMouthShape(mouthFor(chars[i - 1]))
       if (i >= chars.length) {
         window.clearInterval(id)
         window.setTimeout(() => actorRef.current?.setTalking(false), 180)
       }
-    }, 55)
+    }, 85)
     return () => {
       window.clearInterval(id)
       actorRef.current?.setTalking(false)

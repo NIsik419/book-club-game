@@ -75,25 +75,6 @@
    "drive": "face"
   },
   {
-   "id": "mouth_cavity",
-   "file": "full/mouth_cavity.webp",
-   "x": 774,
-   "y": 578,
-   "w": 100,
-   "h": 78,
-   "drive": "mouthOpen"
-  },
-  {
-   "id": "mouth_teeth",
-   "file": "full/mouth_teeth.webp",
-   "x": 784,
-   "y": 594,
-   "w": 89,
-   "h": 47,
-   "drive": "mouthOpen",
-   "clip": "mouth_cavity"
-  },
-  {
    "id": "mouth_closed",
    "file": "full/mouth_closed.webp",
    "x": 788,
@@ -101,6 +82,36 @@
    "w": 84,
    "h": 45,
    "drive": "mouthClosed"
+  },
+  {
+   "id": "mouth_talk",
+   "file": "full/mouth_talk.webp",
+   "x": 788,
+   "y": 596,
+   "w": 84,
+   "h": 53,
+   "drive": "mouthShape",
+   "shape": "talk"
+  },
+  {
+   "id": "mouth_o",
+   "file": "full/mouth_o.webp",
+   "x": 804,
+   "y": 600,
+   "w": 49,
+   "h": 55,
+   "drive": "mouthShape",
+   "shape": "o"
+  },
+  {
+   "id": "mouth_i",
+   "file": "full/mouth_i.webp",
+   "x": 778,
+   "y": 588,
+   "w": 103,
+   "h": 58,
+   "drive": "mouthShape",
+   "shape": "i"
   },
   {
    "id": "eye_R_sclera",

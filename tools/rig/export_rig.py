@@ -4,7 +4,7 @@ usage: python3 -I tools/rig/export_rig.py LAYER_DIR OUT_DIR
 
 LAYER_DIR holds full-canvas PNGs (every layer the same size as the original standing
 image, already aligned), named by part id: back_hair, body_inner, body_arms_crossed,
-face_base, nose, mouth_closed, mouth_cavity, mouth_teeth, eye_{R,L}_{sclera,iris,
+face_base, nose, mouth_closed, mouth_talk, mouth_o, mouth_i, eye_{R,L}_{sclera,iris,
 highlight_main,lashes_lower,lashes_upper,closed}, brow_{R,L}, hair_side_{R,L},
 hair_bangs, headdress_main, arm_R_chin, arm_R_point.
 
@@ -35,9 +35,11 @@ FULL = [
     ("body_arms_crossed", "body", {}),
     ("face_base", "head", {}),
     ("nose", "face", {}),
-    ("mouth_cavity", "mouthOpen", {}),
-    ("mouth_teeth", "mouthOpen", {"clip": "mouth_cavity"}),
     ("mouth_closed", "mouthClosed", {}),
+    # 말할 때 바꿔 끼우는 입 모양 (다문 입 대신 하나씩 보임)
+    ("mouth_talk", "mouthShape", {"shape": "talk"}),
+    ("mouth_o", "mouthShape", {"shape": "o"}),
+    ("mouth_i", "mouthShape", {"shape": "i"}),
     ("eye_R_sclera", "eyeOpen", {}),
     ("eye_R_iris", "iris", {"clip": "eye_R_sclera"}),
     ("eye_R_highlight_main", "iris", {"clip": "eye_R_sclera"}),

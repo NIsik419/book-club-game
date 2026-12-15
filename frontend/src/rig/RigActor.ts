@@ -69,6 +69,12 @@ export class RigActor {
   private doubleBlink = false
   private talking = false
   private mouth = 0
+  /** 지금 보이는 입 모양 (null 이면 다문 입) */
+  private shape: string | null = null
+  private shapeExplicit = false
+  private nextShapeAt = 0
+  private shapeAlpha = new Map<string, number>()
+  private shapes: string[] = []
   private pose: string
   /** 이 리그의 그림이 실제로 있는 영역 (캔버스 좌표). 자리에 맞출 때 씀 */
   readonly bounds: { x: number; y: number; w: number; h: number }
@@ -95,6 +101,7 @@ export class RigActor {
       }
     }
     this.bounds = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+    this.shapes = this.items.filter((i) => i.part.drive === 'mouthShape' && i.part.shape).map((i) => i.part.shape!)
     // 잘라서 보이는 파트 (홍채는 흰자 안쪽만, 이는 입 안쪽만)
     for (const item of this.items) {
       const clipId = item.part.clip
@@ -116,6 +123,16 @@ export class RigActor {
 
   setTalking(on: boolean) {
     this.talking = on
+    if (!on) {
+      this.shape = null
+      this.shapeExplicit = false
+    }
+  }
+
+  /** 글자 하나 말할 때 그 모음에 맞는 입 모양 (talk / o / i, null 이면 다문 입) */
+  setMouthShape(shape: string | null) {
+    this.shapeExplicit = true
+    this.shape = shape && this.shapes.includes(shape) ? shape : null
   }
 
   setPose(pose: string) {
@@ -186,10 +203,26 @@ export class RigActor {
 
     const open = this.blink(dt)
     const eyesOpen = open > 0.35
-    // 말할 때 입: 음절처럼 열렸다 닫혔다. 그림의 벌린 입은 크게 웃는 입이라 작게 줄여서 씀
+    // 말할 때 입 (예전 방식: 벌린 입 하나를 늘였다 줄였다)
     const talkTarget = this.talking ? 0.3 + 0.6 * Math.abs(Math.sin(t * 8.5)) * (0.65 + 0.35 * Math.sin(t * 2.3)) : 0
     this.mouth += (talkTarget - this.mouth) * Math.min(1, dt * 14)
     const openA = smooth(0.12, 0.2, this.mouth)
+    // 입 모양 그림이 있으면: 글자마다 받은 모양, 안 받으면 알아서 돌아가며 바꿈
+    if (this.shapes.length && this.talking && !this.shapeExplicit && t >= this.nextShapeAt) {
+      const pool = [...this.shapes, ...this.shapes.filter((x) => x === 'talk'), 'closed']
+      let next = pool[Math.floor(Math.random() * pool.length)]
+      if (next === this.shape) next = 'closed'
+      this.shape = next === 'closed' ? null : next
+      this.nextShapeAt = t + 0.09 + Math.random() * 0.07
+    }
+    let closedA = 1
+    for (const sh of this.shapes) {
+      const cur = this.shapeAlpha.get(sh) ?? 0
+      const v = cur + ((this.shape === sh ? 1 : 0) - cur) * Math.min(1, dt * 35)
+      this.shapeAlpha.set(sh, v)
+      closedA -= v
+    }
+    closedA = Math.max(0, closedA)
     const [mx, my] = this.rig.mouth
     const [sx, sy] = this.rig.shoulderR
 
@@ -206,7 +239,20 @@ export class RigActor {
         case 'eyeOpen': m = face; visible &&= eyesOpen; break
         case 'eyeClosed': m = face; visible &&= !eyesOpen; break
         case 'iris': m = mul(face, tr(lx * 10 * amp, -ly * 6 * amp)); visible &&= eyesOpen; break
-        case 'mouthClosed': m = face; visible &&= openA < 0.99; it.sprite.alpha = 1 - openA; break
+        case 'mouthClosed': {
+          m = face
+          const a = this.shapes.length ? closedA : 1 - openA
+          visible &&= a > 0.01
+          it.sprite.alpha = a
+          break
+        }
+        case 'mouthShape': {
+          m = face
+          const a = this.shapeAlpha.get(p.shape ?? '') ?? 0
+          visible &&= a > 0.01
+          it.sprite.alpha = a
+          break
+        }
         case 'mouthOpen':
           // 윗입술 선을 기준으로 아래로 벌어짐
           m = mul(face, scaleAbout(0.78 + 0.17 * this.mouth, 0.22 + 0.5 * this.mouth, mx, my - 24))

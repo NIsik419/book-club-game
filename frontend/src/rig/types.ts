@@ -5,7 +5,7 @@
 export type Drive =
   | 'body' | 'head' | 'face' | 'brow'
   | 'eyeOpen' | 'eyeClosed' | 'iris'
-  | 'mouthOpen' | 'mouthClosed'
+  | 'mouthOpen' | 'mouthClosed' | 'mouthShape'
   | 'hairBack' | 'hairSide' | 'bangs' | 'arm'
 
 export interface RigPart {
@@ -22,6 +22,8 @@ export interface RigPart {
   clip?: string
   /** 이 포즈일 때만 보임 */
   pose?: string
+  /** mouthShape: 어떤 입 모양인지 (talk / o / i) */
+  shape?: string
 }
 
 export interface RigData {
