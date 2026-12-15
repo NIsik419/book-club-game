@@ -355,7 +355,7 @@ async function wikiLookup(it) {
   try { ko = await wpTryLang('ko', `${it.book} ${it.author}`, it.book, [it.author, ...authorKo.filter((t) => t.length >= 2)]) } catch (e) { notes.push(`ko 검색 오류: ${e.message}`) }
   if (!ko) notes.push('한국어 위키 문서 없음')
   else if (!ko.hasSections) notes.push('한국어 문서는 있으나 줄거리·인물·주제 섹션 없음')
-  if ((!ko || !ko.hasSections) && it.enTitle) {
+  if ((!ko || !ko.hasSections || UNDERLINE_SPECS[it.id]) && it.enTitle) {
     try { en = await wpTryLang('en', `${it.enTitle} ${it.enAuthor ?? ''}`, it.enTitle, String(it.enAuthor ?? '').split(/\s+/).filter((t) => t.length >= 3)) } catch (e) { notes.push(`en 검색 오류: ${e.message}`) }
     if (!en) notes.push('영어 위키 문서 없음')
   }
@@ -364,25 +364,15 @@ async function wikiLookup(it) {
 }
 
 // ---------- 밑줄 친 문장: 위키 본문에서 문장을 그대로 뽑아 쓴다 (지어내지 않음) ----------
-const UNDERLINE_SPECS = { 1: 'egg is the world', 2: 'invisible to the eye', 10: 'all that is or ever was' }
-function pickUnderline(key, wikis) {
+// 위키 본문에 실제로 있는 문장만 사용한다(정규식은 본문 그대로를 가리킴). 코스모스(10번)는 위키 본문에서 인용할 만한 문장을 못 찾아 제외.
+const UNDERLINE_SPECS = {
+  1: { re: /새는 알을 뚫고 나오기 위해 싸운다\. 알은 세계다\. 태어나려는 자는 하나의 세계를 깨뜨려야 한다\./ },
+  2: { re: /One sees clearly only with the heart\. What is essential is invisible to the eye/ },
+}
+function pickUnderline(spec, wikis) {
   for (const w of wikis.filter(Boolean)) {
-    const txt = w.fullText ?? ''
-    const at = txt.toLowerCase().indexOf(key.toLowerCase())
-    if (at < 0) continue
-    const before = txt.slice(0, at)
-    const start = Math.max(before.lastIndexOf('. '), before.lastIndexOf('\n'), before.lastIndexOf('? '), before.lastIndexOf('! ')) + 1
-    const afterRel = txt.slice(at).search(/[.!?]["”']?(\s|$)/)
-    const end = afterRel < 0 ? Math.min(txt.length, at + 200) : at + afterRel + 1
-    let s = txt.slice(start, end).trim()
-    // 앞 문장을 하나 더 붙여야 뜻이 이어지는 경우(예: "The egg is the world." 단독)는 한 문장 앞까지 포함
-    if (s.length < 40 && start > 2) {
-      const b2 = txt.slice(0, start - 1)
-      const s2 = Math.max(b2.lastIndexOf('. '), b2.lastIndexOf('\n')) + 1
-      s = txt.slice(s2, end).trim()
-    }
-    if (s.length > 300) s = s.slice(0, 300)
-    return { text: s, source: `${w.lang}.wikipedia.org — ${w.title}`, url: w.url }
+    const m = (w.fullText ?? '').match(spec.re)
+    if (m) return { text: m[0], source: `${w.lang}.wikipedia.org — ${w.title}`, url: w.url }
   }
   return null
 }
@@ -528,7 +518,7 @@ for (const it of items) {
   let underlineNote = ''
   if (spec) {
     underline = pickUnderline(spec, [entry.wiki.en, entry.wiki.ko, entry.wiki.use])
-    underlineNote = underline ? `“${underline.text}” — 출처 ${underline.source} (${underline.url})` : `위키 본문에서 “${spec}” 가 들어간 문장을 찾지 못해 이 항목은 밑줄 없이 진행`
+    underlineNote = underline ? `“${underline.text}” — 출처 ${underline.source} (${underline.url})` : `위키 본문에서 해당 문장을 찾지 못해 이 항목은 밑줄 없이 진행`
   }
 
   const tones = TONE_ORDER[it.id]
@@ -619,7 +609,7 @@ const report = [
   '',
   `실행: ${now.toLocaleString('ko-KR')} · 모델: ${MODEL.id} 하나(책 카드·답장) · 입력 16건은 v3와 같음(길이 규칙도 동일: 줄 120자 / 합 320자 / 선택지 30자 / 물음표 2개) · v3 비교 대상: \`${V3_FILE}\``,
   '',
-  '**v4 변경:** (1) 카드 생성 전에 위키백과(한국어 먼저, 없거나 줄거리·인물·주제 섹션이 없으면 영어)에서 해당 섹션 텍스트를 가져와 카드 프롬프트에 넣음 — 문서가 없으면 “없음”으로 기록 · (2) 같은 카드 호출에 Google Search 그라운딩을 켠 카드(B)를 따로 만들어 비교 · (3) 일부 책(1·2·10번)에 사용자가 밑줄 친 문장 필드 추가 — 문장은 위키 본문에서 그대로 뽑음.',
+  '**v4 변경:** (1) 카드 생성 전에 위키백과(한국어 먼저, 없거나 줄거리·인물·주제 섹션이 없으면 영어)에서 해당 섹션 텍스트를 가져와 카드 프롬프트에 넣음 — 문서가 없으면 “없음”으로 기록 · (2) 같은 카드 호출에 Google Search 그라운딩을 켠 카드(B)를 따로 만들어 비교 · (3) 일부 책(1·2번)에 사용자가 밑줄 친 문장 필드 추가 — 문장은 위키 본문에 실제로 있는 것을 그대로 뽑음(코스모스는 본문에서 인용할 만한 문장을 못 찾아 제외).',
   '',
   ...(halted ? ['> ⚠️ **429(한도)로 중간에 중단됨** — 성공한 호출까지만 저장했어요.', ''] : []),
   ...(notes.length ? ['## 실행 중 기록', '', ...[...new Set(notes)].map((n) => `- ${n}`), ''] : []),
