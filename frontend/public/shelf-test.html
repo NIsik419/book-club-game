@@ -70,7 +70,7 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 </style>
-<script type="importmap">{"imports":{"three":"./shelf-test/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="gl" aria-label="동아리 서재 책장. 칸을 누르면 가까이 보이고, 책을 누르면 표지가 보여요."></canvas>
@@ -153,7 +153,7 @@ catch(e){const t=document.createElement('canvas');const g2=!!t.getContext('webgl
 renderer.setPixelRatio(Math.min(devicePixelRatio,isPhone()?1.75:2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.08;
+renderer.toneMappingExposure=1.25;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const MAXANISO=renderer.capabilities.getMaxAnisotropy();
@@ -167,9 +167,10 @@ scene.environmentIntensity=0.32;
 const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,0.05,40);
 
 /* lights: warm key from the high windows, cool weak rim */
-scene.add(new THREE.HemisphereLight(0xffe6c4,0x2a1a10,0.42));
+scene.add(new THREE.HemisphereLight(0xffe9cc,0x3a2414,0.75));
+const fill=new THREE.DirectionalLight(0xffe2c0,0.85);fill.position.set(.4,1.3,5);fill.target.position.set(0,1,0);scene.add(fill,fill.target);
 const key=new THREE.DirectionalLight(0xffd29a,2.7);
-key.position.set(-2.1,4.4,3.3);key.target.position.set(0,1.0,0);
+key.position.set(-1.7,3.1,3.8);key.target.position.set(0,1.0,0);
 key.castShadow=true;
 key.shadow.mapSize.set(isPhone()?1024:2048,isPhone()?1024:2048);
 Object.assign(key.shadow.camera,{left:-1.3,right:1.3,top:1.4,bottom:-1.3,near:1,far:9});
@@ -229,8 +230,8 @@ function woodSet(seed,base='#6b4128',dark='#3b2113',light='#8e5a37'){
   for(const t of [map,rough]){t.wrapS=t.wrapT=THREE.RepeatWrapping}
   return {map,rough};
 }
-const WOOD=woodSet(11);
-const WOOD_BACK=woodSet(29,'#4a2a18','#2a150a','#64391f');
+const WOOD=woodSet(11,'#87532f','#4a2a16','#b07a4a');
+const WOOD_BACK=woodSet(29,'#6e4426','#3a210f','#8f5d36');
 function woodMat(set,lx,ly,vertical,tint=0xffffff){
   // grain follows the longer side; repeat keeps the scale steady across parts
   const s=1.4; // metres per texture tile along grain
@@ -382,7 +383,7 @@ part(S.div,ceil0-floor0,S.D-.02,0,(floor0+ceil0)/2,-.01,true);
 part(S.W+.05,S.crown,S.D+.05,0,S.H-S.crown/2,.01,false,WOOD,0xc9a38a);
 part(S.W+.04,S.plinth,S.D+.04,0,S.plinth/2,.01,false,WOOD,0xb08a72);
 // back panel: darker, vertical planks
-const back=part(S.W-2*S.side,S.H-S.plinth-S.crown,S.back,0,S.plinth+(S.H-S.plinth-S.crown)/2,-S.D/2+S.back/2,true,WOOD_BACK,0x9a8070);
+const back=part(S.W-2*S.side,S.H-S.plinth-S.crown,S.back,0,S.plinth+(S.H-S.plinth-S.crown)/2,-S.D/2+S.back/2,true,WOOD_BACK,0xc9b19e);
 // boards: bottom, three middle, top
 for(let k=0;k<5;k++){
   const y=k===0?S.plinth+S.board/2:k===4?ceil0+S.board/2:floor0+k*(CH+S.board)-S.board/2;
@@ -392,9 +393,9 @@ for(let k=0;k<5;k++){
 }
 // soft occlusion inside each compartment: darker toward the back corners
 const AO=(()=>{const [c,x]=mkCanvas(256,256);
-  const g=x.createRadialGradient(128,150,30,128,128,190);g.addColorStop(0,'rgba(10,5,2,0)');g.addColorStop(1,'rgba(10,5,2,.72)');
+  const g=x.createRadialGradient(128,150,30,128,128,190);g.addColorStop(0,'rgba(10,5,2,0)');g.addColorStop(1,'rgba(10,5,2,.5)');
   x.fillStyle=g;x.fillRect(0,0,256,256);
-  const t=x.createLinearGradient(0,0,0,70);t.addColorStop(0,'rgba(10,5,2,.6)');t.addColorStop(1,'rgba(10,5,2,0)');x.fillStyle=t;x.fillRect(0,0,256,70);
+  const t=x.createLinearGradient(0,0,0,70);t.addColorStop(0,'rgba(10,5,2,.42)');t.addColorStop(1,'rgba(10,5,2,0)');x.fillStyle=t;x.fillRect(0,0,256,70);
   return tex(c)})();
 for(const c of cells){
   const ao=new THREE.Mesh(new THREE.PlaneGeometry(c.w,c.h),new THREE.MeshBasicMaterial({map:AO,transparent:true,depthWrite:false}));
@@ -446,9 +447,10 @@ function addBackdrop(img){
   backdrop.position.set((sx/2-1195*sx/2380)/261*(cw/cw),0.99+(915*sy/1530-sy/2)/261,-3);
   scene.add(backdrop);
 }
-// floor that catches the shelf's shadow
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(8,6),new THREE.ShadowMaterial({opacity:.38}));
-floor.rotation.x=-Math.PI/2;floor.position.z=.6;floor.receiveShadow=true;scene.add(floor);
+// soft contact shadow on the floor under the shelf
+const CONTACT=(()=>{const [c,x]=mkCanvas(256,128);const g=x.createRadialGradient(128,64,10,128,64,128);g.addColorStop(0,'rgba(8,4,2,.75)');g.addColorStop(.55,'rgba(8,4,2,.35)');g.addColorStop(1,'rgba(8,4,2,0)');x.fillStyle=g;x.fillRect(0,0,256,128);return tex(c)})();
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(S.W*1.5,S.D*3),new THREE.MeshBasicMaterial({map:CONTACT,transparent:true,depthWrite:false}));
+floor.rotation.x=-Math.PI/2;floor.position.set(.05,.002,.05);scene.add(floor);
 
 /* ---------------- books ---------------- */
 const realMeshes=[];   // tappable
@@ -470,8 +472,8 @@ function dimsFor(id,real,r){
   const hh=hash(id);
   const b=BY[id];
   const long=real&&b.t.length>8;
-  const h=real?.235+((hh%1000)/1000)*.095:.25+r()*.08;
-  const t=real?(long?.038+((hh>>4)%100)/100*.016:.026+((hh>>4)%100)/100*.02):.028+r()*.026;
+  const h=real?.25+((hh%1000)/1000)*.09:.25+r()*.08;
+  const t=real?(long?.044+((hh>>4)%100)/100*.016:.032+((hh>>4)%100)/100*.018):.028+r()*.026;
   const d=Math.min(S.D-.06,h*.7);
   return {t,h,d};
 }
@@ -540,7 +542,7 @@ function buildCompartment(c){
   }
   x+=makeBookend(x+.004,c)+.006;
   // older club volumes fill the rest, ~78% of the width in total
-  const target=c.x0+c.w*(.74+r()*.08);
+  const target=c.x0+c.w*(.68+r()*.08);
   const series=r()<.5;
   const sCol=FILL[(r()*FILL.length)|0],sH=.29+r()*.03;
   let n=1;
@@ -658,8 +660,8 @@ async function openBook(m){
   // 2. float to the reading spot and turn the cover toward us
   const st=bookStage(m);
   dim.visible=true;
-  dim.position.copy(cam.pos).addScaledVector(st.fwd,st.dist+.25);dim.lookAt(cam.pos);
-  const dv=2*(st.dist+.25)*TAN*1.2;dim.scale.set(dv*innerWidth/innerHeight,dv,1);
+  dim.position.copy(cam.pos).addScaledVector(st.fwd,st.dist+.06);dim.lookAt(cam.pos);
+  const dv=2*(st.dist+.06)*TAN*1.3;dim.scale.set(dv*innerWidth/innerHeight,dv,1);
   const p1=m.position.clone(),q0=m.quaternion.clone();
   const q1=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-Math.PI/2+.16,0));
   const camQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(cam.pos,cam.tgt,camera.up));
