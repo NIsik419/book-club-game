@@ -55,10 +55,17 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(corsProperties.allowedOrigins());
+        // 정확한 주소(https://book-club-game.pages.dev)와 패턴(https://*.book-club-game.pages.dev, 미리보기 배포용) 둘 다 받음
+        config.setAllowedOriginPatterns(corsProperties.allowedOrigins().stream()
+                .map(String::trim)
+                .filter(o -> !o.isEmpty())
+                .map(o -> o.replaceAll("/+$", ""))
+                .toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(true);
+        // 로그인은 Authorization: Bearer 헤더로만 하고 쿠키는 안 씀
+        config.setAllowCredentials(false);
+        config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
         return source;

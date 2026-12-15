@@ -80,7 +80,7 @@ cd frontend && npm run build
 | `LLM_API_KEY`, `LLM_MODEL` | (빈 값) | LLM 붙일 때 쓸 자리 |
 | `JWT_SECRET` | 개발용 값 | 운영에선 32바이트 이상 랜덤 값 필수 |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | docker-compose 값 | |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:4173` | 쉼표로 여러 개, `https://*.xxx.pages.dev` 같은 패턴도 됨 |
 
 키는 `backend/.env` 에 `KEY=값` 으로 적어도 돼 (`application.yml` 이 `optional:file:.env[.properties]` 로 읽음). `backend/.env.example` 을 복사해서 쓰고, `.env` 는 `.gitignore` 에 있어서 커밋되지 않아. 키를 로그·커밋·채팅에 붙여 넣지 말 것. 외부 도서 API 호출이 실패해도 예외 메시지엔 URL·키를 안 싣도록 해 뒀어 (정보나루는 키가 쿼리스트링이라 특히 중요). 테스트는 `.env` 가 있어도 항상 stub 으로 돌아.
 
@@ -184,6 +184,29 @@ com.bookclub.game
 - **로비 자리 배치**: `frontend/src/lib/lobbySlots.ts` 에 가로/세로 좌표를 따로 둠. 메인 1자리 + 앉는 자리 7개(부원 8명 기준). 새 로비 시안이 나오면 이 파일 값만 바꾸면 돼.
 - **폰트**: Gowun Batang(제목) + Gowun Dodum(본문), 로비 시안과 같게
 
-## 배포 (아직 안 함)
+## 배포
+
+### 프론트는 Cloudflare Pages, 백엔드는 내 PC (임시)
+
+프론트는 `VITE_API_BASE` 가 비어 있으면 같은 사이트의 `/api` 로 요청해 (로컬 vite 프록시용). Pages 에는 프록시가 없으니 백엔드 주소를 빌드할 때 넣어 줘야 해.
+
+1. **백엔드를 바깥에 열기** (PC에서, 백엔드 띄운 채로)
+   ```
+   cloudflared tunnel --url http://localhost:8080
+   ```
+   `https://xxxx.trycloudflare.com` 주소가 나와. 이 빠른 터널은 **켤 때마다 주소가 바뀌어서**, 바뀌면 2번을 다시 해야 해. 고정 주소가 필요하면 Cloudflare 계정에 도메인을 연결하고 이름 있는 터널(`cloudflared tunnel create`)을 쓰면 돼.
+2. **Pages 설정** (Settings → Build)
+   - Root directory `frontend`, Build command `npm run build`, Build output directory `dist`
+   - Environment variables (Production) 에 `VITE_API_BASE` = 1번 주소 (끝에 `/api` 는 안 붙여도 됨)
+   - 빌드할 때 박히는 값이라 바꾼 뒤엔 **Retry deployment** 로 다시 빌드해야 적용돼.
+3. **백엔드가 Pages 주소를 허용하게** (`backend/.env` 또는 환경변수, 그다음 백엔드 재시작)
+   ```
+   CORS_ALLOWED_ORIGINS=http://localhost:5173,https://<프로젝트>.pages.dev,https://*.<프로젝트>.pages.dev
+   ```
+   뒤의 패턴은 브랜치·미리보기 배포 주소용.
+
+PWA 서비스워커가 예전 빌드를 잡고 있으면 새 배포가 안 보일 수 있어. 그럴 땐 한 번 새로고침하거나 개발자도구 Application → Service Workers 에서 Unregister.
+
+### 서버
 
 `backend/Dockerfile` 만 있어. Kamal 설정은 나중에 기존 서버에 맞춰서.

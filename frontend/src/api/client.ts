@@ -5,6 +5,18 @@ import type {
 
 const TOKEN_KEY = 'bookclub.token'
 
+/**
+ * 백엔드 주소. 비워 두면 지금처럼 같은 사이트의 /api 로 보냄 (로컬 vite 프록시).
+ * Cloudflare 같은 곳에 프론트만 올릴 땐 빌드할 때 VITE_API_BASE=https://백엔드주소 를 넣는다.
+ * 끝에 / 나 /api 는 붙여도 되고 안 붙여도 됨.
+ */
+const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '')
+
+export const apiUrl = (path: string) => `${API_BASE}/api${path}`
+
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
   set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
@@ -26,7 +38,7 @@ function headers(json = true): HeadersInit {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(apiUrl(path), {
     method,
     headers: headers(body !== undefined),
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -90,7 +102,7 @@ export const chatApi = {
 
   /** EventSource 는 POST 를 못 해서 fetch 스트림을 직접 파싱 */
   async send(code: string, content: string, h: ChatStreamHandlers, signal?: AbortSignal) {
-    const res = await fetch(`/api/chat/${code}/messages`, {
+    const res = await fetch(apiUrl(`/chat/${code}/messages`), {
       method: 'POST',
       headers: { ...headers(true), Accept: 'text/event-stream' },
       body: JSON.stringify({ content }),
