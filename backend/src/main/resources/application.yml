@@ -46,6 +46,10 @@ library:
   provider: ${LIBRARY_PROVIDER:stub}
   api-key: ${LIBRARY_API_KEY:}
   base-url: ${LIBRARY_BASE_URL:http://data4library.kr/api}
+  # 느리거나 죽었을 때 오래 붙잡히지 않게. 재시도는 최대 1번(연결 실패·시간 초과·5xx 만)
+  connect-timeout: ${LIBRARY_CONNECT_TIMEOUT:2s}
+  read-timeout: ${LIBRARY_READ_TIMEOUT:4s}
+  max-retries: ${LIBRARY_MAX_RETRIES:1}
 
 recommend:
   # 추천 중 정보나루 "요즘 인기"(인기대출)를 쓰는 비율. 0.25 = 열 번 중 두세 번

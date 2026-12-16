@@ -68,7 +68,7 @@ class HttpLibraryClientTest {
 
     @Test
     void 호출이_실패해도_예외_메시지와_원인에_키가_없다() {
-        HttpLibraryClient client = new HttpLibraryClient("http://localhost:1/api", "SECRET-AUTHKEY-999");
+        HttpLibraryClient client = new HttpLibraryClient("http://localhost:1/api", "SECRET-AUTHKEY-999", java.time.Duration.ofSeconds(2), java.time.Duration.ofSeconds(4));
         assertThatThrownBy(() -> client.detail("9788936434120"))
                 .isInstanceOf(BookApiException.class)
                 .satisfies(e -> {
@@ -79,7 +79,7 @@ class HttpLibraryClientTest {
 
     @Test
     void 키가_없어도_기동은_하고_호출만_바로_실패한다() {
-        HttpLibraryClient client = new HttpLibraryClient("http://localhost:1/api", "");
+        HttpLibraryClient client = new HttpLibraryClient("http://localhost:1/api", "", java.time.Duration.ofSeconds(2), java.time.Duration.ofSeconds(4));
         assertThatThrownBy(() -> client.popularLoans(java.time.LocalDate.now().minusDays(30), java.time.LocalDate.now(), "8", 10))
                 .isInstanceOf(BookApiException.class)
                 .hasMessageContaining("LIBRARY_API_KEY");

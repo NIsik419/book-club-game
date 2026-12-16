@@ -31,12 +31,15 @@ class HttpLibraryClientErrorTest {
     private final AtomicReference<String> contentType = new AtomicReference<>("application/json;charset=UTF-8");
     private final AtomicInteger status = new AtomicInteger(200);
     private final AtomicInteger delayMs = new AtomicInteger(0);
+    private final AtomicInteger requests = new AtomicInteger(0);
     private HttpLibraryClient client;
 
     @BeforeEach
     void start() throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool()); // 지연 요청이 다음 요청을 막지 않게
         server.createContext("/api", ex -> {
+            requests.incrementAndGet();
             try {
                 if (delayMs.get() > 0) Thread.sleep(delayMs.get());
             } catch (InterruptedException ignored) {
@@ -104,6 +107,24 @@ class HttpLibraryClientErrorTest {
         delayMs.set(1500);
         body.set("{\"response\":{\"docs\":[]}}");
         assertFailsWithoutKey("정보나루 호출 실패");
+    }
+
+    @Test
+    void 시간_초과와_5xx_는_한_번만_다시_부르고_4xx_는_다시_안_부른다() {
+        delayMs.set(1500);
+        assertFailsWithoutKey("정보나루 호출 실패");
+        assertThat(requests.get()).isEqualTo(2);
+
+        delayMs.set(0);
+        requests.set(0);
+        status.set(503);
+        assertFailsWithoutKey("HTTP 503");
+        assertThat(requests.get()).isEqualTo(2);
+
+        requests.set(0);
+        status.set(403);
+        assertFailsWithoutKey("HTTP 403");
+        assertThat(requests.get()).isEqualTo(1);
     }
 
     @Test
