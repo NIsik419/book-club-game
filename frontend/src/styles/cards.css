@@ -144,7 +144,7 @@
 @keyframes fade-in { from { opacity: 0; } }
 
 /* ===== 획득 연출 ===== */
-.card-reveal { position: fixed; inset: 0; z-index: 70; overflow: hidden; cursor: pointer;
+.card-reveal { position: fixed; inset: 0; z-index: 150; overflow: hidden; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px;
   background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--genre) 30%, #140b1e), #07040c 70%);
   animation: fade-in .3s; }

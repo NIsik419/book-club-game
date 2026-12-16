@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import layoutSave from './vite-plugin-layout-save.ts'
 
 export default defineConfig({
   plugins: [
     react(),
+    layoutSave(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['assets/icons/icon.svg'],

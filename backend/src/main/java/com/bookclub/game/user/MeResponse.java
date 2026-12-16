@@ -8,6 +8,7 @@ public record MeResponse(
         long booksRead,
         boolean prologueSeen,
         boolean tutorialDone,
-        String mainHeroineCode
+        String mainHeroineCode,
+        int bookmarks
 ) {
 }

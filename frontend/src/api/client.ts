@@ -1,6 +1,7 @@
 import type {
   BookSearchItem, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineDetail, HeroineState, Me,
-  RecommendationCard, ReflectionDetail, ReflectionResponse, RegisterBookResponse, TokenResponse, UserBook, UserBookStatus,
+  ReadingLogResponse, ReadingLogSummary, RecommendationCard, ReflectionDetail, ReflectionResponse, RegisterBookResponse,
+  TokenResponse, UserBook, UserBookStatus,
 } from './types'
 import { IS_DEMO } from '../demo/demoMode'
 
@@ -76,6 +77,10 @@ export const bookApi = {
     request<UserBook>('POST', '/books/want', { isbn13, recommendedBy }),
   mine: (status: UserBookStatus = 'READ') => request<UserBook[]>('GET', `/books/me?status=${status}`),
   myBook: (id: number) => request<UserBook>('GET', `/books/me/${id}`),
+  /** 읽을 책에 "오늘 읽었어" (메모는 없어도 됨, 5자 이상이면 호감도 +1 더) */
+  logReading: (userBookId: number, memo?: string) =>
+    request<ReadingLogResponse>('POST', `/books/me/${userBookId}/logs`, { memo }),
+  readingLogs: (userBookId: number) => request<ReadingLogSummary>('GET', `/books/me/${userBookId}/logs`),
 }
 
 // ---- 독후감 (책당 1번: 쓰거나 건너뛰기)

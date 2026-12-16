@@ -66,6 +66,7 @@ public class ReflectionService {
     private final BookCardSource bookCardSource;
     private final UserRepository userRepository;
     private final TransactionTemplate tx;
+    private final com.bookclub.game.heroine.BookReceiverPicker receiverPicker;
     private final ObjectMapper objectMapper;
 
     /**
@@ -211,7 +212,8 @@ public class ReflectionService {
         AffectionStage next = stage.next();
         return new ChooseResponse(choice.reaction(), result.granted(), result.affectionAfter(), result.stageUp(),
                 stage.number(), stage.label(), next == null ? null : next.threshold(),
-                result.newCards().stream().map(c -> cardService.ownedView(c, uh)).toList());
+                result.newCards().stream().map(c -> cardService.ownedView(c, uh)).toList(),
+                result.bookmarks(), result.gateOpensInDays());
     }
 
     @Transactional(readOnly = true)
@@ -227,18 +229,7 @@ public class ReflectionService {
 
     /** 그 책 장르 담당 부원. 아직 잠겼거나 장르 매핑이 없으면 부장 서하 */
     private UserHeroine pickReceiver(Long userId, Book book) {
-        String code = DEFAULT_HEROINE;
-        if (book.getGenre() != null) {
-            code = heroineRepository.findAllByOrderBySortOrderAsc().stream()
-                    .filter(h -> h.getGenre().getCode().equals(book.getGenre().getCode()))
-                    .map(Heroine::getCode).findFirst().orElse(DEFAULT_HEROINE);
-        }
-        UserHeroine uh = userHeroineRepository.findByUserIdAndHeroineCode(userId, code).orElse(null);
-        if (uh == null || !uh.isUnlocked()) {
-            uh = userHeroineRepository.findByUserIdAndHeroineCode(userId, DEFAULT_HEROINE)
-                    .orElseThrow(() -> ApiException.notFound("HEROINE_NOT_FOUND", "그런 부원은 없어요."));
-        }
-        return uh;
+        return receiverPicker.pick(userId, book);
     }
 
     /** lines 1~4개(각 120자 이하, v2 프롬프트 규칙), 선택지 정확히 3개이고 tone 이 요청과 일치, expr 허용 목록, quality 0~2 */
