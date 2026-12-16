@@ -49,7 +49,7 @@ first_meet/{code}.json   부원 첫 만남 (code = 이미지 폴더 이름: chae
 | tired / excited | 만화 부원 전용 (이미 있는 standing_tired / standing_excited) |
 
 ### hook
-장면 끝 추천 책. 채팅 추천 카드처럼 "읽을 책에 담기" 버튼으로 쓰면 돼. `query` 로 알라딘 검색. 스텁 모드 샘플 책과 제목이 같게 골라 둠 (만화 부원만 미정).
+장면 끝 추천 책. 채팅 추천 카드처럼 "읽을 책에 담기" 버튼으로 쓰면 돼. `query` 로 알라딘 검색. 스텁 모드 샘플 책과 제목이 같게 골라 둠 (만화 부원은 『귀멸의 칼날』).
 
 ### tutorial.json
 `bubbles` 키: intro, search, select, rate, result, result_literature, result_unmapped, done, skip. 지금 `TutorialPage` 의 guide(search/rate/result)를 이 파일로 바꾸면 돼.
