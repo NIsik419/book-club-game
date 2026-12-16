@@ -17,8 +17,14 @@ public class GenreMapper {
 
     private final GenreCategoryMappingRepository mappingRepository;
 
+    /** 매핑은 시드로만 들어가는 고정 데이터라 한 번 읽어 둔다 (후보 책마다 다시 읽지 않게) */
+    private volatile List<GenreCategoryMapping> cached = List.of();
+
     public Optional<Genre> map(String aladinCategoryName) {
-        return bestMatch(aladinCategoryName, mappingRepository.findAllBy());
+        if (aladinCategoryName == null || aladinCategoryName.isBlank()) return Optional.empty(); // 카카오는 항상 여기
+        List<GenreCategoryMapping> mappings = cached;
+        if (mappings.isEmpty()) cached = mappings = mappingRepository.findAllBy(); // 시드 전이면 다음에 다시 읽음
+        return bestMatch(aladinCategoryName, mappings);
     }
 
     static Optional<Genre> bestMatch(String categoryName, List<GenreCategoryMapping> mappings) {
