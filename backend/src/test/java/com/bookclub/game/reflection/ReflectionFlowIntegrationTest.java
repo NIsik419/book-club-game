@@ -61,7 +61,7 @@ class ReflectionFlowIntegrationTest {
 
         JsonNode chosen = json(post("/api/reflections/" + reflectionId + "/choice").content("{\"choiceId\":1}"), 200);
         int delta = chosen.get("affectionDelta").asInt();
-        assertThat(delta).isBetween(0, 6);
+        assertThat(delta).isBetween(1, 6);
         assertThat(chosen.get("affectionAfter").asInt()).isEqualTo(delta);
         assertThat(chosen.get("reaction").get("text").asText()).isNotBlank();
         assertThat(chosen.get("stage").asInt()).isZero(); // 6 이하라 아직 0단계, 카드 없음
@@ -93,7 +93,7 @@ class ReflectionFlowIntegrationTest {
 
         JsonNode chosen = json(post("/api/reflections/" + reply.get("reflectionId").asLong() + "/choice")
                 .content("{\"choiceId\":2}"), 200);
-        assertThat(chosen.get("affectionDelta").asInt()).isBetween(0, 2);
+        assertThat(chosen.get("affectionDelta").asInt()).isBetween(1, 2);
         assertThat(chosen.get("reaction").get("text").asText()).isNotBlank();
 
         JsonNode again = json(get("/api/user-books/" + userBookId + "/reflection"), 200);
@@ -132,7 +132,7 @@ class ReflectionFlowIntegrationTest {
         }
         // 하루 상한 10. 상한은 빨라야 2권째에 차고, 그 뒤엔 쓰기 보너스 +1씩만 → 5권이면 최대 10 + 3
         assertThat(total).isLessThanOrEqualTo(10 + 3);
-        assertThat(lastDelta).isBetween(0, 6);
+        assertThat(lastDelta).isBetween(1, 6);
     }
 
     long register(String isbn) throws Exception {

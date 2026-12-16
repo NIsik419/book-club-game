@@ -12,7 +12,8 @@ import java.util.Set;
 
 /**
  * 호감도 규칙 (순수 계산, DB 없음). 설계: claude-handoff/design-reading-affection-recs.md
- * <pre>Δ = 1 + clamp(round(T × F × Q), -1, 5)</pre>
+ * <pre>Δ = 1 + clamp(round(T × F × Q), 0, 5)</pre>
+ * 호감도는 깎이지 않고, 말투가 안 맞아도 최소 +1 (Jimin 12/16 결정).
  * T = 히로인의 말투 선호, F = 책 적합도, Q = 성의 점수(0.8~1.2).
  * 독후감 1회 +2~6이 보통, 히로인별 하루 상한 +10.
  */
@@ -75,7 +76,7 @@ public class AffectionPolicy {
     /** 독후감 한 번의 원래 호감도 변화량 (하루 상한 적용 전) */
     public int delta(int toneWeight, double fit, double quality) {
         long scaled = Math.round(toneWeight * fit * quality);
-        return 1 + (int) clamp(scaled, -1, 5);
+        return 1 + (int) clamp(scaled, 0, 5);
     }
 
     /** 독후감을 건너뛰면 받는 최대치 ("기본 점수") */
@@ -84,7 +85,7 @@ public class AffectionPolicy {
     public static final double SKIP_QUALITY = 0.8;
 
     /**
-     * 독후감 없이 "그 책 어땠어?" 선택지만 고른 경우. 말투가 잘 맞으면 +2, 아니면 +1 (안 맞으면 0).
+     * 독후감 없이 "그 책 어땠어?" 선택지만 고른 경우. 말투가 잘 맞으면 +2, 아니면 +1.
      * 같은 말투·책이면 독후감을 쓴 쪽(Q ≥ 0.8)이 항상 같거나 더 받는다.
      */
     public int skipDelta(int toneWeight, double fit) {

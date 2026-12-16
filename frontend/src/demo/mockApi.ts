@@ -488,7 +488,8 @@ function pickTones(h: string): Tone[] {
   return [liked, neutral, disliked].sort(() => Math.random() - 0.5)
 }
 
-const delta = (t: number, fit: number, q: number) => 1 + Math.max(-1, Math.min(5, Math.round(t * fit * q)))
+/** 호감도는 깎이지 않고 최소 +1 */
+const delta = (t: number, fit: number, q: number) => 1 + Math.max(0, Math.min(5, Math.round(t * fit * q)))
 
 /** 데모용 고정 대사. 진짜 게임에서는 LLM 이 독후감을 읽고 씀 */
 const WRITTEN_CHOICES: Record<Tone, [string, ReplyLine]> = {
