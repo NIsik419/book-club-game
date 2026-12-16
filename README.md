@@ -103,6 +103,8 @@ IntelliJ 라면 Run Configuration → Environment variables 에 넣어도 돼.
 - **장르 보완 순서** (카카오엔 카테고리가 없음): ① 카테고리 문자열이 있으면(스텁) 기존 접두사 매핑 → ② 책을 **등록할 때만** 정보나루 상세의 KDC 분류로 큰 갈래(시·수필, 경제경영, 역사·예술, 인문·과학, 소설=문학) 결정 → ③ 소설이면 책소개·키워드로 추리·SF·판타지·만화로 세분화(`KeywordGenreClassifier`) → ④ 정보나루가 꺼져 있거나 실패하면 제목·카카오 소개글 키워드만. 검색 목록 화면은 호출을 아끼려고 ④만 쓰기 때문에 등록 후 장르와 다를 수 있어.
 - KDC 번호 → 장르 규칙(`KdcGenreMapper`)과 키워드 목록은 제안값이야. 실제 데이터 몇십 권으로 점검하고 고쳐 줘.
 
+- **정보나루가 실패해도 게임은 계속 간다.** 키 승인 전(`vitalizationErr`)·틀린 키처럼 HTTP 200 에 오류를 담아 오는 응답(`error`·`errCode`·`errMsg` 등 필드), HTTP 오류, 시간 초과(연결 3초·읽기 8초), 빈 응답, JSON 이 아닌 응답은 `HttpLibraryClient` 가 경고 로그 한 줄(키·URL 없음)을 남기고 `BookApiException` 으로 바꾼다. "요즘 인기" 칸은 건너뛰고 카카오 검색 추천으로, 등록 때 장르 보완은 제목·소개글 키워드 판별로 넘어간다. `LIBRARY_PROVIDER=data4library` 인데 키가 비어 있어도 기동은 하고(경고 한 번) 정보나루만 안 부른다.
+
 **아직 확인 못 한 것 (정보나루 매뉴얼 v20260620 요약 기준으로만 작성함)**
 - 응답 JSON 의 정확한 최상위 구조. `response.docs[].doc{…}`(인기대출), `docs[].book{…}`(추천)로 짜 놓고, 구조가 달라도 읽히게 느슨하게 파싱함. `format=json` 이 모든 API 에서 되는지도 실제 호출로 확인 필요.
 - `srchDtlList`·`keywordList` 응답 필드명 (`class_no`, `class_nm`, `description`, `word`, `weight` 는 이름만 믿고 트리에서 찾는 방식).

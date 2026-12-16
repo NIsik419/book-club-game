@@ -2,6 +2,7 @@ package com.bookclub.game.book.library;
 
 import com.bookclub.game.book.client.BookApiException;
 import com.fasterxml.jackson.databind.JsonNode;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -23,24 +24,38 @@ import java.util.function.Consumer;
  * <p>
  * 응답 필드명은 매뉴얼 요약 기준이고 아직 실제 호출로 확인하지 못했다(README 참고).
  * 그래서 JSON 구조가 조금 달라도 읽히도록 느슨하게 파싱한다.
+ * <p>
+ * 정보나루는 키 승인 전(vitalizationErr)이나 키가 틀렸을 때도 HTTP 200 에 오류 내용을 담아 줄 수 있다.
+ * 그런 응답·HTTP 오류·시간 초과·빈 응답은 전부 경고 로그 한 줄 + {@link BookApiException} 으로 바꾼다.
+ * 부르는 쪽(인기 추천 칸, 장르 보완)은 이 예외를 잡고 카카오 검색·키워드 판별로 그대로 이어 간다.
+ * 키가 비어 있으면 기동은 하되 호출마다 바로 실패시켜서(네트워크 호출 없음) 같은 경로로 넘어가게 한다.
  */
+@Slf4j
 @Component
 @ConditionalOnProperty(name = "library.provider", havingValue = "data4library")
 public class HttpLibraryClient implements LibraryClient {
+
+    /** 정보나루가 오류를 알릴 때 쓰는 것으로 보이는 필드 이름(소문자 비교). 매뉴얼 확인 전이라 넓게 잡음 */
+    private static final java.util.Set<String> ERROR_FIELDS =
+            java.util.Set.of("error", "errcode", "errmsg", "errorcode", "errormsg", "errormessage", "vitalizationerr");
 
     private final RestClient restClient;
     private final String authKey;
 
     public HttpLibraryClient(@Value("${library.base-url:http://data4library.kr/api}") String baseUrl,
                              @Value("${library.api-key:}") String authKey) {
-        if (authKey == null || authKey.isBlank()) {
-            throw new IllegalStateException("library.provider=data4library 인데 LIBRARY_API_KEY 가 비어 있어요. backend/.env 를 확인하세요.");
-        }
+        this(baseUrl, authKey, Duration.ofSeconds(3), Duration.ofSeconds(8));
+    }
+
+    HttpLibraryClient(String baseUrl, String authKey, Duration connectTimeout, Duration readTimeout) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(3));
-        factory.setReadTimeout(Duration.ofSeconds(8));
+        factory.setConnectTimeout(connectTimeout);
+        factory.setReadTimeout(readTimeout);
         this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
-        this.authKey = authKey;
+        this.authKey = authKey == null ? "" : authKey.strip();
+        if (this.authKey.isEmpty()) {
+            log.warn("library.provider=data4library 인데 LIBRARY_API_KEY 가 비어 있어요. 정보나루 없이 카카오·키워드로만 돌아요 (backend/.env 확인)");
+        }
     }
 
     @Override
@@ -84,10 +99,14 @@ public class HttpLibraryClient implements LibraryClient {
     // ---- 호출 ----
 
     private JsonNode get(String path, Consumer<java.util.Map<String, String>> params) {
+        if (authKey.isEmpty()) {
+            throw new BookApiException("정보나루 호출 안 함(" + path + "): LIBRARY_API_KEY 없음");
+        }
         java.util.Map<String, String> q = new java.util.LinkedHashMap<>();
         params.accept(q);
+        JsonNode body;
         try {
-            return restClient.get()
+            body = restClient.get()
                     .uri(b -> {
                         b.path(path).queryParam("authKey", authKey).queryParam("format", "json");
                         q.forEach(b::queryParam);
@@ -96,11 +115,54 @@ public class HttpLibraryClient implements LibraryClient {
                     .retrieve()
                     .body(JsonNode.class);
         } catch (RestClientResponseException e) {
-            throw new BookApiException("정보나루 호출 실패(" + path + "): HTTP " + e.getStatusCode().value());
+            throw fail("정보나루 호출 실패(" + path + "): HTTP " + e.getStatusCode().value());
         } catch (RuntimeException e) {
-            // 원인 예외를 붙이지 않는다: 메시지에 URL(authKey 포함)이 들어 있을 수 있음
-            throw new BookApiException("정보나루 호출 실패(" + path + "): " + e.getClass().getSimpleName());
+            // 원인 예외를 붙이지 않는다: 메시지에 URL(authKey 포함)이 들어 있을 수 있음.
+            // 시간 초과는 ResourceAccessException, JSON 이 아닌 응답(XML·HTML)은 변환 예외로 여기 온다
+            throw fail("정보나루 호출 실패(" + path + "): " + e.getClass().getSimpleName());
         }
+        if (body == null || body.isMissingNode() || body.isNull()) {
+            throw fail("정보나루 응답 없음(" + path + ")");
+        }
+        String error = errorOf(body);
+        if (error != null) {
+            throw fail("정보나루 오류 응답(" + path + "): " + safe(error));
+        }
+        return body;
+    }
+
+    private BookApiException fail(String message) {
+        log.warn("{} → 카카오 검색/키워드 판별로 대신함", message); // 메시지에 URL·키 없음
+        return new BookApiException(message);
+    }
+
+    /**
+     * 오류 응답이면 그 내용(코드나 메시지), 정상이면 null.
+     * 최상위와 response 바로 아래만 본다 — 책 데이터 안의 같은 이름 필드를 오류로 오해하지 않게.
+     */
+    static String errorOf(JsonNode root) {
+        if (!root.isObject()) return "JSON 객체가 아님";
+        for (JsonNode level : List.of(root, root.path("response"))) {
+            if (!level.isObject()) continue;
+            var it = level.fields();
+            while (it.hasNext()) {
+                var e = it.next();
+                if (!ERROR_FIELDS.contains(e.getKey().toLowerCase(java.util.Locale.ROOT))) continue;
+                JsonNode v = e.getValue();
+                if (v == null || v.isNull() || v.isMissingNode()) continue;
+                String text = v.isValueNode() ? v.asText() : v.toString();
+                if (text.isBlank() || text.equals("0") || text.equalsIgnoreCase("false")) continue;
+                return e.getKey() + "=" + text;
+            }
+        }
+        return null;
+    }
+
+    /** 서버가 요청값(authKey)을 되돌려 줄 수도 있으니 지우고, 로그가 길어지지 않게 자른다 */
+    private String safe(String text) {
+        String s = authKey.isEmpty() ? text : text.replace(authKey, "***");
+        s = s.replaceAll("\\s+", " ");
+        return s.length() > 120 ? s.substring(0, 120) + "…" : s;
     }
 
     // ---- 파싱 (느슨하게) ----

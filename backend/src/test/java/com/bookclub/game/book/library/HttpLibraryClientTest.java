@@ -78,9 +78,10 @@ class HttpLibraryClientTest {
     }
 
     @Test
-    void 키가_없으면_기동을_거부한다() {
-        assertThatThrownBy(() -> new HttpLibraryClient("http://localhost:1/api", ""))
-                .isInstanceOf(IllegalStateException.class)
+    void 키가_없어도_기동은_하고_호출만_바로_실패한다() {
+        HttpLibraryClient client = new HttpLibraryClient("http://localhost:1/api", "");
+        assertThatThrownBy(() -> client.popularLoans(java.time.LocalDate.now().minusDays(30), java.time.LocalDate.now(), "8", 10))
+                .isInstanceOf(BookApiException.class)
                 .hasMessageContaining("LIBRARY_API_KEY");
     }
 }
