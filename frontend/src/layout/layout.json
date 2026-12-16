@@ -1,0 +1,41 @@
+{
+  "phone": {
+    "lobby.topBar": { "left": "50%", "top": "6px", "anchor": [0.5, 0], "width": "640px", "height": "44px" },
+    "lobby.character": { "left": "84%", "top": "104%", "anchor": [0.5, 1], "height": "80%" },
+    "lobby.bubble": { "left": "77%", "top": "24%", "anchor": [1, 0], "maxWidth": "min(240px, 18%)" },
+    "lobby.bottomNav": { "left": "50%", "top": "100%", "anchor": [0.5, 1], "width": "560px", "height": "52px" },
+    "lobby.seat1": { "left": "24%", "top": "calc(94% - 30px)", "anchor": [0.5, 1], "height": "48%" },
+    "lobby.seat2": { "left": "76%", "top": "calc(94% - 30px)", "anchor": [0.5, 1], "height": "48%" },
+    "lobby.seat3": { "left": "35%", "top": "calc(80% - 30px)", "anchor": [0.5, 1], "height": "39%" },
+    "lobby.seat4": { "left": "65%", "top": "calc(80% - 30px)", "anchor": [0.5, 1], "height": "39%" },
+    "lobby.seat5": { "left": "12%", "top": "calc(76% - 30px)", "anchor": [0.5, 1], "height": "36%" },
+    "lobby.seat6": { "left": "88%", "top": "calc(76% - 30px)", "anchor": [0.5, 1], "height": "36%" },
+    "lobby.seat7": { "left": "44%", "top": "calc(69% - 30px)", "anchor": [0.5, 1], "height": "31%" }
+  },
+  "desktop": {
+    "lobby.topBar": { "left": "50%", "top": "10px", "anchor": [0.5, 0], "width": "640px", "height": "54px" },
+    "lobby.character": { "left": "84%", "top": "104%", "anchor": [0.5, 1], "height": "80%" },
+    "lobby.bubble": { "left": "77%", "top": "24%", "anchor": [1, 0], "maxWidth": "min(240px, 18%)" },
+    "lobby.bottomNav": { "left": "50%", "top": "100%", "anchor": [0.5, 1], "width": "560px", "height": "68px" },
+    "lobby.seat1": { "left": "24%", "top": "calc(94% - 46px)", "anchor": [0.5, 1], "height": "48%" },
+    "lobby.seat2": { "left": "76%", "top": "calc(94% - 46px)", "anchor": [0.5, 1], "height": "48%" },
+    "lobby.seat3": { "left": "35%", "top": "calc(80% - 46px)", "anchor": [0.5, 1], "height": "39%" },
+    "lobby.seat4": { "left": "65%", "top": "calc(80% - 46px)", "anchor": [0.5, 1], "height": "39%" },
+    "lobby.seat5": { "left": "12%", "top": "calc(76% - 46px)", "anchor": [0.5, 1], "height": "36%" },
+    "lobby.seat6": { "left": "88%", "top": "calc(76% - 46px)", "anchor": [0.5, 1], "height": "36%" },
+    "lobby.seat7": { "left": "44%", "top": "calc(69% - 46px)", "anchor": [0.5, 1], "height": "31%" }
+  },
+  "portrait": {
+    "lobby.topBar": { "left": "50%", "top": "10px", "anchor": [0.5, 0], "width": "640px", "height": "54px" },
+    "lobby.character": { "left": "84%", "top": "104%", "anchor": [0.5, 1], "height": "80%" },
+    "lobby.bubble": { "left": "71%", "top": "9%", "anchor": [0, 0], "maxWidth": "170px" },
+    "lobby.bottomNav": { "left": "50%", "top": "100%", "anchor": [0.5, 1], "width": "560px", "height": "68px" },
+    "lobby.seat1": { "left": "18%", "top": "calc(74% - 46px)", "anchor": [0.5, 1], "height": "30%" },
+    "lobby.seat2": { "left": "82%", "top": "calc(74% - 46px)", "anchor": [0.5, 1], "height": "30%" },
+    "lobby.seat3": { "left": "34%", "top": "calc(66% - 46px)", "anchor": [0.5, 1], "height": "24%" },
+    "lobby.seat4": { "left": "66%", "top": "calc(66% - 46px)", "anchor": [0.5, 1], "height": "24%" },
+    "lobby.seat5": { "left": "10%", "top": "calc(60% - 46px)", "anchor": [0.5, 1], "height": "21%" },
+    "lobby.seat6": { "left": "90%", "top": "calc(60% - 46px)", "anchor": [0.5, 1], "height": "21%" },
+    "lobby.seat7": { "left": "50%", "top": "calc(56% - 46px)", "anchor": [0.5, 1], "height": "19%" }
+  }
+}

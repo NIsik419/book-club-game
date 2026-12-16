@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { genreApi, heroineApi } from '../api/client'
 import type { GenreScore, HeroineState } from '../api/types'
@@ -8,8 +7,9 @@ import HeroineFocus from '../components/HeroineFocus'
 import HeroineImage from '../components/HeroineImage'
 import LiveLayer from '../components/LiveLayer'
 import LobbyRoom from '../components/LobbyRoom'
+import { usePlacement } from '../layout/placement'
 import { useAuth } from '../lib/auth'
-import { SEAT_SLOTS, slotStyle } from '../lib/lobbySlots'
+import { SEAT_Z } from '../lib/lobbySlots'
 import { hasRig } from '../rig/registry'
 
 /**
@@ -25,6 +25,7 @@ const SCENE_TINT = 0xf7e6d1
 
 export default function LobbyPage() {
   const navigate = useNavigate()
+  const place = usePlacement()
   const { me, refresh } = useAuth()
   const [heroines, setHeroines] = useState<HeroineState[]>([])
   const [scores, setScores] = useState<GenreScore[]>([])
@@ -48,7 +49,7 @@ export default function LobbyPage() {
 
   const unlocked = heroines.filter((h) => h.unlocked)
   const main = unlocked.find((h) => h.main) ?? unlocked[0]
-  const seated = unlocked.filter((h) => h !== main).slice(0, SEAT_SLOTS.length)
+  const seated = unlocked.filter((h) => h !== main).slice(0, SEAT_Z.length)
   const sparkle = heroines.some((h) => h.nearUnlock)
   const mainLive = !!main && hasRig(main.code)
   const focused = focus ? heroines.find((h) => h.code === focus) : undefined
@@ -62,24 +63,27 @@ export default function LobbyPage() {
     <div className="lobby">
       <LobbyRoom sparkle={sparkle} onShelfClick={() => setBookOpen(true)} />
 
-      {seated.map((h, i) => (
-        <button key={h.code} className="lobby-member seat" style={slotStyle(SEAT_SLOTS[i]) as CSSProperties}
-                onClick={() => navigate(`/chat/${h.code}`)} aria-label={`${h.name}와 대화하기`}>
-          <HeroineImage code={h.code} pose="sitting" />
-          <span className="seat-name">{h.name}</span>
-        </button>
-      ))}
+      {seated.map((h, i) => {
+        const placed = place(`lobby.seat${i + 1}`)
+        return (
+          <button key={h.code} className="lobby-member seat" {...placed} style={{ ...placed.style, zIndex: SEAT_Z[i] }}
+                  onClick={() => navigate(`/chat/${h.code}`)} aria-label={`${h.name}와 대화하기`}>
+            <HeroineImage code={h.code} pose="sitting" />
+            <span className="seat-name">{h.name}</span>
+          </button>
+        )
+      })}
 
       {main && (
         // 그림 배경 위 자리는 그림 기준 좌표 (.room-scene). 메인 부원은 오른쪽 책장 옆에 서 있고 앞 화분에 살짝 가려짐.
         <div className="room-scene scene-layer">
-          <button ref={setMainEl}
+          <button ref={setMainEl} {...place('lobby.character')}
                   className={`lobby-member main scene-stand ${mainLive && liveReady[main.code] ? 'live' : ''}`}
                   onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}
                   aria-label={mainLive ? `${main.name} 크게 보기` : `${main.name}와 대화하기`}>
             <HeroineImage code={main.code} pose={main.code === 'otaku' ? 'standing_tired' : 'standing'} />
           </button>
-          <button className="lobby-bubble scene-bubble" onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}>
+          <button className="lobby-bubble scene-bubble" {...place('lobby.bubble')} onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}>
             <small>{main.name}{main.title ? ` · ${main.title}` : ''}</small>
             {main.greeting}
           </button>
@@ -93,7 +97,7 @@ export default function LobbyPage() {
       </div>
       <div className="lobby-shade" />
 
-      <div className="top-bar">
+      <div className="top-bar" {...place('lobby.topBar')}>
         <div className="top-avatar">📖</div>
         <div className="top-rank">
           <b>{me?.rank ?? '신입'}</b>

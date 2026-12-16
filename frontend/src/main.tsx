@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
@@ -7,6 +7,17 @@ import { DEMO_BASE, IS_DEMO } from './demo/demoMode'
 import { installMockApi } from './demo/mockApi'
 import DemoBadge from './demo/DemoBadge'
 import './styles/global.css'
+
+// 배치 편집기: 개발 서버에서 ?edit=1. DEV 조건이 상수라 실제 빌드에는 코드가 안 들어감
+const LayoutEditor = import.meta.env.DEV && editMode() ? lazy(() => import('./layout/LayoutEditor')) : null
+
+/** 화면을 옮겨 다니면 ?edit=1 이 주소에서 빠지므로 탭 안에서 기억해 둠. ?edit=0 으로 끔 */
+function editMode() {
+  const q = new URLSearchParams(window.location.search).get('edit')
+  if (q === '1') sessionStorage.setItem('bookclub.layoutEdit', '1')
+  if (q === '0') sessionStorage.removeItem('bookclub.layoutEdit')
+  return sessionStorage.getItem('bookclub.layoutEdit') === '1'
+}
 
 // /demo 로 들어오면 서버 대신 브라우저 안 가짜 데이터로 돎
 if (IS_DEMO) installMockApi()
@@ -17,6 +28,7 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <App />
         {IS_DEMO && <DemoBadge />}
+        {LayoutEditor && <Suspense><LayoutEditor /></Suspense>}
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
