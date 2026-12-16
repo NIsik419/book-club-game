@@ -102,16 +102,22 @@ export default function RegisterFlow({ initialBook, guide, onFinished }: Props) 
 
       {step === 'rate' && book && (
         <div className="rate">
-          <BookCover title={book.title} coverUrl={book.coverUrl} />
-          <h2>{book.title}</h2>
-          <p className="muted">{book.author}</p>
-          <span className="genre-chip">{book.genreName ?? '장르 없음'}</span>
-          <Stars value={rating} onChange={setRating} />
-          <input className="review-input" maxLength={100} value={review} onChange={(e) => setReview(e.target.value)}
-                 placeholder="한 줄 리뷰 (선택)" />
-          <div className="row">
-            {!initialBook && <button className="ghost" onClick={() => setStep('search')}>다시 고르기</button>}
-            <button className="primary" disabled={saving} onClick={submit}>{saving ? '등록 중…' : '다 읽었어요!'}</button>
+          <div className="rate-cover">
+            <BookCover title={book.title} coverUrl={book.coverUrl} />
+          </div>
+          <div className="rate-body">
+            <h2>{book.title}</h2>
+            <div className="rate-meta">
+              <p className="muted">{book.author}</p>
+              <span className="genre-chip">{book.genreName ?? '장르 없음'}</span>
+            </div>
+            <Stars value={rating} onChange={setRating} />
+            <input className="review-input" maxLength={100} value={review} onChange={(e) => setReview(e.target.value)}
+                   placeholder="한 줄 리뷰 (선택)" />
+            <div className="row">
+              {!initialBook && <button className="ghost" onClick={() => setStep('search')}>다시 고르기</button>}
+              <button className="primary" disabled={saving} onClick={submit}>{saving ? '등록 중…' : '다 읽었어요!'}</button>
+            </div>
           </div>
         </div>
       )}

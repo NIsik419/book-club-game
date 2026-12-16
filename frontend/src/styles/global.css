@@ -223,6 +223,10 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .search-results li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .genre-chip { display: inline-block; font-size: 12px; background: #efe1cd; color: var(--wood); padding: 2px 8px; border-radius: 999px; width: fit-content; }
 .rate, .result, .book-detail, .profile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.rate-cover { flex: none; }
+.rate-body { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.rate-meta { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rate-meta p { margin: 0; }
 .rate h2, .book-detail h2, .profile h2 { margin: 6px 0 0; font-size: 18px; }
 .review-input { margin-top: 8px; }
 .points-pop { font-size: 44px; font-weight: 800; color: var(--accent); margin: 8px 0 0; animation: pop 0.6s ease-out; }
@@ -365,6 +369,14 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
   .room-amb { background: radial-gradient(ellipse 45% 45% at 50% 28%, rgba(255,190,120,.35), transparent 70%); }
   .book-wrap { max-width: 680px; }
   .book { height: min(520px, 78dvh); }
+  /* 책 등록 별점·리뷰: 가로 화면에서는 표지 왼쪽 + 입력 오른쪽 2단 배치 */
+  .app-frame:has(.rate) { max-width: min(680px, 100%); }
+  .rate { flex-direction: row; align-items: center; text-align: left; gap: 18px; }
+  .rate-body { align-items: flex-start; gap: 6px; }
+  .rate-body h2 { margin: 0; }
+  .rate-meta { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .rate-body .review-input { margin-top: 2px; }
+  .rate-body .row { justify-content: flex-start; margin: 6px 0 0; }
 }
 @media (orientation: portrait) {
   .room-rug { left: 6%; right: 6%; }
@@ -380,9 +392,21 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
   .story-choices { bottom: 112px; gap: 8px; }
   .shell:has(.lobby) { --nav-cover: 30px; }
   .top-avatar { width: 30px; height: 30px; }
-  .app-frame:has(.library-3d) .bottom-nav { height: 52px; }
+  .app-frame:has(.library-3d) .bottom-nav,
+  .app-frame:has(.rate) .bottom-nav { height: 52px; }
   .app-frame:has(.lobby) .nav-register,
-  .app-frame:has(.library-3d) .nav-register { width: 44px; height: 44px; margin-top: -14px; }
+  .app-frame:has(.library-3d) .nav-register,
+  .app-frame:has(.rate) .nav-register { width: 44px; height: 44px; margin-top: -14px; }
+  .app-frame:has(.rate) .page { padding: 0 16px 8px; }
+  .app-frame:has(.rate) .page-header { height: 40px; }
+  .app-frame:has(.rate) .guide-bubble { padding: 6px 10px; margin-bottom: 8px; font-size: 13px; }
+  .app-frame:has(.rate) .rate-cover .cover { width: 102px; height: 148px; }
+  .app-frame:has(.rate) .rate-body { gap: 4px; }
+  .app-frame:has(.rate) .rate-body h2 { font-size: 16px; }
+  .app-frame:has(.rate) .stars button { font-size: 24px; }
+  .app-frame:has(.rate) .review-input { padding: 7px 10px; font-size: 14px; }
+  .app-frame:has(.rate) .rate-body .row { margin-top: 4px; }
+  .app-frame:has(.rate) .rate-body .row button { padding: 7px 13px; font-size: 14px; }
   .lobby-bubble { font-size: 14px; }
   .seat-name { font-size: 10px; }
   .book { height: 82dvh; }
