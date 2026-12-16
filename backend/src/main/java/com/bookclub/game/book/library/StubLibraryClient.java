@@ -25,6 +25,11 @@ public class StubLibraryClient implements LibraryClient {
     }
 
     @Override
+    public List<LibraryBook> popularLoans(LocalDate from, LocalDate to, String kdc, int pageNo, int pageSize) {
+        return pageNo <= 1 ? popularLoans(from, to, kdc, pageSize) : List.of();
+    }
+
+    @Override
     public List<LibraryBook> recommendations(List<String> isbn13s, RecommendType type) {
         return List.of();
     }
