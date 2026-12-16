@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authApi, tokenStore } from '../api/client'
+import { IS_DEMO } from '../demo/demoMode'
 import { nextRouteFor, useAuth } from '../lib/auth'
 
 export default function LoginPage() {
@@ -29,6 +30,29 @@ export default function LoginPage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  // 데모: 입력 없이 바로 시작 (가짜 서버라 아무 값이나 통과)
+  const quickStart = async () => {
+    setBusy(true)
+    const res = await authApi.signup('demo@example.com', 'demo-password', nickname.trim() || '신입')
+    tokenStore.set(res.accessToken)
+    const me = await refresh()
+    setBusy(false)
+    navigate(nextRouteFor(me), { replace: true })
+  }
+
+  if (IS_DEMO) {
+    return (
+      <div className="login">
+        <h1>책 동아리</h1>
+        <div className="login-form">
+          <input placeholder="닉네임 (비워 두면 신입)" value={nickname} maxLength={30} onChange={(e) => setNickname(e.target.value)} />
+          <button className="primary" disabled={busy} onClick={quickStart}>데모로 바로 시작</button>
+        </div>
+        <p className="muted">서버 없이 이 폰 안에서만 돌아가요</p>
+      </div>
+    )
   }
 
   return (

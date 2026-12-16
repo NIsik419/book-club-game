@@ -2,8 +2,10 @@ import type {
   BookSearchItem, CardCollection, CardView, ChatMessage, GenreScore, HeroineDetail, HeroineState, Me,
   RecommendationCard, RegisterBookResponse, TokenResponse, UserBook, UserBookStatus,
 } from './types'
+import { IS_DEMO } from '../demo/demoMode'
 
-const TOKEN_KEY = 'bookclub.token'
+// 데모 모드(/demo)는 진짜 로그인과 섞이지 않게 토큰 칸을 따로 씀
+const TOKEN_KEY = IS_DEMO ? 'bookclub.demo.token' : 'bookclub.token'
 
 /**
  * 백엔드 주소. 비워 두면 지금처럼 같은 사이트의 /api 로 보냄 (로컬 vite 프록시).
