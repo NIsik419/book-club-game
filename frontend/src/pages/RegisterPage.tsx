@@ -16,6 +16,7 @@ export default function RegisterPage() {
       <RegisterFlow
         key={initialBook?.isbn13 ?? 'new'}
         initialBook={initialBook}
+        onWantToRead={(saved) => navigate(`/library/${saved.id}`)}
         onFinished={async () => {
           await refresh()
           navigate('/lobby')
