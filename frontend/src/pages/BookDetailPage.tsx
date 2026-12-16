@@ -6,6 +6,7 @@ import BookCover from '../components/BookCover'
 import PageHeader from '../components/PageHeader'
 import ReflectionStep from '../components/ReflectionStep'
 import Stars from '../components/Stars'
+import { useAuth } from '../lib/auth'
 
 export default function BookDetailPage() {
   const { id } = useParams()
@@ -88,38 +89,57 @@ function ReflectionSummary({ r }: { r: ReflectionDetail }) {
 
 /** 읽는 중인 책: "오늘 읽었어" + 한 줄 메모. 점수는 하루 1번 (메모 5자 이상이면 호감도 하나 더) */
 function ReadingLogBox({ userBookId }: { userBookId: number }) {
+  const { me, refresh } = useAuth()
   const [summary, setSummary] = useState<ReadingLogSummary | null>(null)
   const [memo, setMemo] = useState('')
   const [result, setResult] = useState<ReadingLogResponse | null>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    bookApi.readingLogs(userBookId).then(setSummary).catch(() => setSummary(null))
+    setSummary(null)
+    setResult(null)
+    setError(null)
+    bookApi.readingLogs(userBookId).then(setSummary).catch(() => setSummary({ logDays: 0, loggedToday: false, recent: [] }))
   }, [userBookId])
 
   const submit = async () => {
     setBusy(true)
+    setError(null)
     try {
       const r = await bookApi.logReading(userBookId, memo.trim() || undefined)
       setResult(r)
+      setMemo('')
       setSummary(await bookApi.readingLogs(userBookId))
+      void refresh()
+    } catch (err) {
+      setError((err as Error).message)
     } finally {
       setBusy(false)
     }
   }
 
+  const loading = summary === null
   const done = summary?.loggedToday || result != null
   return (
     <section className="reading-log">
-      <h3>읽는 중{summary && summary.logDays > 0 ? ` · ${summary.logDays}일째` : ''}</h3>
-      {!done ? (
+      <div className="reading-log-head">
+        <h3>읽는 중{summary && summary.logDays > 0 ? ` · ${summary.logDays}일째` : ''}</h3>
+        {me?.bookmarks != null && (
+          <span className="bookmark-pill" title="모은 책갈피">🔖 책갈피 {me.bookmarks}</span>
+        )}
+      </div>
+      {error && <p className="error">{error}</p>}
+      {loading ? (
+        <p className="muted">불러오는 중…</p>
+      ) : !done ? (
         <>
-          <input value={memo} maxLength={100} placeholder="한 줄 메모 (안 써도 돼요)" onChange={(e) => setMemo(e.target.value)} />
-          <button disabled={busy} onClick={submit}>오늘 읽었어</button>
+          <input value={memo} maxLength={100} placeholder="한 줄 메모 (5자 이상이면 호감도 +1 더)" onChange={(e) => setMemo(e.target.value)} />
+          <button disabled={busy} onClick={submit}>{busy ? '기록 중…' : '오늘 읽었어'}</button>
         </>
       ) : (
         <p className="muted">
-          {result == null || result.alreadyLoggedToday ? '오늘은 기록했어요.'
+          {result == null || result.alreadyLoggedToday ? '오늘은 이미 기록했어요. 내일 또 남겨 봐요.'
             : !result.rewarded ? '기록했어요. 점수는 오늘 다른 책에서 받았어요.'
               : `호감도 +${result.affectionDelta}${result.genrePointsAdded > 0 ? ` · 장르 +${result.genrePointsAdded}` : ''}`
                 + (result.bookmarksEarned > 0 ? ` · 책갈피 +${result.bookmarksEarned}` : '')}
