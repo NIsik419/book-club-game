@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { heroineApi } from '../api/client'
 import type { UnlockedHeroine } from '../api/types'
+import { firstMeetScene, legacyScene } from '../lib/script'
 import { DEFAULT_UNLOCK_ART, UNLOCK_ART, josa, loadFirstImage, unlockArtUrls } from '../lib/unlockData'
 import StoryPlayer from './StoryPlayer'
 
@@ -33,8 +34,11 @@ export default function UnlockEvent({ heroines, bookTitle = '', onDone }: {
     }
   }
 
+  // 대본 JSON 이 있으면 그걸로, 없으면 서버의 옛 대사
+  const scene = useMemo(() => firstMeetScene(h.code) ?? legacyScene(h.code, h.firstMeetStory), [h])
+
   if (phase === 'story') {
-    return <StoryPlayer heroineCode={h.code} lines={h.firstMeetStory} onFinish={next} />
+    return <StoryPlayer key={h.code} scene={scene} vars={{ bookTitle }} names={{ [h.code]: h.name }} onFinish={next} />
   }
   return <Reveal key={h.code} h={h} bookTitle={bookTitle} onTapEnd={() => setPhase('story')} />
 }

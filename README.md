@@ -63,7 +63,7 @@ cd frontend && npm run build
 - 오타쿠 부원은 포즈가 두 개: `standing_tired.png` (로비·명부), `standing_excited.png` (대화·프로필). 없으면 `standing.png` 로 대체.
 - Transparent BG 켠 세로 그림 그대로 쓰면 돼. 잠긴 부원 실루엣은 같은 그림에 CSS 필터를 씌워서 만들어서 따로 필요 없어.
 - 로비 배경: `frontend/public/assets/backgrounds/library.png` 를 넣으면 CSS 로 그린 방(시안 A 나무 도서관) 대신 그 그림이 깔려. 오른쪽 책장 자리는 그대로 눌리는 영역으로 남음.
-- 이름 정해지면: 백엔드 `seed/DataSeeder.java` 의 이름·성격·대사 수정. 코드(`history` 등)는 이미지 폴더 이름이라 바꾸려면 둘 다 바꿔야 해. 시드는 장르 테이블이 비어 있을 때만 들어가니까, 수정 후엔 DB 를 비우고(`docker compose down -v`) 다시 띄우기.
+- 이름 정해지면: 백엔드 `seed/DataSeeder.java` 의 이름·성격·로비 대사 수정 (프롤로그·튜토리얼·첫 만남 대사는 `frontend/src/scripts/` JSON). 코드(`history` 등)는 이미지 폴더 이름이라 바꾸려면 둘 다 바꿔야 해. 시드는 장르 테이블이 비어 있을 때만 들어가니까, 수정 후엔 DB 를 비우고(`docker compose down -v`) 다시 띄우기.
 
 ## API 키 넣는 곳
 
@@ -128,7 +128,7 @@ IntelliJ 라면 Run Configuration → Environment variables 에 넣어도 돼.
 |---|---|
 | `/` | 스플래시 (진행 상태 보고 다음 화면 결정) |
 | `/login` | 로그인 / 가입 |
-| `/prologue` | 프롤로그 (서하 첫 만남 스토리 재생) |
+| `/prologue` | 프롤로그 (`scripts/prologue.json` 재생) |
 | `/tutorial` | 첫 책 등록 (서하 안내 말풍선) |
 | `/lobby` | 로비(가로 기준, 세로도 동작): 상단바(등급·부원 수·읽은 책·설정), 메인 부원이 가운데 서서 말풍선(탭 → 대화), 합류한 다른 부원들은 소파·테이블 주변에 앉아 있음(탭 → 대화), 오른쪽 책장(누군가 80% 넘으면 반짝임) → 두 쪽 책(왼쪽 부원 명부 / 오른쪽 장르 점수, 3D 넘김) |
 | `/library` | 서재: 읽은 책 / 읽을 책 |

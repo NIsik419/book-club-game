@@ -1,6 +1,6 @@
 # 책 동아리 스크립트 파일
 
-장면 하나 = JSON 파일 하나. 코드 베이스 밖에 따로 둔 원본이라, 나중에 백엔드가 `src/main/resources/scripts/` 로 복사해서 읽으면 돼.
+장면 하나 = JSON 파일 하나. 이 폴더가 원본이고, 프론트 빌드 때 번들에 같이 들어가 `src/lib/script.ts` 가 읽어. 대사만 고치려면 여기 JSON 만 고치고 다시 빌드하면 돼.
 
 ```
 prologue.json            서하 프롤로그
@@ -54,7 +54,11 @@ first_meet/{code}.json   부원 첫 만남 (code = 이미지 폴더 이름: chae
 ### tutorial.json
 `bubbles` 키: intro, search, select, rate, result, result_literature, result_unmapped, done, skip. 지금 `TutorialPage` 의 guide(search/rate/result)를 이 파일로 바꾸면 돼.
 
-## 지금 코드와 다른 점 (코드 수정할 때 참고)
-- 지금은 `DataSeeder` 의 `firstMeetStory` 문자열("화자|대사")이라 표정·선택지·배경이 없어. 이 JSON 을 읽는 쪽으로 바꾸면 됨.
-- `ProloguePage` 가 마지막 줄 "그럼 첫 번째 책부터…"를 코드에서 붙이는데, 이 대사는 prologue.json 안에 들어 있어서 그 덧붙임은 빼야 해.
-- 시드의 아라 소개("핑크머리")는 옛 설정. 지금 그림은 금발 갸루라 스크립트도 금발로 씀.
+## 게임에서 쓰는 곳
+- `ProloguePage` → `prologue.json` (끝나면 튜토리얼로)
+- `TutorialPage` → `tutorial.json` 말풍선 (검색 전 intro+search, 고른 뒤 select+rate, 결과 result / result_literature / result_unmapped, 끝 done, 건너뛰기 skip)
+- 해금 연출 뒤 `UnlockEvent` → `first_meet/{code}.json`, 프로필의 "첫 만남 다시 보기"도 같은 파일 (서하는 프롤로그)
+- 장면 끝 `hook` 은 "읽을 책에 담기" 카드: `query` 로 검색해서 제목이 맞는 책을 읽을 책에 담음 (추천인 = 그 부원)
+- 이름칸은 서버의 부원 이름에서 성을 뗀 것 (윤서하 → 서하). 이름 미정 부원은 서버 이름 그대로
+- 파일이 없는 부원은 서버 `DataSeeder` 의 옛 "화자|대사" 줄로 재생
+- 선택지는 아직 호감도 영향 없음

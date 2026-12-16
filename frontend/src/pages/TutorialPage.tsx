@@ -1,32 +1,56 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authApi } from '../api/client'
 import PageHeader from '../components/PageHeader'
-import RegisterFlow from '../components/RegisterFlow'
+import RegisterFlow, { type GuideContext } from '../components/RegisterFlow'
 import { useAuth } from '../lib/auth'
+import { tutorialScript } from '../lib/script'
+
+const bubbles = tutorialScript?.bubbles ?? {}
+const say = (...keys: string[]) => keys.map((k) => bubbles[k]?.text).filter(Boolean).join(' ') || undefined
+
+/** 단계별 서하 말풍선 (scripts/tutorial.json) */
+function guideFor({ step, hasResults, genreCode }: GuideContext): string | undefined {
+  switch (step) {
+    case 'search': return hasResults ? say('search') : say('intro', 'search')
+    case 'rate': return say('select', 'rate')
+    case 'result':
+      if (!genreCode) return say('result_unmapped')
+      return genreCode === 'LITERATURE' ? say('result_literature', 'result') : say('result')
+    default: return undefined
+  }
+}
 
 /** 첫 책 등록 튜토리얼. 등록 흐름은 일반 등록과 같고 서하 안내 말풍선만 붙음 */
 export default function TutorialPage() {
   const navigate = useNavigate()
   const { refresh } = useAuth()
+  const [ending, setEnding] = useState<'done' | 'skip' | null>(null)
 
-  const done = async () => {
+  const finish = async () => {
     await authApi.progress({ tutorialDone: true })
     await refresh()
     navigate('/lobby', { replace: true })
   }
 
+  if (ending) {
+    return (
+      <div className="page tutorial">
+        <PageHeader title="첫 책 등록하기" />
+        <div className="guide-bubble"><strong>서하</strong> {say(ending)}</div>
+        <div className="row">
+          {ending === 'skip' && <button className="ghost" onClick={() => setEnding(null)}>지금 할게요</button>}
+          <button className="primary" onClick={finish}>동아리방으로</button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="page tutorial">
       <PageHeader title="첫 책 등록하기" />
-      <RegisterFlow
-        guide={{
-          search: '최근에 읽은 책을 검색해 봐. 장르마다 담당 부원이 있어!',
-          rate: '별점이랑 한 줄 감상을 남겨 줘. 감상은 안 써도 괜찮아.',
-          result: '장르 점수가 쌓였지? 30점이 되면 그 장르 부원이 동아리에 와.',
-        }}
-        onFinished={done}
-      />
-      <button className="link" onClick={done}>나중에 할게요</button>
+      <RegisterFlow guide={guideFor} onFinished={() => setEnding('done')} />
+      <button className="link" onClick={() => setEnding('skip')}>나중에 할게요</button>
     </div>
   )
 }

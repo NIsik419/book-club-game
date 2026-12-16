@@ -6,13 +6,21 @@ import ScoreBar from './ScoreBar'
 import Stars from './Stars'
 import UnlockEvent from './UnlockEvent'
 
-type Step = 'search' | 'rate' | 'result' | 'unlock'
+export type Step = 'search' | 'rate' | 'result' | 'unlock'
+
+/** 튜토리얼 말풍선을 고를 때 쓰는 지금 상태 */
+export interface GuideContext {
+  step: Step
+  hasResults: boolean
+  /** 등록 결과의 장르 (result 단계에서만) */
+  genreCode: string | null
+}
 
 interface Props {
   /** 서재의 "읽을 책"에서 바로 등록할 때 */
   initialBook?: BookSearchItem
   /** 튜토리얼에서 단계마다 서하가 말해 줄 대사 */
-  guide?: Partial<Record<Step, string>>
+  guide?: (ctx: GuideContext) => string | undefined
   onFinished: (result: RegisterBookResponse | null) => void
 }
 
@@ -58,7 +66,7 @@ export default function RegisterFlow({ initialBook, guide, onFinished }: Props) 
     }
   }
 
-  const guideLine = guide?.[step]
+  const guideLine = guide?.({ step, hasResults: results.length > 0, genreCode: result?.genreCode ?? null })
 
   return (
     <div className="register">
