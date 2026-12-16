@@ -26,9 +26,13 @@ public final class ReflectionDtos {
     }
 
     /** stage 0~5. 단계를 넘었으면 stageUp=true, 새로 받은 카드는 newCards (보통 0~1장) */
+    /**
+     * bookmarksEarned: 주간 상한·날짜 조건으로 호감도 대신 책갈피로 간 양.
+     * gateOpensInDays: 다음 단계가 합류 날짜 조건에 걸려 있으면 열리기까지 남은 날 (아니면 null)
+     */
     public record ChooseResponse(ReflectionReply.Line reaction, int affectionDelta, int affectionAfter,
                                  boolean stageUp, int stage, String stageName, Integer nextThreshold,
-                                 List<CardView> newCards) {
+                                 List<CardView> newCards, int bookmarksEarned, Integer gateOpensInDays) {
     }
 
     /** 서재 상세에서 다시 보기 */

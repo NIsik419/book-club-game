@@ -30,6 +30,8 @@ class BookFlowIntegrationTest {
     MockMvc mvc;
     @Autowired
     ObjectMapper om;
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     String token;
 
@@ -74,7 +76,8 @@ class BookFlowIntegrationTest {
         assertThat(first.get("scoreAfter").asInt()).isEqualTo(15);
         assertThat(first.get("unlockedHeroines")).isEmpty();
 
-        // 1권 뒤 15/30 → 아직 반짝임 아님. 24점 이상부터 nearUnlock
+        // 같은 날 두 번째 책은 절반이라, 첫 책을 어제 읽은 걸로 옮겨 둔다
+        jdbc.update("update user_book set read_at = dateadd('DAY', -1, read_at) where id = ?", first.get("userBook").get("id").asLong());
         JsonNode second = register("9790000000022", null);
         assertThat(second.get("scoreBefore").asInt()).isEqualTo(15);
         assertThat(second.get("scoreAfter").asInt()).isEqualTo(30);

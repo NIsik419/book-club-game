@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { bookApi, reflectionApi } from '../api/client'
-import type { BookSearchItem, ReflectionDetail, UserBook } from '../api/types'
+import type { BookSearchItem, ReadingLogResponse, ReadingLogSummary, ReflectionDetail, UserBook } from '../api/types'
 import BookCover from '../components/BookCover'
 import PageHeader from '../components/PageHeader'
 import ReflectionStep from '../components/ReflectionStep'
@@ -62,6 +62,7 @@ export default function BookDetailPage() {
       ) : (
         <>
           {book.recommendedBy && <p className="muted">{book.recommendedBy} 추천</p>}
+          <ReadingLogBox userBookId={book.id} />
           <button className="primary" onClick={registerThis}>다 읽었어요 → 등록</button>
         </>
       )}
@@ -81,6 +82,53 @@ function ReflectionSummary({ r }: { r: ReflectionDetail }) {
       {chosen && <p className="reflect-mine">나: {chosen.text}</p>}
       {r.reaction && <p className="reflect-line">{r.reaction.text}</p>}
       {r.affectionDelta != null && <p className="muted">호감도 +{r.affectionDelta}</p>}
+    </section>
+  )
+}
+
+/** 읽는 중인 책: "오늘 읽었어" + 한 줄 메모. 점수는 하루 1번 (메모 5자 이상이면 호감도 하나 더) */
+function ReadingLogBox({ userBookId }: { userBookId: number }) {
+  const [summary, setSummary] = useState<ReadingLogSummary | null>(null)
+  const [memo, setMemo] = useState('')
+  const [result, setResult] = useState<ReadingLogResponse | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    bookApi.readingLogs(userBookId).then(setSummary).catch(() => setSummary(null))
+  }, [userBookId])
+
+  const submit = async () => {
+    setBusy(true)
+    try {
+      const r = await bookApi.logReading(userBookId, memo.trim() || undefined)
+      setResult(r)
+      setSummary(await bookApi.readingLogs(userBookId))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const done = summary?.loggedToday || result != null
+  return (
+    <section className="reading-log">
+      <h3>읽는 중{summary && summary.logDays > 0 ? ` · ${summary.logDays}일째` : ''}</h3>
+      {!done ? (
+        <>
+          <input value={memo} maxLength={100} placeholder="한 줄 메모 (안 써도 돼요)" onChange={(e) => setMemo(e.target.value)} />
+          <button disabled={busy} onClick={submit}>오늘 읽었어</button>
+        </>
+      ) : (
+        <p className="muted">
+          {result == null || result.alreadyLoggedToday ? '오늘은 기록했어요.'
+            : !result.rewarded ? '기록했어요. 점수는 오늘 다른 책에서 받았어요.'
+              : `호감도 +${result.affectionDelta}${result.genrePointsAdded > 0 ? ` · 장르 +${result.genrePointsAdded}` : ''}`
+                + (result.bookmarksEarned > 0 ? ` · 책갈피 +${result.bookmarksEarned}` : '')}
+          {result?.unlockedHeroines.map((h) => ` 새 부원 ${h.name} 합류!`).join('')}
+        </p>
+      )}
+      {summary?.recent.filter((l) => l.memo).slice(0, 3).map((l) => (
+        <p key={l.day} className="reading-log-memo"><span>{l.day.slice(5)}</span> {l.memo}</p>
+      ))}
     </section>
   )
 }

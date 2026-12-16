@@ -45,6 +45,6 @@ public class MeController {
                 .map(uh -> uh.getHeroine().getCode())
                 .orElse(null);
         return new MeResponse(user.getId(), user.getEmail(), user.getNickname(), RankPolicy.rankOf(booksRead),
-                booksRead, user.isPrologueSeen(), user.isTutorialDone(), mainCode);
+                booksRead, user.isPrologueSeen(), user.isTutorialDone(), mainCode, user.getBookmarks());
     }
 }
