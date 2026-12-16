@@ -80,7 +80,9 @@ function Reveal({ h, bookTitle, onTapEnd }: { h: UnlockedHeroine; bookTitle: str
     const q = <T extends HTMLElement>(sel: string) => stage.querySelector(sel) as T
     const qa = (sel: string) => [...stage.querySelectorAll<HTMLElement>(sel)]
     const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
-    const go = (el: HTMLElement, kf: Keyframe[], ms: number, o: KeyframeAnimationOptions = {}) => {
+    // CG 가 있는 부원은 .u-hero 가 없음 → 없는 요소는 건너뜀 (안 그러면 그 뒤 이름판·힌트가 안 나타남)
+    const go = (el: HTMLElement | null, kf: Keyframe[], ms: number, o: KeyframeAnimationOptions = {}) => {
+      if (!el) return undefined
       const a = el.animate(kf, { duration: ms, fill: 'forwards', easing: 'cubic-bezier(.2,.7,.2,1)', ...o })
       anims.push(a)
       return a
