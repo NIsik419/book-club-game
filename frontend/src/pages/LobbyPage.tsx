@@ -8,6 +8,7 @@ import HeroineFocus from '../components/HeroineFocus'
 import HeroineImage from '../components/HeroineImage'
 import LiveLayer from '../components/LiveLayer'
 import LobbyRoom from '../components/LobbyRoom'
+import { usePlacement } from '../layout/placement'
 import { useAuth } from '../lib/auth'
 import { SEAT_SLOTS, slotStyle } from '../lib/lobbySlots'
 import { hasRig } from '../rig/registry'
@@ -25,6 +26,7 @@ const SCENE_TINT = 0xf7e6d1
 
 export default function LobbyPage() {
   const navigate = useNavigate()
+  const place = usePlacement()
   const { me, refresh } = useAuth()
   const [heroines, setHeroines] = useState<HeroineState[]>([])
   const [scores, setScores] = useState<GenreScore[]>([])
@@ -73,13 +75,13 @@ export default function LobbyPage() {
       {main && (
         // 그림 배경 위 자리는 그림 기준 좌표 (.room-scene). 메인 부원은 오른쪽 책장 옆에 서 있고 앞 화분에 살짝 가려짐.
         <div className="room-scene scene-layer">
-          <button ref={setMainEl}
+          <button ref={setMainEl} {...place('lobby.character')}
                   className={`lobby-member main scene-stand ${mainLive && liveReady[main.code] ? 'live' : ''}`}
                   onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}
                   aria-label={mainLive ? `${main.name} 크게 보기` : `${main.name}와 대화하기`}>
             <HeroineImage code={main.code} pose={main.code === 'otaku' ? 'standing_tired' : 'standing'} />
           </button>
-          <button className="lobby-bubble scene-bubble" onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}>
+          <button className="lobby-bubble scene-bubble" {...place('lobby.bubble')} onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}>
             <small>{main.name}{main.title ? ` · ${main.title}` : ''}</small>
             {main.greeting}
           </button>
@@ -93,7 +95,7 @@ export default function LobbyPage() {
       </div>
       <div className="lobby-shade" />
 
-      <div className="top-bar">
+      <div className="top-bar" {...place('lobby.topBar')}>
         <div className="top-avatar">📖</div>
         <div className="top-rank">
           <b>{me?.rank ?? '신입'}</b>
