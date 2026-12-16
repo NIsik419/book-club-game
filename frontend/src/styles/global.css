@@ -74,14 +74,14 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .heroine-img { display: block; object-fit: contain; user-select: none; }
 .heroine-img.silhouette { filter: brightness(0) opacity(0.55); }
 
-/* 비주얼노벨 대사창 */
-.story { position: absolute; inset: 0; background: linear-gradient(#e9dcc7, #cdb79a); display: flex; flex-direction: column; justify-content: flex-end; z-index: 30; }
-.story-art { position: absolute; bottom: 150px; left: 50%; transform: translateX(-50%); height: 70%; }
-.story-box { position: relative; margin: 12px; min-height: 130px; background: rgba(255,250,241,0.95); border: 2px solid var(--wood-light); border-radius: var(--radius); padding: 22px 16px 16px; }
+/* 비주얼노벨 대사창 (캐릭터·대사창 자리는 layout.json 의 story.character, story.dialogue) */
+.story { position: absolute; inset: 0; background: linear-gradient(#e9dcc7, #cdb79a); display: flex; flex-direction: column; justify-content: flex-end; z-index: 30; overflow: hidden; }
+.story-art { z-index: 1; pointer-events: none; max-width: none; }
+.story-box { z-index: 3; min-height: 130px; background: rgba(255,250,241,0.95); border: 2px solid var(--wood-light); border-radius: var(--radius); padding: 22px 16px 16px; }
 .story-speaker { position: absolute; top: -14px; left: 14px; background: var(--wood); color: #fff; padding: 2px 12px; border-radius: 8px; font-weight: 700; }
 .story-text { margin: 0; line-height: 1.6; }
 .story-next { position: absolute; right: 14px; bottom: 8px; animation: float 1s infinite; color: var(--wood-light); }
-.story-skip { position: absolute; top: 12px; right: 12px; font-size: 12px; background: rgba(255,255,255,0.7); }
+.story-skip { position: absolute; top: 12px; right: 12px; z-index: 5; font-size: 12px; background: rgba(255,255,255,0.7); }
 /* 대본 배경 (background 키). 그림이 생기면 background-image 로 바꾸면 됨 */
 .story.bg-clubroom_day { background: linear-gradient(#f3e6cf, #d8bf98); }
 .story.bg-clubroom_evening { background: linear-gradient(#e8b98c, #9a6a52 70%, #6f4a3c); }
@@ -89,10 +89,10 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .story-box.is-player { border-color: var(--accent); }
 .story-box.is-player .story-speaker { background: var(--accent); }
 .story-box.is-narration { background: rgba(43,29,21,0.82); border-color: transparent; color: #fff6e8; }
-.story-choices { position: absolute; left: 0; right: 0; bottom: 160px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 24px; z-index: 2; }
+.story-choices { position: absolute; left: 0; right: 0; bottom: 160px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 24px; z-index: 4; }
 .story-choice { width: min(420px, 100%); padding: 12px 16px; background: rgba(255,250,241,0.96); border: 2px solid var(--wood-light); border-radius: var(--radius); font-size: 15px; box-shadow: 0 6px 16px -8px rgba(0,0,0,.45); animation: story-in .25s ease-out both; }
 @keyframes story-in { from { opacity: 0; transform: translateY(8px); } }
-.story-hook { position: relative; margin: 12px; padding: 16px; background: rgba(255,250,241,0.97); border: 2px solid var(--accent); border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.story-hook { position: relative; z-index: 4; width: min(460px, calc(100% - 24px)); margin: 12px auto; padding: 16px; background: rgba(255,250,241,0.97); border: 2px solid var(--accent); border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .story-hook small { color: var(--accent); font-weight: 700; }
 .story-hook strong { font-family: 'Gowun Batang', serif; font-size: 18px; }
 .story-hook .row { margin-bottom: 0; }
@@ -376,7 +376,8 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 /* 폰 가로처럼 높이가 낮을 때 상하 UI 줄이기 */
 @media (orientation: landscape) and (max-height: 500px) {
   .app-frame:has(.unlock-ev), .app-frame:has(.story), .app-frame:has(.library-3d) { max-width: none; }
-  .story-box { min-height: 92px; margin: 8px 12px; padding: 16px 16px 12px; }
+  .story-box { min-height: 92px; padding: 16px 16px 12px; }
+  .story-choices { bottom: 112px; gap: 8px; }
   .shell:has(.lobby) { --nav-cover: 30px; }
   .top-avatar { width: 30px; height: 30px; }
   .app-frame:has(.library-3d) .bottom-nav { height: 52px; }
