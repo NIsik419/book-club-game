@@ -24,15 +24,21 @@ const rotAbout = (a: number, px: number, py: number): M => {
 }
 const scaleAbout = (sx: number, sy: number, px: number, py: number): M => [sx, 0, 0, sy, px - sx * px, py - sy * py]
 
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
 /** 감쇠 스프링 하나 (머리카락, 팔) */
 class Spring {
   v = 0
   x = 0
-  constructor(private k: number, private c: number) {}
+  constructor(private k: number, private c: number, private limit = 0.04) {}
   step(target: number, dt: number) {
     const a = -this.k * (this.x - target) - this.c * this.v
     this.v += a * dt
     this.x += this.v * dt
+    if (this.x > this.limit || this.x < -this.limit) {
+      this.x = clamp(this.x, -this.limit, this.limit)
+      this.v *= 0.25
+    }
     return this.x
   }
 }
@@ -60,10 +66,10 @@ export class RigActor {
   private look = { x: 0, y: 0 }
   private lookTarget = { x: 0, y: 0 }
   private prevHeadRot = 0
-  private hairSide = new Spring(60, 7)
-  private bangs = new Spring(80, 9)
-  private hairBack = new Spring(40, 6)
-  private arm = new Spring(30, 6)
+  private hairSide = new Spring(60, 8, 0.024)
+  private bangs = new Spring(80, 10, 0.012)
+  private hairBack = new Spring(45, 8, 0.012)
+  private arm = new Spring(30, 7, 0.018)
   private nextBlink = 1.5 + Math.random() * 3
   private blinkT = -1
   private doubleBlink = false
@@ -192,19 +198,21 @@ export class RigActor {
     const br = Math.sin((t * Math.PI * 2) / 3.8)
     const body = mul(rotAbout(0.004 * amp * Math.sin(t * 0.9), W / 2, H), scaleAbout(1 + 0.003 * br * amp, 1 + 0.008 * br * amp, W / 2, H))
 
-    // 고개
-    const idle = 0.012 * amp * Math.sin(t * 0.7) + 0.006 * amp * Math.sin(t * 1.9)
-    const headRot = idle + lx * 0.035 * amp
-    const headVel = dt > 0 ? (headRot - this.prevHeadRot) / dt : 0
+    // 고개: 목 피벗(hx, hy)에 단단히 고정해 턱·목·손이 떨어지지 않게
+    const idle = 0.008 * amp * Math.sin(t * 0.7) + 0.004 * amp * Math.sin(t * 1.9)
+    const headRot = idle + lx * 0.022 * amp
+    const headVel = dt > 0 ? clamp((headRot - this.prevHeadRot) / dt, -0.45, 0.45) : 0
     this.prevHeadRot = headRot
-    const head = mul(body, mul(tr(lx * 8 * amp, -ly * 5 * amp - br * 2), rotAbout(headRot, hx, hy)))
-    // 눈·코·입만 살짝 더 움직이고, 얼굴 바탕과 머리카락은 같이 움직여서 틈이 안 보이게
-    const face = mul(head, tr(lx * 4 * amp, -ly * 3 * amp))
-    const wind = 0.012 * amp * Math.sin(t * 1.3) + 0.006 * amp * Math.sin(t * 2.7 + 1)
-    const side = this.hairSide.step(-headVel * 0.35 + wind, dt)
-    const bang = this.bangs.step(-headVel * 0.18 + wind * 0.5, dt)
-    const back = this.hairBack.step(-headVel * 0.25 + wind * 0.6, dt)
-    const armA = this.arm.step(0.01 * amp * Math.sin(t * 1.1) + 0.008 * br * amp - headVel * 0.05, dt)
+    const headTx = full ? lx * 1.5 * amp : 0
+    const headTy = full ? -ly * 1.0 * amp : 0
+    const head = mul(body, mul(tr(headTx, headTy), rotAbout(headRot, hx, hy)))
+    // 눈·코·입은 얼굴 바탕 안에서만 아주 살짝 시선 따라감 (경계 분리 방지)
+    const face = full ? mul(head, tr(lx * 2.2 * amp, -ly * 1.4 * amp)) : head
+    const wind = 0.006 * amp * Math.sin(t * 1.3) + 0.003 * amp * Math.sin(t * 2.7 + 1)
+    const side = this.hairSide.step(-headVel * 0.2 + wind, dt)
+    const bang = this.bangs.step(-headVel * 0.1 + wind * 0.4, dt)
+    const back = this.hairBack.step(-headVel * 0.12 + wind * 0.4, dt)
+    const armA = this.arm.step(0.006 * amp * Math.sin(t * 1.1) + 0.004 * br * amp - headVel * 0.03, dt)
 
     const open = this.blink(dt)
     const eyesOpen = open > 0.35
@@ -238,10 +246,10 @@ export class RigActor {
         case 'body': m = body; break
         case 'head': m = head; break
         case 'face': m = face; break
-        case 'brow': m = mul(face, tr(0, -ly * 2)); break
+        case 'brow': m = full ? mul(face, tr(0, -ly * 1.2 * amp)) : face; break
         case 'eyeOpen': m = face; visible &&= eyesOpen; break
         case 'eyeClosed': m = face; visible &&= !eyesOpen; break
-        case 'iris': m = mul(face, tr(lx * 7 * amp, -ly * 5 * amp)); visible &&= eyesOpen; break
+        case 'iris': m = mul(face, tr(lx * 6.5 * amp, -ly * 4.5 * amp)); visible &&= eyesOpen; break
         case 'mouthClosed': {
           m = face
           const a = this.shapes.length ? closedA : 1 - openA
@@ -262,20 +270,23 @@ export class RigActor {
           visible &&= openA > 0.01
           it.sprite.alpha = openA
           break
-        case 'hairBack': m = mul(head, mul(tr(-lx * 2 * amp, ly * 1 * amp), rotAbout(back * 0.6, hx, p.y + 40))); break
+        case 'hairBack':
+          // 로비 lite 모드에서는 정수리 외곽선이 front 와 갈라지지 않게 head 에 고정
+          m = full ? mul(head, rotAbout(back * 0.3, hx, p.y + 40)) : head
+          break
         case 'hairSide': {
           const [rx, ry] = p.root ?? [p.x + p.w / 2, p.y]
-          m = mul(head, rotAbout(side, rx, ry))
+          m = mul(head, rotAbout(side * 0.65, rx, ry))
           break
         }
         case 'bangs': {
           const [rx, ry] = p.root ?? [p.x + p.w / 2, p.y]
-          m = mul(head, mul(tr(lx * 2 * amp, -ly * 1 * amp), rotAbout(bang * 0.5, rx, ry)))
+          m = mul(head, rotAbout(bang * 0.35, rx, ry))
           break
         }
         case 'arm':
-          // 턱 괸 손이 고개에서 너무 떨어지지 않게 고개 움직임의 반쯤 따라감
-          m = mul(body, mul(tr(lx * 4 * amp, -ly * 3 * amp), rotAbout(armA, sx, sy)))
+          // 턱 괸 손이 턱에서 떨어지지 않게 고개 이동과 같이 따라감
+          m = mul(body, mul(tr(headTx, headTy), rotAbout(armA, sx, sy)))
           break
       }
       it.sprite.visible = visible
