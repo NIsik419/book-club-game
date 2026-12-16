@@ -36,8 +36,8 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .app-frame:has(.story) { max-width: 1280px; }
 .app-frame:has(.unlock-ev) { max-width: none; background: #0d0805; }
 .app-frame:has(.library-3d) { background: #1c120b; }
-.app-frame:has(.lobby) .bottom-nav { max-width: 100%; z-index: 95; }
-.app-frame:has(.library-3d) .bottom-nav { max-width: 560px; width: 100%; margin: 0 auto; }
+.app-frame:has(.lobby) .bottom-nav { max-width: calc(100% - 16px); z-index: 95; }
+.app-frame:has(.library-3d) .bottom-nav { max-width: min(520px, calc(100% - 16px)); width: 100%; margin: 0 auto 8px; }
 .center { display: grid; place-items: center; height: 100%; }
 .center-text { text-align: center; }
 .muted { color: var(--muted); font-size: 0.9em; }
@@ -52,12 +52,48 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .shell-main:has(.lobby) { margin-bottom: 0; padding-bottom: 0; }
 .shell-main:has(.library-3d) { padding-bottom: 0; overflow: hidden; }
 .lobby .toast { bottom: calc(24px + var(--nav-cover)); }
-.bottom-nav { display: flex; justify-content: space-around; align-items: center; height: 68px; background: var(--ui); border-radius: 22px 22px 0 0; box-shadow: 0 -6px 20px -12px rgba(0,0,0,.4); padding-bottom: env(safe-area-inset-bottom); position: relative; z-index: 6; }
-.nav-item { display: flex; flex-direction: column; align-items: center; font-size: 20px; text-decoration: none; color: var(--muted); }
-.nav-item span { font-size: 11px; }
-.nav-item.active { color: var(--ink); font-weight: 700; }
-.nav-register { background: var(--accent); box-shadow: 0 0 0 6px rgba(255,246,232,.95), 0 10px 20px -6px rgba(0,0,0,.4) !important; color: #fff !important; border-radius: 50%; width: 54px; height: 54px; justify-content: center; margin-top: -22px; box-shadow: 0 4px 10px rgba(0,0,0,0.25); }
-.nav-register span { font-size: 10px; }
+.bottom-nav { display: flex; justify-content: space-around; align-items: center; height: 64px; background: var(--ui); border-top: 1px solid rgba(122, 79, 51, 0.14); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 20px -12px rgba(0,0,0,.35); padding: 0 8px env(safe-area-inset-bottom); position: relative; z-index: 6; }
+.nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 52px; padding: 5px 8px; border-radius: 12px; text-decoration: none; color: var(--muted); transition: color .15s, background .15s, transform .15s; }
+.nav-item .nav-ic { width: 20px; height: 20px; flex: none; }
+.nav-item span { font-size: 11px; line-height: 1; letter-spacing: -.01em; }
+.nav-item.active { color: var(--wood-dark); font-weight: 700; background: rgba(122, 79, 51, 0.12); }
+.nav-register { background: linear-gradient(155deg, #e59c4a, #c7762c); box-shadow: 0 0 0 5px rgba(255,246,232,.95), 0 8px 18px -6px rgba(40,20,8,.55) !important; color: #fffaf0 !important; border-radius: 50%; width: 52px; height: 52px; min-width: 52px; padding: 0; gap: 1px; margin-top: -20px; }
+.nav-register .nav-ic { width: 20px; height: 20px; }
+.nav-register span { font-size: 9.5px; font-weight: 700; }
+.nav-register.active { background: linear-gradient(155deg, #eea855, #cf7e31); color: #fff !important; }
+
+/* 로비·3D 서재: 노을빛 나무 도서관 분위기에 맞춘 다크 월넛 플로팅 게임 독 */
+.app-frame:has(.lobby) .bottom-nav,
+.app-frame:has(.library-3d) .bottom-nav {
+  background: rgba(28, 17, 10, 0.84);
+  border: 1px solid rgba(240, 204, 136, 0.24);
+  border-radius: 18px;
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 232, 185, 0.12);
+  padding: 0 10px;
+}
+.app-frame:has(.lobby) .nav-item,
+.app-frame:has(.library-3d) .nav-item {
+  color: rgba(244, 230, 206, 0.68);
+}
+.app-frame:has(.lobby) .nav-item:hover,
+.app-frame:has(.library-3d) .nav-item:hover {
+  color: #fff3dc;
+}
+.app-frame:has(.lobby) .nav-item.active,
+.app-frame:has(.library-3d) .nav-item.active {
+  color: #f6d48b;
+  background: rgba(246, 212, 139, 0.14);
+}
+.app-frame:has(.lobby) .nav-register,
+.app-frame:has(.library-3d) .nav-register {
+  background: linear-gradient(155deg, #e8b764, #c28031);
+  color: #24140a !important;
+  box-shadow: 0 0 0 4px rgba(28, 17, 10, 0.92), 0 0 0 5px rgba(240, 204, 136, 0.32), 0 8px 18px -4px rgba(0, 0, 0, 0.65) !important;
+}
+.app-frame:has(.lobby) .nav-register.active,
+.app-frame:has(.library-3d) .nav-register.active {
+  background: linear-gradient(155deg, #f3c877, #cf8d3b);
+}
 
 .page { padding: 0 16px 24px; }
 .page-header { display: flex; align-items: center; gap: 8px; height: 52px; }
@@ -137,28 +173,54 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .room-table i:last-child { right: 34%; background: #2f4160; transform: rotate(14deg); }
 .room.has-art .room-rug, .room.has-art .room-sofa, .room.has-art .room-table { display: none; }
 
-/* 로비 인물: 가로/세로 자리값은 src/lib/lobbySlots.ts 에서 CSS 변수로 들어옴 */
+/* 로비 인물 + 원형 부원 초상화 핀 */
 .lobby-member { position: absolute; left: var(--px); bottom: var(--pb); height: var(--ph); aspect-ratio: .55; transform: translateX(-50%); padding: 0; border: 0; background: none; border-radius: 40% 40% 12px 12px; }
-.lobby-member.seat { aspect-ratio: .72; transform: none; }
 .lobby-member .heroine-img { width: 100%; height: 100%; filter: saturate(1.04) drop-shadow(0 0 18px rgba(255,190,120,.3)); transition: transform .2s; }
 .lobby-member:hover .heroine-img, .lobby-member:focus-visible .heroine-img { transform: translateY(-4px); }
-.lobby-member::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: -4%; height: 9%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(30,16,8,.4) 0%, rgba(30,16,8,.18) 52%, transparent 74%); }
-.seat-name { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); padding: 2px 9px; border-radius: 10px; background: var(--ui); font-size: 12px; white-space: nowrap; opacity: .9; }
-.lobby-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; pointer-events: none; background: linear-gradient(transparent, rgba(40,22,12,.35)); z-index: 65; }
-.lobby-bubble { padding: 12px 16px; border: 0; border-radius: 18px; text-align: left; background: #fff8ee; color: var(--ink); font-size: 16px; line-height: 1.4; box-shadow: 0 8px 20px -8px rgba(0,0,0,.35); z-index: 80; animation: bob 3.4s ease-in-out infinite; }
-.lobby-bubble::after { content: ''; position: absolute; right: 26px; bottom: -9px; width: 18px; height: 18px; background: #fff8ee; transform: rotate(45deg); border-radius: 3px; }
-.lobby-bubble small { display: block; font-size: 12px; opacity: .7; }
+.lobby-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 24%; pointer-events: none; background: linear-gradient(transparent, rgba(24,13,7,.46)); z-index: 65; }
 
-.top-bar { max-width: calc(100% - 24px); display: flex; align-items: center; gap: 10px; padding: 0 8px; border-radius: 18px; background: var(--ui); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 90; box-shadow: 0 6px 18px -10px rgba(0,0,0,.4); }
-.top-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; flex: none; }
+/* 합류한 다른 부원: 다리 잘림 없이 원형 상반신/얼굴 초상화 핀으로 깔끔하게 배치 */
+.lobby-members-dock { z-index: 82; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 7px; border-radius: 16px; background: rgba(26, 16, 10, 0.72); border: 1px solid rgba(240, 204, 136, 0.22); box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.65); transition: opacity .2s; }
+.members-dock-label { font-size: 10.5px; letter-spacing: .06em; color: rgba(243, 213, 140, 0.85); font-weight: 700; padding-left: 2px; line-height: 1; }
+.members-dock-list { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.member-pin { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #f6ead6; transition: transform .16s ease; }
+.member-pin:hover, .member-pin:focus-visible { transform: translateY(-2px); outline: none; }
+.member-pin-ring { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; padding: 2px; background: linear-gradient(145deg, var(--pin-color, #e8b764), rgba(62, 37, 22, 0.9)); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); display: block; }
+.member-pin-ring .heroine-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 10%; background: #3b2418; filter: sepia(.1) saturate(1.04) brightness(.97); }
+.member-pin-name { font-size: 11px; line-height: 1.1; color: #f6ebd8; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); white-space: nowrap; }
+
+/* 메인 말풍선: 따뜻한 반투명 양피지 + 금색 헤어라인 */
+.lobby-bubble { padding: 11px 15px; border: 1px solid rgba(212, 162, 92, 0.55); border-radius: 16px; text-align: left; background: rgba(255, 249, 238, 0.93); color: #3a2317; font-size: 15px; line-height: 1.42; box-shadow: 0 10px 26px -10px rgba(20, 10, 4, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7); z-index: 80; animation: bob 3.6s ease-in-out infinite; transition: opacity .2s; }
+.lobby-bubble::after { content: ''; position: absolute; right: 24px; bottom: -7px; width: 13px; height: 13px; background: rgba(255, 249, 238, 0.95); border-right: 1px solid rgba(212, 162, 92, 0.55); border-bottom: 1px solid rgba(212, 162, 92, 0.55); transform: rotate(45deg); border-radius: 2px; }
+.lobby-bubble small { display: block; font-family: 'Gowun Batang', serif; font-weight: 700; font-size: 12px; color: #8c5526; margin-bottom: 2px; }
+
+/* 확대(Focus) 모달이 열렸을 때 뒤쪽 로비 메인 캐릭터·말풍선·핀 숨겨 겹침 방지 */
+.lobby.is-focused .scene-layer,
+.lobby.is-focused .live-layer,
+.lobby.is-focused .lobby-members-dock { opacity: 0; pointer-events: none; }
+
+/* 상단 게임 HUD: 3D 서재와 통일된 다크 월넛 + 골드 톤 */
+.top-bar { max-width: calc(100% - 20px); display: flex; align-items: center; gap: 8px; padding: 0 8px 0 6px; border-radius: 999px; background: rgba(28, 17, 10, 0.8); border: 1px solid rgba(240, 204, 136, 0.24); color: #f6ead6; z-index: 90; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 232, 185, 0.12); }
+.top-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(145deg, #e8b764, #b8732a); color: #24140a; display: grid; place-items: center; flex: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
 .top-rank { flex: 1; min-width: 0; }
-.top-rank b { font-size: 15px; display: block; line-height: 1.2; }
-.top-rank span { display: block; height: 6px; border-radius: 3px; background: var(--track); margin-top: 5px; overflow: hidden; }
-.top-rank span i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
-.top-chip { padding: 6px 12px; border-radius: 14px; background: var(--chip); font-size: 14px; white-space: nowrap; }
+.top-rank b { font-family: 'Gowun Batang', serif; font-size: 14px; display: block; line-height: 1.15; color: #fff3dc; }
+.top-rank span { display: block; height: 5px; border-radius: 999px; background: rgba(255, 240, 212, 0.16); margin-top: 4px; overflow: hidden; }
+.top-rank span i { display: block; height: 100%; background: linear-gradient(90deg, #e5a349, #f7d58b); border-radius: 999px; }
+.top-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 240, 212, 0.1); border: 1px solid rgba(255, 240, 212, 0.08); font-size: 12.5px; color: rgba(246, 234, 214, 0.88); white-space: nowrap; }
+.top-chip b { color: #fff6e6; font-weight: 700; }
+.top-bookmark { color: #f5ce7c; border-color: rgba(245, 206, 124, 0.24); background: rgba(245, 206, 124, 0.12); }
+.top-bookmark b { color: #ffe3a3; }
+.top-settings { color: rgba(246, 234, 214, 0.78); display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; transition: background .15s, color .15s; }
+.top-settings:hover { background: rgba(255, 240, 212, 0.12); color: #fff3dc; }
 @media (max-width: 440px) {
-  .top-bar { gap: 5px; padding: 0 6px; }
-  .top-chip { padding: 5px 8px; font-size: 12px; }
+  .top-bar { gap: 4px; padding: 0 5px; }
+  .top-avatar { width: 30px; height: 30px; }
+  .top-rank b { font-size: 12.5px; }
+  .top-chip { padding: 3px 7px; font-size: 11px; }
+  .top-settings { width: 28px; height: 28px; }
+  .lobby-members-dock { padding: 6px 8px; gap: 5px; }
+  .member-pin-ring { width: 40px; height: 40px; }
+  .member-pin-name { font-size: 10px; }
 }
 .toast { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.75); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px; z-index: 110; }
 @keyframes pulse { 50% { opacity: 1; } }
@@ -396,13 +458,27 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
   .app-frame:has(.unlock-ev), .app-frame:has(.story), .app-frame:has(.library-3d) { max-width: none; }
   .story-box { min-height: 92px; padding: 16px 16px 12px; }
   .story-choices { bottom: 112px; gap: 8px; }
-  .shell:has(.lobby) { --nav-cover: 30px; }
-  .top-avatar { width: 30px; height: 30px; }
+  .shell:has(.lobby) { --nav-cover: 40px; }
+  .top-avatar { width: 28px; height: 28px; }
+  .top-avatar svg { width: 15px; height: 15px; }
+  .top-rank b { font-size: 13px; }
+  .top-chip { padding: 3px 8px; font-size: 11.5px; }
+  .app-frame:has(.lobby) .nav-item,
+  .app-frame:has(.library-3d) .nav-item { padding: 3px 6px; gap: 2px; }
+  .app-frame:has(.lobby) .nav-item .nav-ic,
+  .app-frame:has(.library-3d) .nav-item .nav-ic { width: 18px; height: 18px; }
+  .app-frame:has(.lobby) .nav-item span,
+  .app-frame:has(.library-3d) .nav-item span { font-size: 10px; }
   .app-frame:has(.library-3d) .bottom-nav,
-  .app-frame:has(.rate) .bottom-nav { height: 52px; }
+  .app-frame:has(.rate) .bottom-nav { height: 48px; }
   .app-frame:has(.lobby) .nav-register,
   .app-frame:has(.library-3d) .nav-register,
-  .app-frame:has(.rate) .nav-register { width: 44px; height: 44px; margin-top: -14px; }
+  .app-frame:has(.rate) .nav-register { width: 44px; height: 44px; min-width: 44px; margin-top: -14px; }
+  .lobby-members-dock { padding: 6px 8px 5px; gap: 4px; border-radius: 14px; }
+  .members-dock-label { font-size: 9.5px; }
+  .members-dock-list { gap: 6px; }
+  .member-pin-ring { width: 38px; height: 38px; }
+  .member-pin-name { font-size: 10px; }
   .app-frame:has(.rate) .page { padding: 0 16px 8px; }
   .app-frame:has(.rate) .page-header { height: 40px; }
   .app-frame:has(.rate) .guide-bubble { padding: 6px 10px; margin-bottom: 8px; font-size: 13px; }
@@ -413,8 +489,7 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
   .app-frame:has(.rate) .review-input { padding: 7px 10px; font-size: 14px; }
   .app-frame:has(.rate) .rate-body .row { margin-top: 4px; }
   .app-frame:has(.rate) .rate-body .row button { padding: 7px 13px; font-size: 14px; }
-  .lobby-bubble { font-size: 14px; }
-  .seat-name { font-size: 10px; }
+  .lobby-bubble { font-size: 13.5px; padding: 9px 12px; }
   .book { height: 82dvh; }
   .book-overlay-title { top: 8px; font-size: 16px; }
 }
@@ -469,10 +544,11 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 .scene-fg img { position: absolute; left: 80%; top: 50%; width: 20%; height: 50%; }
 .scene-shelf { position: absolute; left: 10%; top: 0; width: 15%; height: 70%; border: 0; padding: 0; background: none; }
 .room.has-art .room-shelf.right { display: none; }
-/* 서 있는 자리: 오른쪽 책장 옆. 그림이 허벅지까지라 아래는 화면 밖 + 앞 화분 뒤로 */
+/* 서 있는 자리: 오른쪽 책장 옆. 그림이 허벅지까지라 아래는 화면 밖 + 앞 화분 뒤로. 노을빛 색감 보정 적용 */
 .lobby-member.main.scene-stand { aspect-ratio: .46; transform: none; z-index: 70; }
 .lobby-member.main.scene-stand::before { display: none; }
-.lobby-member.main.scene-stand .heroine-img { filter: sepia(.12) saturate(1.02) brightness(.95); }
+.lobby-member.main.scene-stand .heroine-img { filter: sepia(.16) saturate(1.06) brightness(.93) contrast(1.02) drop-shadow(-4px 8px 18px rgba(38, 18, 8, 0.48)); }
+.scene-layer, .live-layer { transition: opacity .2s ease; }
 .scene-shelf.sparkle::after { content: ''; position: absolute; inset: -2px; border-radius: 4px; box-shadow: 0 0 0 2px var(--spark), 0 0 26px 6px var(--spark-glow); opacity: 0; animation: pulse 2.4s ease-in-out infinite; }
 
 /* ---- 데모 모드 표시 (/demo 에서만 보임) */

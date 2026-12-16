@@ -1,12 +1,14 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { genreApi, heroineApi } from '../api/client'
 import type { GenreScore, HeroineState } from '../api/types'
 import HeroineImage from '../components/HeroineImage'
 import LobbyRoom from '../components/LobbyRoom'
+import { BookmarkIcon, OpenBookIcon, SettingsIcon } from '../components/NavIcons'
 import { usePlacement } from '../layout/placement'
 import { useAuth } from '../lib/auth'
-import { SEAT_Z } from '../lib/lobbySlots'
+import { DEFAULT_UNLOCK_ART, UNLOCK_ART } from '../lib/unlockData'
 import { hasRig } from '../rig/meta'
 
 const BookshelfBook = lazy(() => import('../components/BookshelfBook'))
@@ -65,7 +67,7 @@ export default function LobbyPage() {
 
   const unlocked = heroines.filter((h) => h.unlocked)
   const main = unlocked.find((h) => h.main) ?? unlocked[0]
-  const seated = unlocked.filter((h) => h !== main).slice(0, SEAT_Z.length)
+  const otherMembers = unlocked.filter((h) => h !== main).slice(0, 7)
   const sparkle = heroines.some((h) => h.nearUnlock)
   const mainLive = !!main && hasRig(main.code) && canUseWebGL()
   const focused = focus ? heroines.find((h) => h.code === focus) : undefined
@@ -76,19 +78,33 @@ export default function LobbyPage() {
   }
 
   return (
-    <div className="lobby">
+    <div className={`lobby${focus ? ' is-focused' : ''}`}>
       <LobbyRoom sparkle={sparkle} onShelfClick={openBook} />
 
-      {seated.map((h, i) => {
-        const placed = place(`lobby.seat${i + 1}`)
-        return (
-          <button key={h.code} className="lobby-member seat" {...placed} style={{ ...placed.style, zIndex: SEAT_Z[i] }}
-                  onClick={() => navigate(`/chat/${h.code}`)} aria-label={`${h.name}와 대화하기`}>
-            <HeroineImage code={h.code} pose="sitting" />
-            <span className="seat-name">{h.name}</span>
-          </button>
-        )
-      })}
+      {otherMembers.length > 0 && (
+        <div className="lobby-members-dock" {...place('lobby.membersDock')} aria-label="동아리방 부원">
+          <span className="members-dock-label">동아리방</span>
+          <div className="members-dock-list">
+            {otherMembers.map((h) => {
+              const color = (UNLOCK_ART[h.code] ?? DEFAULT_UNLOCK_ART).color
+              return (
+                <button
+                  key={h.code}
+                  className="member-pin"
+                  style={{ '--pin-color': color } as CSSProperties}
+                  onClick={() => navigate(`/chat/${h.code}`)}
+                  aria-label={`${h.name}와 대화하기`}
+                >
+                  <span className="member-pin-ring">
+                    <HeroineImage code={h.code} pose="standing" />
+                  </span>
+                  <span className="member-pin-name">{h.name}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {main && (
         // 그림 배경 위 자리는 그림 기준 좌표 (.room-scene). 메인 부원은 오른쪽 책장 옆에 서 있고 앞 화분에 살짝 가려짐.
@@ -116,15 +132,22 @@ export default function LobbyPage() {
       <div className="lobby-shade" />
 
       <div className="top-bar" {...place('lobby.topBar')}>
-        <div className="top-avatar">📖</div>
+        <div className="top-avatar" aria-hidden><OpenBookIcon /></div>
         <div className="top-rank">
           <b>{me?.rank ?? '신입'}</b>
           <span><i style={{ width: `${(unlocked.length / Math.max(1, heroines.length)) * 100}%` }} /></span>
         </div>
-        <div className="top-chip">부원 {unlocked.length}/{heroines.length}</div>
-        <div className="top-chip">읽은 책 {me?.booksRead ?? 0}</div>
-        {me?.bookmarks != null && <div className="top-chip top-bookmark" title="모은 책갈피">🔖 {me.bookmarks}</div>}
-        <button className="icon-btn" onClick={() => showToast('설정은 MVP 이후에!')} aria-label="설정">⚙️</button>
+        <div className="top-chip">부원 <b>{unlocked.length}</b>/{heroines.length}</div>
+        <div className="top-chip">읽은 책 <b>{me?.booksRead ?? 0}</b></div>
+        {me?.bookmarks != null && (
+          <div className="top-chip top-bookmark" title="모은 책갈피">
+            <BookmarkIcon />
+            <b>{me.bookmarks}</b>
+          </div>
+        )}
+        <button className="icon-btn top-settings" onClick={() => showToast('설정은 MVP 이후에!')} aria-label="설정">
+          <SettingsIcon />
+        </button>
       </div>
 
       {bookOpen && (
