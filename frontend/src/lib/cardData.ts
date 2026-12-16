@@ -12,9 +12,10 @@ export const RARITY_LABEL: Record<CardRarity, string> = {
   SAR: '스페셜 아트 레어',
 }
 
-/** 서버가 주는 "/assets/..." 경로를 빌드 base 에 맞춤 (시험 페이지는 상대 경로) */
+/** 서버가 주는 "/assets/..." 경로를 빌드 base 에 맞춤 (시험 페이지는 상대 경로). 히로인 .png 경로는 .webp 로 변환 */
 export function assetUrl(path: string): string {
-  return `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`
+  const normalized = path.replace(/^\//, '').replace(/^(assets\/heroines\/.+)\.png$/i, '$1.webp')
+  return `${import.meta.env.BASE_URL}${normalized}`
 }
 
 /**
@@ -32,6 +33,6 @@ const ART_FRAMES: Record<string, ArtFrame> = {
 
 export function artFrame(code: string, art: string | null): ArtFrame {
   if (ART_FRAMES[code]) return ART_FRAMES[code]
-  if (art && art.endsWith('unlock.png')) return { pos: '45% 50%', scale: 1, cutout: false }
+  if (art && /unlock\.(png|webp)$/i.test(art)) return { pos: '45% 50%', scale: 1, cutout: false }
   return { pos: '50% 6%', scale: 1.2, cutout: true }
 }

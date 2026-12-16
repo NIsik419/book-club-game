@@ -18,11 +18,34 @@ const mul = (A: M, B: M): M => [
   A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5],
 ]
 const tr = (x: number, y: number): M => [1, 0, 0, 1, x, y]
-const rotAbout = (a: number, px: number, py: number): M => {
-  const c = Math.cos(a), s = Math.sin(a)
-  return [c, s, -s, c, px - c * px + s * py, py - s * px - c * py]
+
+const mulTo = (out: M, A: M, B: M): M => {
+  const a0 = A[0], a1 = A[1], a2 = A[2], a3 = A[3], a4 = A[4], a5 = A[5]
+  const b0 = B[0], b1 = B[1], b2 = B[2], b3 = B[3], b4 = B[4], b5 = B[5]
+  out[0] = a0 * b0 + a2 * b1
+  out[1] = a1 * b0 + a3 * b1
+  out[2] = a0 * b2 + a2 * b3
+  out[3] = a1 * b2 + a3 * b3
+  out[4] = a0 * b4 + a2 * b5 + a4
+  out[5] = a1 * b4 + a3 * b5 + a5
+  return out
 }
-const scaleAbout = (sx: number, sy: number, px: number, py: number): M => [sx, 0, 0, sy, px - sx * px, py - sy * py]
+const trTo = (out: M, x: number, y: number): M => {
+  out[0] = 1; out[1] = 0; out[2] = 0; out[3] = 1; out[4] = x; out[5] = y
+  return out
+}
+const rotAboutTo = (out: M, a: number, px: number, py: number): M => {
+  const c = Math.cos(a), s = Math.sin(a)
+  out[0] = c; out[1] = s; out[2] = -s; out[3] = c
+  out[4] = px - c * px + s * py
+  out[5] = py - s * px - c * py
+  return out
+}
+const scaleAboutTo = (out: M, sx: number, sy: number, px: number, py: number): M => {
+  out[0] = sx; out[1] = 0; out[2] = 0; out[3] = sy
+  out[4] = px - sx * px; out[5] = py - sy * py
+  return out
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
@@ -47,6 +70,7 @@ interface Item {
   part: RigPart
   sprite: Sprite
   local: M
+  final: M
   mask?: Sprite
 }
 
@@ -62,6 +86,14 @@ export class RigActor {
   readonly rig: RigData
   readonly mode: RigMode
   private items: Item[] = []
+  private maskedItems: { mask: Sprite; clip: Item }[] = []
+  private scratchMatrix = new Matrix()
+  private mBody: M = [1, 0, 0, 1, 0, 0]
+  private mHead: M = [1, 0, 0, 1, 0, 0]
+  private mFace: M = [1, 0, 0, 1, 0, 0]
+  private mTmp1: M = [1, 0, 0, 1, 0, 0]
+  private mTmp2: M = [1, 0, 0, 1, 0, 0]
+  private mPart: M = [1, 0, 0, 1, 0, 0]
   private t = Math.random() * 10
   private look = { x: 0, y: 0 }
   private lookTarget = { x: 0, y: 0 }
@@ -97,7 +129,7 @@ export class RigActor {
       if (!tex) continue
       const sprite = new Sprite(tex)
       const local = mul(tr(part.x, part.y), [part.w / tex.width, 0, 0, part.h / tex.height, 0, 0])
-      const item: Item = { part, sprite, local }
+      const item: Item = { part, sprite, local, final: [1, 0, 0, 1, 0, 0] }
       this.items.push(item)
       byId.set(part.id, item)
       this.view.addChild(sprite)
@@ -117,6 +149,7 @@ export class RigActor {
       this.view.addChild(mask)
       item.sprite.mask = mask
       item.mask = mask
+      this.maskedItems.push({ mask, clip })
     }
     this.update(0)
   }
@@ -196,7 +229,9 @@ export class RigActor {
 
     // 숨쉬기: 발밑 기준으로 아주 살짝 늘었다 줄었다
     const br = Math.sin((t * Math.PI * 2) / 3.8)
-    const body = mul(rotAbout(0.004 * amp * Math.sin(t * 0.9), W / 2, H), scaleAbout(1 + 0.003 * br * amp, 1 + 0.008 * br * amp, W / 2, H))
+    rotAboutTo(this.mTmp1, 0.004 * amp * Math.sin(t * 0.9), W / 2, H)
+    scaleAboutTo(this.mTmp2, 1 + 0.003 * br * amp, 1 + 0.008 * br * amp, W / 2, H)
+    const body = mulTo(this.mBody, this.mTmp1, this.mTmp2)
 
     // 고개: 목 피벗(hx, hy)에 단단히 고정해 턱·목·손이 떨어지지 않게
     const idle = 0.008 * amp * Math.sin(t * 0.7) + 0.004 * amp * Math.sin(t * 1.9)
@@ -205,9 +240,12 @@ export class RigActor {
     this.prevHeadRot = headRot
     const headTx = full ? lx * 1.5 * amp : 0
     const headTy = full ? -ly * 1.0 * amp : 0
-    const head = mul(body, mul(tr(headTx, headTy), rotAbout(headRot, hx, hy)))
+    trTo(this.mTmp1, headTx, headTy)
+    rotAboutTo(this.mTmp2, headRot, hx, hy)
+    mulTo(this.mTmp1, this.mTmp1, this.mTmp2)
+    const head = mulTo(this.mHead, body, this.mTmp1)
     // 눈·코·입은 얼굴 바탕 안에서만 아주 살짝 시선 따라감 (경계 분리 방지)
-    const face = full ? mul(head, tr(lx * 2.2 * amp, -ly * 1.4 * amp)) : head
+    const face = full ? mulTo(this.mFace, head, trTo(this.mTmp1, lx * 2.2 * amp, -ly * 1.4 * amp)) : head
     const wind = 0.006 * amp * Math.sin(t * 1.3) + 0.003 * amp * Math.sin(t * 2.7 + 1)
     const side = this.hairSide.step(-headVel * 0.2 + wind, dt)
     const bang = this.bangs.step(-headVel * 0.1 + wind * 0.4, dt)
@@ -237,7 +275,6 @@ export class RigActor {
     const [mx, my] = this.rig.mouth
     const [sx, sy] = this.rig.shoulderR
 
-    const finals = new Map<string, M>()
     for (const it of this.items) {
       const p = it.part
       let m: M = I
@@ -246,10 +283,10 @@ export class RigActor {
         case 'body': m = body; break
         case 'head': m = head; break
         case 'face': m = face; break
-        case 'brow': m = full ? mul(face, tr(0, -ly * 1.2 * amp)) : face; break
+        case 'brow': m = full ? mulTo(this.mPart, face, trTo(this.mTmp1, 0, -ly * 1.2 * amp)) : face; break
         case 'eyeOpen': m = face; visible &&= eyesOpen; break
         case 'eyeClosed': m = face; visible &&= !eyesOpen; break
-        case 'iris': m = mul(face, tr(lx * 6.5 * amp, -ly * 4.5 * amp)); visible &&= eyesOpen; break
+        case 'iris': m = mulTo(this.mPart, face, trTo(this.mTmp1, lx * 6.5 * amp, -ly * 4.5 * amp)); visible &&= eyesOpen; break
         case 'mouthClosed': {
           m = face
           const a = this.shapes.length ? closedA : 1 - openA
@@ -266,37 +303,43 @@ export class RigActor {
         }
         case 'mouthOpen':
           // 윗입술 선을 기준으로 아래로 벌어짐
-          m = mul(face, scaleAbout(0.78 + 0.17 * this.mouth, 0.22 + 0.5 * this.mouth, mx, my - 24))
+          m = mulTo(this.mPart, face, scaleAboutTo(this.mTmp1, 0.78 + 0.17 * this.mouth, 0.22 + 0.5 * this.mouth, mx, my - 24))
           visible &&= openA > 0.01
           it.sprite.alpha = openA
           break
         case 'hairBack':
           // 로비 lite 모드에서는 정수리 외곽선이 front 와 갈라지지 않게 head 에 고정
-          m = full ? mul(head, rotAbout(back * 0.3, hx, p.y + 40)) : head
+          m = full ? mulTo(this.mPart, head, rotAboutTo(this.mTmp1, back * 0.3, hx, p.y + 40)) : head
           break
         case 'hairSide': {
-          const [rx, ry] = p.root ?? [p.x + p.w / 2, p.y]
-          m = mul(head, rotAbout(side * 0.65, rx, ry))
+          const rx = p.root ? p.root[0] : p.x + p.w / 2
+          const ry = p.root ? p.root[1] : p.y
+          m = mulTo(this.mPart, head, rotAboutTo(this.mTmp1, side * 0.65, rx, ry))
           break
         }
         case 'bangs': {
-          const [rx, ry] = p.root ?? [p.x + p.w / 2, p.y]
-          m = mul(head, rotAbout(bang * 0.35, rx, ry))
+          const rx = p.root ? p.root[0] : p.x + p.w / 2
+          const ry = p.root ? p.root[1] : p.y
+          m = mulTo(this.mPart, head, rotAboutTo(this.mTmp1, bang * 0.35, rx, ry))
           break
         }
         case 'arm':
           // 턱 괸 손이 턱에서 떨어지지 않게 고개 이동과 같이 따라감
-          m = mul(body, mul(tr(headTx, headTy), rotAbout(armA, sx, sy)))
+          trTo(this.mTmp1, headTx, headTy)
+          rotAboutTo(this.mTmp2, armA, sx, sy)
+          mulTo(this.mTmp1, this.mTmp1, this.mTmp2)
+          m = mulTo(this.mPart, body, this.mTmp1)
           break
       }
       it.sprite.visible = visible
-      const f = mul(m, it.local)
-      finals.set(p.id, f)
-      it.sprite.setFromMatrix(new Matrix(f[0], f[1], f[2], f[3], f[4], f[5]))
-      if (it.mask && p.clip) {
-        const c = finals.get(p.clip)
-        if (c) it.mask.setFromMatrix(new Matrix(c[0], c[1], c[2], c[3], c[4], c[5]))
-      }
+      const f = mulTo(it.final, m, it.local)
+      this.scratchMatrix.set(f[0], f[1], f[2], f[3], f[4], f[5])
+      it.sprite.setFromMatrix(this.scratchMatrix)
+    }
+    for (const { mask, clip } of this.maskedItems) {
+      const c = clip.final
+      this.scratchMatrix.set(c[0], c[1], c[2], c[3], c[4], c[5])
+      mask.setFromMatrix(this.scratchMatrix)
     }
   }
 

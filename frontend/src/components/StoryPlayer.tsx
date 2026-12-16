@@ -6,7 +6,7 @@ import {
   fillText, isChoice, poseFor, shortName,
   type Scene, type ScriptChoice, type ScriptLine, type ScriptSay, type ScriptVars,
 } from '../lib/script'
-import { heroineArtCandidates } from './HeroineImage'
+import { artCacheKey, failedArtUrls, heroineArtCandidates, resolvedArtCache } from './HeroineImage'
 
 interface Props {
   scene: Scene
@@ -105,7 +105,7 @@ export default function StoryPlayer({ scene, vars, names, showHook = true, onFin
 
   return (
     <div className={`story bg-${scene.background ?? 'default'}`} onClick={advance}>
-      {artSrc && <img className="heroine-img story-art" src={artSrc} alt="" draggable={false} {...place('story.character')} />}
+      {artSrc && <img className="heroine-img story-art" src={artSrc} alt="" draggable={false} decoding="async" {...place('story.character')} />}
 
       {phase === 'lines' && choice && (
         <div className="story-choices" onClick={(e) => e.stopPropagation()}>
@@ -193,29 +193,37 @@ function useHeroineNames(): Record<string, string | null> {
   return names
 }
 
-const artCache = new Map<string, string | null>()
-
 /**
- * 표정 그림 주소. standing_{expr}.png → .svg → standing.png → standing.svg 순서로 먼저 불러 보고,
+ * 표정 그림 주소. standing_{expr}.webp → .png → .svg → standing.webp → .png → .svg 순서로 먼저 불러 보고,
  * 찾을 때까지는 앞 그림을 그대로 둬서 표정 바뀔 때 깜빡이지 않게 함.
+ * HeroineImage 와 같은 캐시(resolvedArtCache / failedArtUrls)를 공유함.
  */
 function useArt(code: string, pose: string): string | null {
-  const key = `${code}/${pose}`
-  const [src, setSrc] = useState<string | null>(() => artCache.get(key) ?? null)
+  const key = artCacheKey(code, pose)
+  const [src, setSrc] = useState<string | null>(() => resolvedArtCache.get(key) ?? null)
   useEffect(() => {
-    if (artCache.has(key)) {
-      const hit = artCache.get(key)
-      if (hit) setSrc(hit)
+    const cached = resolvedArtCache.get(key)
+    if (cached) {
+      setSrc(cached)
       return
     }
     let alive = true
     const list = heroineArtCandidates(code, pose)
     const tryAt = (i: number) => {
-      if (i >= list.length) { artCache.set(key, null); return }
+      let idx = i
+      while (idx < list.length && failedArtUrls.has(list[idx])) idx++
+      if (idx >= list.length) return
+      const url = list[idx]
       const img = new Image()
-      img.onload = () => { artCache.set(key, list[i]); if (alive) setSrc(list[i]) }
-      img.onerror = () => tryAt(i + 1)
-      img.src = list[i]
+      img.onload = () => {
+        resolvedArtCache.set(key, url)
+        if (alive) setSrc(url)
+      }
+      img.onerror = () => {
+        failedArtUrls.add(url)
+        tryAt(idx + 1)
+      }
+      img.src = url
     }
     tryAt(0)
     return () => { alive = false }

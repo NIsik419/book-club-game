@@ -9,7 +9,7 @@ export interface UnlockArt {
   color: string
   /** 어두운 화면에 빛나는 한 줄 대사 */
   catchphrase: string
-  /** true 면 public/assets/heroines/<code>/unlock.png (가로 CG)를 읽음. false 면 standing 그림 */
+  /** true 면 public/assets/heroines/<code>/unlock.webp (가로 CG)를 읽음. false 면 standing 그림 */
   cg: boolean
   /** 컷인 3장면. [x, y, zoom] = 그림 안 초점 위치(0~1 비율)와 확대 배율 */
   cutins: [Cutin, Cutin, Cutin]
@@ -67,5 +67,5 @@ export function loadFirstImage(urls: string[]): Promise<HTMLImageElement | null>
 
 export function unlockArtUrls(code: string, cg: boolean): string[] {
   const base = `/assets/heroines/${code}`
-  return [...(cg ? [`${base}/unlock.png`] : []), `${base}/standing.png`, `${base}/standing.svg`]
+  return [...(cg ? [`${base}/unlock.webp`] : []), `${base}/standing.webp`, `${base}/standing.svg`]
 }

@@ -11,11 +11,20 @@
 .holo-flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.3, 1.4, .5, 1); }
 .holo-card.show-back .holo-flip { transform: rotateY(180deg); }
 .holo-rot { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); border-radius: 12px; }
+.holo-card.tilting .holo-rot { will-change: transform; }
 .holo-face {
   position: absolute; inset: 0; border-radius: 12px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
   box-shadow: 0 12px 26px -12px rgba(0, 0, 0, .75);
 }
 .holo-sm .holo-face { border-radius: 9px; }
+/* 도감의 정적 썸네일(.holo-sm:not(.tilting))은 불필요한 3D 합성 레이어를 만들지 않음 */
+.holo-card.holo-sm:not(.tilting) { perspective: none; }
+.holo-card.holo-sm:not(.tilting) .holo-flip,
+.holo-card.holo-sm:not(.tilting) .holo-rot { transform-style: flat; transform: none; transition: none; }
+.holo-card.holo-sm:not(.tilting) .holo-face { backface-visibility: visible; -webkit-backface-visibility: visible; }
+.holo-card.holo-sm:not(.tilting) .holo-back { display: none; transform: none; }
+.holo-card.holo-sm:not(.tilting).show-back .holo-front { display: none; }
+.holo-card.holo-sm:not(.tilting).show-back .holo-back { display: grid; }
 .holo-front { background: linear-gradient(160deg, color-mix(in srgb, var(--genre) 55%, #1b1230), #120a1c 75%); }
 .holo-back { transform: rotateY(180deg); }
 
