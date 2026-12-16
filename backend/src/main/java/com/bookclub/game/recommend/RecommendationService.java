@@ -33,6 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -65,6 +66,9 @@ public class RecommendationService {
     static final String HEAD_HEROINE = "seoha";
     private static final Duration RESULT_TTL = Duration.ofMinutes(10);
     private static final Duration PARTIAL_RESULT_TTL = Duration.ofSeconds(30);
+    static final int NO_REPEAT_DAYS = 30;
+    /** 표지 조회 뒤 성인 도서로 걸러질 때를 대비해 더 뽑아 두는 수 */
+    private static final int SPARES = 3;
 
     /** 장르 → 장르 풀을 가져올 KDC 대분류. 받은 책은 class_no 로 다시 장르를 가른다 */
     static final Map<String, List<String>> POOL_KDCS = Map.of(
@@ -84,7 +88,9 @@ public class RecommendationService {
     private final UserBookRepository userBookRepository;
     private final UserHeroineRepository userHeroineRepository;
     private final PopularRecommendPolicy popularPolicy;
+    private final UserRecommendationLogRepository logRepository;
     private final TransactionTemplate readTx;
+    private final TransactionTemplate writeTx;
     private final int popularMin;
     private final int popularMax;
     private final Duration sourceTimeout;
@@ -101,6 +107,7 @@ public class RecommendationService {
                                  GenreRepository genreRepository, GenreMapper genreMapper,
                                  UserGenreScoreRepository scoreRepository, UserBookRepository userBookRepository,
                                  UserHeroineRepository userHeroineRepository, PopularRecommendPolicy popularPolicy,
+                                 UserRecommendationLogRepository logRepository,
                                  PlatformTransactionManager transactionManager,
                                  @Value("${recommend.popular-slots-min:2}") int popularMin,
                                  @Value("${recommend.popular-slots-max:3}") int popularMax,
@@ -116,6 +123,8 @@ public class RecommendationService {
         // 바깥 호출을 기다리는 동안 DB 커넥션을 잡지 않도록, DB 읽기만 짧은 트랜잭션으로 감싼다
         this.readTx = new TransactionTemplate(transactionManager);
         this.readTx.setReadOnly(true);
+        this.writeTx = new TransactionTemplate(transactionManager);
+        this.logRepository = logRepository;
         this.popularMin = Math.max(0, Math.min(popularMin, TOTAL));
         this.popularMax = Math.max(this.popularMin, Math.min(popularMax, TOTAL));
         this.totalTimeout = totalTimeout;
@@ -132,7 +141,11 @@ public class RecommendationService {
     public RecommendationResponse recommend(Long userId, Random random) {
         Budget budget = new Budget(sourceTimeout, totalTimeout);
         Context ctx = readTx.execute(tx -> context(userId));
-        return cached(ResultKey.of(userId, ctx), () -> compute(ctx, random, budget));
+        return cached(ResultKey.of(userId, ctx), () -> {
+            RecommendationResponse response = compute(ctx, random, budget);
+            record(userId, response.books().stream().map(RecommendedBook::isbn13).toList());
+            return response;
+        });
     }
 
     /**
@@ -172,16 +185,20 @@ public class RecommendationService {
 
         List<LibraryBook> recentPopular = new ArrayList<>();
         recentCalls.forEach(f -> recentPopular.addAll(budget.source(f, List.of(), "최근 인기대출")));
+        recentPopular.removeIf(b -> AdultBookFilter.isAdult(b.title(), null));
         Set<String> megaBest = new HashSet<>();
         recentPopular.forEach(b -> megaBest.add(b.isbn13()));
         Set<String> exclude = new HashSet<>(ctx.shelf);
         exclude.addAll(megaBest);
+        exclude.addAll(ctx.recent); // 30일 안에 추천한 책. 그러다 10권이 안 되면 아래에서 다시 허용
         Set<String> usedAuthors = new HashSet<>();
         List<Scored> taste = new ArrayList<>();
         Map<String, List<Scored>> leftovers = new LinkedHashMap<>();
+        Map<String, List<Candidate>> gathered = new LinkedHashMap<>();
         for (Map.Entry<String, Integer> e : slots.entrySet()) {
             String genre = e.getKey();
             List<Candidate> candidates = candidates(genre, ctx, calls.get(genre), budget);
+            gathered.put(genre, candidates);
             List<Scored> picked = RecommendationRanker.pick(candidates, genre, e.getValue(), year(), ctx.taste,
                     exclude, usedAuthors, random);
             picked.forEach(s -> exclude.add(s.candidate().isbn13()));
@@ -214,6 +231,7 @@ public class RecommendationService {
                 .collect(LinkedHashMap<String, LibraryBook>::new, (m, b) -> m.putIfAbsent(b.isbn13(), b), Map::putAll)
                 .values());
         Collections.shuffle(popularPool, random);
+        popularPool.sort(Comparator.comparing(b -> ctx.recent.contains(b.isbn13()))); // 최근에 안 낸 책 먼저
         List<RecommendedBook> popular = new ArrayList<>();
         Set<String> popularAuthors = new HashSet<>(usedAuthors);
         for (LibraryBook b : popularPool) {
@@ -223,18 +241,44 @@ public class RecommendationService {
             popular.add(toPopular(b, ctx));
         }
 
-        // 인기 칸이 비면 그 자리는 취향 쪽 남은 후보로 채운다 (정보나루가 꺼져 있을 때 등)
+        // 인기 칸이 비면 그 자리는 취향 쪽 남은 후보로 채운다 (정보나루가 꺼져 있을 때 등). 예비분까지 뽑아 둠
         List<RecommendedBook> tasteBooks = new ArrayList<>(taste.stream().map(s -> toTaste(s, ctx)).toList());
-        int shortfall = TOTAL - tasteBooks.size() - popular.size();
-        if (shortfall > 0) {
-            leftovers.values().stream().flatMap(List::stream)
-                    .filter(s -> exclude.add(s.candidate().isbn13()))
+        int wanted = TOTAL + SPARES - tasteBooks.size() - popular.size();
+        leftovers.values().stream().flatMap(List::stream)
+                .filter(s -> exclude.add(s.candidate().isbn13()))
+                .sorted(Comparator.comparingDouble(Scored::score).reversed())
+                .limit(wanted)
+                .forEach(s -> tasteBooks.add(toTaste(s, ctx)));
+        // 그래도 모자라면 최근에 추천했던 책을 다시 허용
+        wanted = TOTAL + SPARES - tasteBooks.size() - popular.size();
+        if (wanted > 0) {
+            Set<String> taken = new HashSet<>(ctx.shelf);
+            taken.addAll(megaBest);
+            tasteBooks.forEach(t -> taken.add(t.isbn13()));
+            popular.forEach(t -> taken.add(t.isbn13()));
+            gathered.entrySet().stream()
+                    .flatMap(e -> RecommendationRanker.rank(e.getValue(), e.getKey(), year(), ctx.taste, taken).stream())
+                    .filter(s -> taken.add(s.candidate().isbn13()))
                     .sorted(Comparator.comparingDouble(Scored::score).reversed())
-                    .limit(shortfall)
+                    .limit(wanted)
                     .forEach(s -> tasteBooks.add(toTaste(s, ctx)));
         }
-        List<RecommendedBook> books = enrich(interleave(tasteBooks, popular), budget);
-        return new RecommendationResponse(books, popular.size(), budget.partial);
+        List<RecommendedBook> ordered = interleave(
+                tasteBooks.subList(0, Math.min(tasteBooks.size(), TOTAL - popular.size())), popular);
+        if (tasteBooks.size() > TOTAL - popular.size()) {
+            ordered.addAll(tasteBooks.subList(TOTAL - popular.size(), tasteBooks.size()));
+        }
+        List<RecommendedBook> books = enrich(ordered, budget);
+        return new RecommendationResponse(books,
+                (int) books.stream().filter(b -> "POPULAR".equals(b.slot())).count(), budget.partial);
+    }
+
+    private void record(Long userId, List<String> isbns) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        writeTx.executeWithoutResult(tx -> {
+            logRepository.deleteOlderThan(userId, now.minusDays(NO_REPEAT_DAYS));
+            logRepository.saveAll(isbns.stream().map(i -> new UserRecommendationLog(userId, i, now)).toList());
+        });
     }
 
     /** 인기 칸을 3·6·9번째쯤에 끼움 */
@@ -255,6 +299,12 @@ public class RecommendationService {
      * 둘 다 안 되면 카카오 장르 검색 첫 결과 중 서재에 없는 책 (예전 방식).
      */
     public Optional<RecommendationCard> cardForHeroine(Long userId, Heroine heroine) {
+        Optional<RecommendationCard> card = pickCard(userId, heroine);
+        card.ifPresent(c -> record(userId, List.of(c.isbn13())));
+        return card;
+    }
+
+    private Optional<RecommendationCard> pickCard(Long userId, Heroine heroine) {
         Random random = ThreadLocalRandom.current();
         Budget budget = new Budget(sourceTimeout, totalTimeout);
         Genre genre = heroine.getGenre();
@@ -264,28 +314,43 @@ public class RecommendationService {
             if (kdc != null) {
                 List<LibraryBook> pop = new ArrayList<>(
                         budget.source(sources.recentPopular(kdc), List.<LibraryBook>of(), "최근 인기대출").stream()
-                                .filter(b -> !ctx.shelf.contains(b.isbn13())).toList());
+                                .filter(b -> !ctx.shelf.contains(b.isbn13()) && !ctx.recent.contains(b.isbn13()))
+                                .filter(b -> !AdultBookFilter.isAdult(b.title(), null))
+                                .toList());
                 Collections.shuffle(pop, random);
                 for (LibraryBook b : pop.subList(0, Math.min(3, pop.size()))) {
-                    Optional<BookInfo> info = lookup(b.isbn13(), budget);
+                    Optional<BookInfo> info = lookup(b.isbn13(), budget).filter(RecommendationService::allowed);
                     if (info.isPresent()) return Optional.of(card(info.get(), genre, heroine.getCode()));
                 }
             }
         }
-        Set<String> exclude = new HashSet<>(ctx.shelf);
         GenreCalls calls = request(genre.getCode(), ctx);
-        List<Scored> picked = RecommendationRanker.pick(candidates(genre.getCode(), ctx, calls, budget),
-                genre.getCode(), 1, year(), ctx.taste, exclude, new HashSet<>(), random);
+        List<Candidate> candidates = candidates(genre.getCode(), ctx, calls, budget);
+        Set<String> exclude = new HashSet<>(ctx.shelf);
+        exclude.addAll(ctx.recent);
+        List<Scored> picked = RecommendationRanker.pick(candidates, genre.getCode(), 1, year(), ctx.taste,
+                exclude, new HashSet<>(), random);
+        if (picked.isEmpty()) { // 다 최근에 추천한 책이면 다시 허용
+            picked = RecommendationRanker.pick(candidates, genre.getCode(), 1, year(), ctx.taste,
+                    ctx.shelf, new HashSet<>(), random);
+        }
         if (!picked.isEmpty()) {
             Candidate c = picked.get(0).candidate();
             Optional<BookInfo> info = lookup(c.isbn13(), budget);
-            return Optional.of(new RecommendationCard(c.isbn13(), c.title(), c.author(),
-                    info.map(BookInfo::cover).orElse(null), genre.getName(), heroine.getCode()));
+            if (info.isEmpty() || allowed(info.get())) {
+                return Optional.of(new RecommendationCard(c.isbn13(), c.title(), c.author(),
+                        info.map(BookInfo::cover).orElse(null), genre.getName(), heroine.getCode()));
+            }
         }
         return budget.source(calls.keyword(), List.<BookInfo>of(), "카카오 검색").stream()
-                .filter(b -> !ctx.shelf.contains(b.isbn13()))
+                .filter(x -> !ctx.shelf.contains(x.isbn13()) && allowed(x))
+                .sorted(Comparator.comparing(x -> ctx.recent.contains(x.isbn13())))
                 .findFirst()
-                .map(b -> card(b, genre, heroine.getCode()));
+                .map(x -> card(x, genre, heroine.getCode()));
+    }
+
+    private static boolean allowed(BookInfo b) {
+        return !AdultBookFilter.isAdult(b.title(), b.description());
     }
 
     private static RecommendationCard card(BookInfo b, Genre genre, String heroineCode) {
@@ -338,6 +403,7 @@ public class RecommendationService {
             int i = 0;
             for (BookInfo b : budget.source(calls.keyword(), List.<BookInfo>of(), "카카오 검색")) {
                 sources.remember(b);
+                if (AdultBookFilter.isAdult(b.title(), b.description())) continue;
                 // 스텁처럼 카테고리를 주는 경우엔 장르가 다른 책을 거름. 카카오는 카테고리가 없어서 검색어를 믿음
                 Optional<Genre> g = genreMapper.map(b.categoryName());
                 if (g.isPresent() && !g.get().getCode().equals(genreCode)) continue;
@@ -345,6 +411,7 @@ public class RecommendationService {
                         genreCode, CandidateSource.KEYWORD, null, i++, null));
             }
         }
+        out.removeIf(c -> AdultBookFilter.isAdult(c.title(), null));
         return out;
     }
 
@@ -372,9 +439,10 @@ public class RecommendationService {
     private List<RecommendedBook> enrich(List<RecommendedBook> books, Budget budget) {
         List<CompletableFuture<Optional<BookInfo>>> calls = books.stream().map(b -> sources.lookup(b.isbn13())).toList();
         List<RecommendedBook> out = new ArrayList<>();
-        for (int i = 0; i < books.size(); i++) {
+        for (int i = 0; i < books.size() && out.size() < TOTAL; i++) {
             RecommendedBook b = books.get(i);
             Optional<BookInfo> info = budget.total(calls.get(i), Optional.empty(), "ISBN 조회");
+            if (info.isPresent() && AdultBookFilter.isAdult(info.get().title(), info.get().description())) continue;
             out.add(new RecommendedBook(b.isbn13(),
                     info.map(BookInfo::title).filter(t -> !t.isBlank()).orElse(b.title()),
                     info.map(BookInfo::author).filter(t -> !t.isBlank()).orElse(b.author()),
@@ -442,11 +510,12 @@ public class RecommendationService {
             if (uh.isUnlocked()) unlocked.put(uh.getHeroine().getGenre().getCode(), uh.getHeroine().getCode());
         }
         return new Context(genres, scores, read, userBookRepository.findAllIsbnByUserId(userId),
-                new UserTaste(liked, disliked), unlocked);
+                new UserTaste(liked, disliked), unlocked,
+                logRepository.findIsbnsSince(userId, LocalDateTime.now(clock).minusDays(NO_REPEAT_DAYS)));
     }
 
     record Context(Map<String, Genre> genres, Map<String, Integer> scores, List<UserBook> read, Set<String> shelf,
-                   UserTaste taste, Map<String, String> unlockedByGenre) {
+                   UserTaste taste, Map<String, String> unlockedByGenre, Set<String> recent) {
     }
 
     private int year() {

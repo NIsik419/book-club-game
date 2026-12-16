@@ -155,6 +155,27 @@ class RecommendationIntegrationTest {
     }
 
     @Test
+    void 최근_30일_안에_추천한_책은_다시_안_나온다() throws Exception {
+        List<LibraryBook> pool = IntStream.rangeClosed(1, 100)
+                .mapToObj(i -> lb("p" + i, "소설 " + (char) ('가' + i * 28), "작가" + i, "813.7", i)).toList();
+        when(libraryClient.popularLoans(any(), any(), eq("8"), eq(1), anyInt())).thenReturn(pool);
+
+        List<String> first = isbns(recommend());
+        service.clearCaches(); // 10분 결과 캐시가 끝난 상황
+        List<String> second = isbns(recommend());
+
+        assertThat(second).hasSize(10).doesNotContainAnyElementsOf(first);
+    }
+
+    @Test
+    void 후보가_다_최근_추천이면_다시_내서_칸을_채운다() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            assertThat(isbns(recommend()).size()).isGreaterThanOrEqualTo(8);
+            service.clearCaches();
+        }
+    }
+
+    @Test
     void 같은_요청을_또_해도_정보나루는_캐시에서() throws Exception {
         when(libraryClient.popularLoans(any(), any(), nullable(String.class), anyInt())).thenReturn(List.of());
         when(libraryClient.popularLoans(any(), any(), nullable(String.class), anyInt(), anyInt())).thenReturn(List.of());
