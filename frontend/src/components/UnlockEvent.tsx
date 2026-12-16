@@ -108,7 +108,14 @@ function Reveal({ h, bookTitle, onTapEnd }: { h: UnlockedHeroine; bookTitle: str
       })
       go(q('.u-bar'), [{ opacity: 0, transform: 'skewX(-24deg) translateX(80px)' }, { opacity: 1, transform: 'skewX(-24deg)' }], 450, { delay: 650 })
       go(q('.u-plate'), [{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], 500, { delay: 770 })
-      go(q('.u-hint'), [{ opacity: 0 }, { opacity: 1 }], 400, { delay: 1500 })
+      const hint = q('.u-hint')
+      hint?.classList.remove('on')
+      const hintAnim = go(hint, [{ opacity: 0 }, { opacity: 0.4 }], 400, { delay: 1500, fill: 'backwards' })
+      if (hintAnim && hint) {
+        hintAnim.onfinish = () => {
+          if (alive) hint.classList.add('on')
+        }
+      }
     }
     skipRef.current = () => {
       if (sceneRef.current === 'full' || skipped) return
