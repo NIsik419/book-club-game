@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>폰 가로 크기로 데모 보기</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2b211b; }
+  body { display: flex; align-items: flex-start; justify-content: flex-start; }
+  iframe { width: 844px; height: 390px; border: 0; background: #fff; display: block; }
+</style>
+</head>
+<body>
+<!-- 데스크톱에서 /demo 를 폰 가로(844x390) 크기로 확인할 때 쓰는 틀. 같은 사이트 안의 /demo 주소만 엶 -->
+<iframe id="f" title="데모"></iframe>
+<script>
+  const p = new URLSearchParams(location.search).get('path') || '/demo'
+  document.getElementById('f').src = /^\/demo(\/[\w\-\/]*)?$/.test(p) ? p : '/demo'
+</script>
+</body>
+</html>
