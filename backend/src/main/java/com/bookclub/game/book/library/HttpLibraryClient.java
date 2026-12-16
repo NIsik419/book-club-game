@@ -3,6 +3,7 @@ package com.bookclub.game.book.library;
 import com.bookclub.game.book.client.BookApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -42,6 +43,7 @@ public class HttpLibraryClient implements LibraryClient {
     private final RestClient restClient;
     private final String authKey;
 
+    @Autowired // 생성자가 2개라 Spring 이 쓸 것을 지정해야 함 (아래 것은 테스트용)
     public HttpLibraryClient(@Value("${library.base-url:http://data4library.kr/api}") String baseUrl,
                              @Value("${library.api-key:}") String authKey) {
         this(baseUrl, authKey, Duration.ofSeconds(3), Duration.ofSeconds(8));
