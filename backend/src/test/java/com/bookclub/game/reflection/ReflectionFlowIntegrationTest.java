@@ -77,6 +77,37 @@ class ReflectionFlowIntegrationTest {
     }
 
     @Test
+    void 독후감_건너뛰기는_그책어땠어_선택지와_기본점수() throws Exception {
+        long userBookId = register("9790000000021");
+
+        JsonNode reply = json(post("/api/user-books/" + userBookId + "/reflection/skip"), 201);
+        assertThat(reply.get("heroineCode").asText()).isEqualTo("seoha");
+        assertThat(reply.get("skipped").asBoolean()).isTrue();
+        assertThat(reply.get("lines").get(reply.get("lines").size() - 1).get("text").asText()).isEqualTo("그 책 어땠어?");
+        assertThat(reply.get("choices")).hasSize(3);
+        assertThat(reply.get("choices").get(0).has("tone")).isFalse();
+
+        // 건너뛴 뒤엔 독후감도, 다시 건너뛰기도 안 됨 (책당 1회)
+        json(post("/api/user-books/" + userBookId + "/reflection").content("{\"text\":\"" + TEXT + "\"}"), 409);
+        json(post("/api/user-books/" + userBookId + "/reflection/skip"), 409);
+
+        JsonNode chosen = json(post("/api/reflections/" + reply.get("reflectionId").asLong() + "/choice")
+                .content("{\"choiceId\":2}"), 200);
+        assertThat(chosen.get("affectionDelta").asInt()).isBetween(0, 2);
+        assertThat(chosen.get("reaction").get("text").asText()).isNotBlank();
+
+        JsonNode again = json(get("/api/user-books/" + userBookId + "/reflection"), 200);
+        assertThat(again.get("skipped").asBoolean()).isTrue();
+        assertThat(again.get("status").asText()).isEqualTo("CHOSEN");
+    }
+
+    @Test
+    void 읽을_책은_건너뛰기도_안됨() throws Exception {
+        JsonNode res = json(post("/api/books/want").content("{\"isbn13\":\"9790000000022\"}"), 201);
+        json(post("/api/user-books/" + res.get("id").asLong() + "/reflection/skip"), 400);
+    }
+
+    @Test
     void 짧은_독후감은_거절() throws Exception {
         long userBookId = register("9790000000021");
         json(post("/api/user-books/" + userBookId + "/reflection").content("{\"text\":\"재밌었다\"}"), 400);

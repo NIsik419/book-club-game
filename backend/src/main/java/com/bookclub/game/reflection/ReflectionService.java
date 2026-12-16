@@ -113,9 +113,41 @@ public class ReflectionService {
                         .orElseThrow(() -> ApiException.notFound("USER_BOOK_NOT_FOUND", "서재에 없는 책이에요."));
                 BookReflection saved = reflectionRepository.saveAndFlush(new BookReflection(userId, userBook,
                         draft.prompt().heroineCode(), text, draft.hash(), draft.sloppy(), finalStatus, toJson(finalReply), null));
-                return new ReflectionResponse(saved.getId(), draft.prompt().heroineCode(), finalReply.lines(), choiceViews(finalReply));
+                return new ReflectionResponse(saved.getId(), draft.prompt().heroineCode(), false, finalReply.lines(),
+                        choiceViews(finalReply));
             });
         } catch (DataIntegrityViolationException e) { // 답장을 기다리는 사이 같은 독후감이 먼저 저장됨 (unique user_book_id)
+            throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
+        }
+    }
+
+    /**
+     * 독후감 없이 넘어가기. LLM 은 안 부르고(무료 한도 아낌) 고정 "그 책 어땠어?" 대사 + 선택지 3개.
+     * 받는 부원·말투 3개 고르는 규칙은 독후감과 같고, 호감도는 {@link AffectionPolicy#skipDelta} 로 기본 점수만.
+     */
+    @Transactional
+    public ReflectionResponse skip(Long userId, Long userBookId) {
+        UserBook userBook = userBookRepository.findByIdAndUserId(userBookId, userId)
+                .orElseThrow(() -> ApiException.notFound("USER_BOOK_NOT_FOUND", "서재에 없는 책이에요."));
+        if (userBook.getStatus() != UserBookStatus.READ) {
+            throw ApiException.badRequest("BOOK_NOT_READ", "다 읽은 책에만 독후감을 쓸 수 있어요.");
+        }
+        BookReflection existing = reflectionRepository.findByUserBookId(userBookId).orElse(null);
+        if (existing != null) {
+            if (existing.getStatus() != ReflectionStatus.FALLBACK) {
+                throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
+            }
+            reflectionRepository.delete(existing);
+            reflectionRepository.flush();
+        }
+        UserHeroine receiver = pickReceiver(userId, userBook.getBook());
+        List<Tone> tones = policy.pickTones(receiver.getHeroine().getCode(), ThreadLocalRandom.current());
+        ReflectionReply reply = skipReply(userBook.getBook().getTitle(), tones);
+        try {
+            BookReflection saved = reflectionRepository.saveAndFlush(
+                    BookReflection.skipped(userId, userBook, receiver.getHeroine().getCode(), toJson(reply)));
+            return new ReflectionResponse(saved.getId(), saved.getHeroineCode(), true, reply.lines(), choiceViews(reply));
+        } catch (DataIntegrityViolationException e) {
             throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
         }
     }
@@ -170,9 +202,10 @@ public class ReflectionService {
         String bookGenre = book.getGenre() == null ? null : book.getGenre().getCode();
         int t = policy.toneWeight(r.getHeroineCode(), choice.tone());
         double f = policy.bookFit(uh.getHeroine().getGenre().getCode(), bookGenre, false); // TODO: 그 히로인이 추천한 책이면 1.8
-        double q = policy.quality(r.isSloppy(), reply.quality().specific(), reply.quality().onBook());
+        int raw = r.isSkipped() ? policy.skipDelta(t, f)
+                : policy.delta(t, f, policy.quality(r.isSloppy(), reply.quality().specific(), reply.quality().onBook()));
 
-        AffectionService.Result result = affectionService.grantReflection(uh, policy.delta(t, f, q), r.getId());
+        AffectionService.Result result = affectionService.grantReflection(uh, raw, r.getId());
         r.choose(choiceId, result.granted());
         AffectionStage stage = result.stageAfter();
         AffectionStage next = stage.next();
@@ -187,7 +220,7 @@ public class ReflectionService {
                 .orElseThrow(() -> ApiException.notFound("REFLECTION_NOT_FOUND", "아직 독후감을 보내지 않았어요."));
         ReflectionReply reply = fromJson(r.getLlmOutput());
         boolean chosen = r.getStatus() == ReflectionStatus.CHOSEN;
-        return new ReflectionDetailResponse(r.getId(), r.getHeroineCode(), r.getText(), r.getStatus().name(),
+        return new ReflectionDetailResponse(r.getId(), r.getHeroineCode(), r.isSkipped(), r.getText(), r.getStatus().name(),
                 reply.lines(), choiceViews(reply), r.getChosenChoiceId(),
                 chosen ? reply.choices().get(r.getChosenChoiceId()).reaction() : null, r.getAffectionDelta());
     }
@@ -246,6 +279,25 @@ public class ReflectionService {
         }, new ReflectionReply.Line("normal", "그렇구나. 얘기해 줘서 고마워."))).toList();
         return new ReflectionReply(List.of(new ReflectionReply.Line("smile", "독후감 잘 읽었어. 고마워!")),
                 choices, new ReflectionReply.Quality(1, 1));
+    }
+
+    /** 독후감 없이 넘어갈 때 쓰는 고정 답장. 선택지는 말투마다 한 문장 */
+    static ReflectionReply skipReply(String bookTitle, List<Tone> tones) {
+        List<ReflectionReply.Choice> choices = tones.stream().map(t -> switch (t) {
+            case DEEP -> new ReflectionReply.Choice(t, "생각할 거리가 많은 책이었어.",
+                    new ReflectionReply.Line("smile", "그치? 다음에 시간 될 때 어떤 부분이 남았는지 꼭 들려줘."));
+            case QUESTION -> new ReflectionReply.Choice(t, "너도 이 책 읽어 봤어?",
+                    new ReflectionReply.Line("normal", "응, 나도 읽어 봤어. 같이 얘기해 보면 재밌겠다."));
+            case PLAYFUL -> new ReflectionReply.Choice(t, "솔직히 반은 졸면서 읽었어 ㅋㅋ",
+                    new ReflectionReply.Line("surprised", "에이, 그래도 끝까지 읽은 게 어디야."));
+            case PERSONAL -> new ReflectionReply.Choice(t, "읽다 보니 내 얘기 같더라.",
+                    new ReflectionReply.Line("shy", "그런 책 만나면 좀 오래 남지. 말해 줘서 고마워."));
+            case CHALLENGE -> new ReflectionReply.Choice(t, "기대보다는 좀 별로였어.",
+                    new ReflectionReply.Line("serious", "그럴 수도 있지. 어디가 아쉬웠는지는 궁금하네."));
+        }).toList();
+        String title = bookTitle == null || bookTitle.isBlank() ? "그 책" : "『" + bookTitle + "』";
+        return new ReflectionReply(List.of(new ReflectionReply.Line("smile", title + " 다 읽었구나!"),
+                new ReflectionReply.Line("normal", "그 책 어땠어?")), choices, new ReflectionReply.Quality(0, 0));
     }
 
     private static List<ChoiceView> choiceViews(ReflectionReply reply) {

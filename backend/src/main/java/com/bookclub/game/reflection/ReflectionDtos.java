@@ -21,8 +21,8 @@ public final class ReflectionDtos {
     public record ChoiceView(int id, String text) {
     }
 
-    public record ReflectionResponse(Long reflectionId, String heroineCode, List<ReflectionReply.Line> lines,
-                                     List<ChoiceView> choices) {
+    public record ReflectionResponse(Long reflectionId, String heroineCode, boolean skipped,
+                                     List<ReflectionReply.Line> lines, List<ChoiceView> choices) {
     }
 
     /** stage 0~5. 단계를 넘었으면 stageUp=true, 새로 받은 카드는 newCards (보통 0~1장) */
@@ -32,7 +32,7 @@ public final class ReflectionDtos {
     }
 
     /** 서재 상세에서 다시 보기 */
-    public record ReflectionDetailResponse(Long reflectionId, String heroineCode, String text, String status,
+    public record ReflectionDetailResponse(Long reflectionId, String heroineCode, boolean skipped, String text, String status,
                                            List<ReflectionReply.Line> lines, List<ChoiceView> choices,
                                            Integer chosenChoiceId, ReflectionReply.Line reaction,
                                            Integer affectionDelta) {

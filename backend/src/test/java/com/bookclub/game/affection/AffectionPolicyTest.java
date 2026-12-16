@@ -70,4 +70,17 @@ class AffectionPolicyTest {
         assertThat(p.level(50)).isEqualTo(2);
         assertThat(p.level(100)).isEqualTo(3);
     }
+
+    @Test
+    void 건너뛰기는_최대_2점이고_독후감보다_많지_않다() {
+        assertThat(p.skipDelta(p.toneWeight("chaerin", Tone.CHALLENGE), 1.5)).isEqualTo(2);
+        assertThat(p.skipDelta(p.toneWeight("chaerin", Tone.PERSONAL), 1.5)).isEqualTo(1);
+        assertThat(p.skipDelta(p.toneWeight("jiwoo", Tone.PLAYFUL), 1.5)).isEqualTo(0);
+        for (Tone t : Tone.values()) {
+            for (double f : new double[]{0.7, 1.0, 1.5, 1.8}) {
+                int w = p.toneWeight("soeun", t);
+                assertThat(p.skipDelta(w, f)).isLessThanOrEqualTo(p.delta(w, f, 0.8)).isBetween(0, 2);
+            }
+        }
+    }
 }

@@ -444,3 +444,55 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 .demo-pill { padding: 1px 8px; font-size: 10px; border-radius: 999px; background: rgba(74, 47, 34, .45); color: #fff; border: none; letter-spacing: .05em; }
 .demo-menu { margin-top: 6px; width: min(300px, 86vw); background: var(--paper); border-radius: var(--radius); padding: 12px 14px 4px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 13px; color: var(--ink); }
 .demo-menu p { margin: 0; line-height: 1.5; }
+
+/* ── 독후감 → 답장 → 선택지 (ReflectionStep) ── */
+.reflect { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: left; }
+.reflect-stage { position: relative; width: 100%; height: 210px; display: flex; justify-content: center; align-items: flex-end; overflow: hidden;
+  border-radius: var(--radius); background: radial-gradient(ellipse 60% 70% at 50% 100%, rgba(217,137,59,.22), transparent 70%); }
+.reflect-art { height: 260px; max-width: none; object-fit: contain; object-position: top; margin-bottom: -56px; animation: reflect-in .35s ease-out; }
+.reflect-art.expr-surprised, .reflect-art.expr-excited { animation: reflect-hop .35s ease-out; }
+.reflect-talk { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.reflect-bubble { position: relative; display: block; width: 100%; text-align: left; background: #fff; border: 2px solid var(--accent); border-radius: var(--radius);
+  padding: 10px 12px 12px; font-size: 15px; line-height: 1.5; color: var(--ink); min-height: 64px; }
+.reflect-bubble:disabled { opacity: 1; cursor: default; }
+.reflect-bubble strong { display: block; color: var(--accent); font-size: 13px; margin-bottom: 2px; }
+.reflect-bubble span { display: block; animation: reflect-in .25s ease-out; }
+.reflect-bubble.is-waiting span { animation: reflect-dots 1s steps(3) infinite; }
+.reflect-next { position: absolute; right: 10px; bottom: 6px; font-size: 10px; color: var(--accent); font-style: normal; animation: reflect-bob 1s ease-in-out infinite; }
+.reflect-wait { margin: 0; font-size: 13px; text-align: center; }
+.reflect-write textarea { width: 100%; resize: none; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 1px solid #d8c8b4; background: var(--paper); color: var(--ink); }
+.reflect-meta { display: flex; justify-content: flex-end; font-size: 12px; margin: 2px 0 6px; }
+.reflect-meta .warn { color: var(--wood-light); }
+.reflect-write .row { justify-content: flex-end; }
+.reflect-choices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.reflect-choices button { width: 100%; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--accent); background: var(--paper); font-size: 15px;
+  animation: reflect-in .3s ease-out both; }
+.reflect-choices li:nth-child(2) button { animation-delay: .06s; }
+.reflect-choices li:nth-child(3) button { animation-delay: .12s; }
+.reflect-choices button:not(:disabled):hover { background: #fff1de; }
+.reflect-result { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.reflect-result p { margin: 0; }
+.reflect-gain { font-size: 15px; }
+.reflect-gain b { font-size: 34px; color: var(--accent); animation: pop .6s ease-out; display: inline-block; margin-left: 4px; }
+.reflect-bar { width: 100%; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.reflect-bar i { display: block; height: 100%; background: var(--accent); transition: width .8s ease-out; }
+.reflect-stageup { color: var(--wood-light); font-size: 14px; }
+.reflect-summary { width: 100%; text-align: left; margin-top: 8px; }
+.reflect-summary h3 { font-size: 15px; margin: 0 0 4px; }
+.reflect-line { margin: 4px 0; padding: 8px 10px; background: #fff; border-radius: 10px; border: 1px solid #ecd9c0; font-size: 14px; }
+.reflect-mine { margin: 4px 0 4px 24px; padding: 8px 10px; background: #fff1de; border-radius: 10px; font-size: 14px; }
+@keyframes reflect-in { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes reflect-hop { 40% { transform: translateY(-4%) } }
+@keyframes reflect-bob { 50% { transform: translateY(2px) } }
+@keyframes reflect-dots { 0% { opacity: .3 } 100% { opacity: 1 } }
+/* 폰 가로: 그림은 왼쪽, 말풍선·선택지는 오른쪽 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .reflect { flex-direction: row; align-items: stretch; }
+  .reflect-stage { width: 34%; height: auto; min-height: 240px; flex: none; }
+  .reflect-art { height: 300px; margin-bottom: -70px; }
+  .reflect-talk { flex: 1; }
+  .reflect-write textarea { height: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reflect-art, .reflect-bubble span, .reflect-choices button, .reflect-next, .reflect-gain b { animation: none; }
+}

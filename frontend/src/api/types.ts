@@ -164,3 +164,52 @@ export interface CardCollection {
   total: number
   heroines: HeroineCards[]
 }
+
+// ---- 독후감 → 부원 답장 + 선택지 3개 → 호감도
+export type Expr = 'normal' | 'smile' | 'surprised' | 'shy' | 'serious' | 'tired' | 'excited'
+
+export interface ReplyLine {
+  expr: Expr | string
+  text: string
+}
+
+/** 선택지는 id 와 문장만 (말투 태그·점수는 서버에만) */
+export interface ReflectionChoice {
+  id: number
+  text: string
+}
+
+export interface ReflectionResponse {
+  reflectionId: number
+  heroineCode: string
+  /** 독후감 없이 "그 책 어땠어?" 로 넘어간 경우 */
+  skipped: boolean
+  lines: ReplyLine[]
+  choices: ReflectionChoice[]
+}
+
+export interface ChooseResponse {
+  reaction: ReplyLine
+  affectionDelta: number
+  affectionAfter: number
+  stageUp: boolean
+  /** 0~5 */
+  stage: number
+  stageName: string
+  nextThreshold: number | null
+  newCards: CardView[]
+}
+
+export interface ReflectionDetail {
+  reflectionId: number
+  heroineCode: string
+  skipped: boolean
+  text: string
+  /** ANSWERED | CHOSEN | FALLBACK */
+  status: string
+  lines: ReplyLine[]
+  choices: ReflectionChoice[]
+  chosenChoiceId: number | null
+  reaction: ReplyLine | null
+  affectionDelta: number | null
+}

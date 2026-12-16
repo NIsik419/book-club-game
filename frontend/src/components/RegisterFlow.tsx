@@ -4,9 +4,10 @@ import type { BookSearchItem, RegisterBookResponse } from '../api/types'
 import BookCover from './BookCover'
 import ScoreBar from './ScoreBar'
 import Stars from './Stars'
+import ReflectionStep from './ReflectionStep'
 import UnlockEvent from './UnlockEvent'
 
-export type Step = 'search' | 'rate' | 'result' | 'unlock'
+export type Step = 'search' | 'rate' | 'result' | 'unlock' | 'reflect'
 
 /** 튜토리얼 말풍선을 고를 때 쓰는 지금 상태 */
 export interface GuideContext {
@@ -24,7 +25,7 @@ interface Props {
   onFinished: (result: RegisterBookResponse | null) => void
 }
 
-/** 책 등록: 알라딘 검색 → 선택 → 별점 + 한 줄 리뷰 → 점수 애니메이션 → (해금 시) 첫 만남 스토리 */
+/** 책 등록: 책 검색 → 선택 → 별점 + 한 줄 리뷰 → 점수 애니메이션 → (해금 시) 첫 만남 스토리 → 독후감(또는 건너뛰기) → 선택지 3개 */
 export default function RegisterFlow({ initialBook, guide, onFinished }: Props) {
   const [step, setStep] = useState<Step>(initialBook ? 'rate' : 'search')
   const [query, setQuery] = useState('')
@@ -128,14 +129,19 @@ export default function RegisterFlow({ initialBook, guide, onFinished }: Props) 
             <p className="muted">이 책은 아직 담당 부원이 없는 장르라 점수가 없어요.</p>
           )}
           <button className="primary" onClick={() =>
-            result.unlockedHeroines.length > 0 ? setStep('unlock') : onFinished(result)}>
-            {result.unlockedHeroines.length > 0 ? '어? 누가 온다…' : '확인'}
+            setStep(result.unlockedHeroines.length > 0 ? 'unlock' : 'reflect')}>
+            {result.unlockedHeroines.length > 0 ? '어? 누가 온다…' : '다음'}
           </button>
         </div>
       )}
 
       {step === 'unlock' && result && (
-        <UnlockEvent heroines={result.unlockedHeroines} bookTitle={result.userBook.title} onDone={() => onFinished(result)} />
+        <UnlockEvent heroines={result.unlockedHeroines} bookTitle={result.userBook.title} onDone={() => setStep('reflect')} />
+      )}
+
+      {step === 'reflect' && result && (
+        <ReflectionStep userBookId={result.userBook.id} bookTitle={result.userBook.title} genreCode={result.genreCode}
+                        onDone={() => onFinished(result)} />
       )}
     </div>
   )

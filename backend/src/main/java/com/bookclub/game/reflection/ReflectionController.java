@@ -22,6 +22,13 @@ public class ReflectionController {
         return reflectionService.write(authUser.id(), userBookId, request.text());
     }
 
+    /** 독후감 없이 넘어가기: LLM 안 부르고 "그 책 어땠어?" + 선택지 3개, 호감도는 기본 점수만 */
+    @PostMapping("/user-books/{userBookId}/reflection/skip")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReflectionResponse skip(@AuthenticationPrincipal AuthUser authUser, @PathVariable Long userBookId) {
+        return reflectionService.skip(authUser.id(), userBookId);
+    }
+
     @GetMapping("/user-books/{userBookId}/reflection")
     public ReflectionDetailResponse get(@AuthenticationPrincipal AuthUser authUser, @PathVariable Long userBookId) {
         return reflectionService.get(authUser.id(), userBookId);

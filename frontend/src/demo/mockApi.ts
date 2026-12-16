@@ -1,7 +1,8 @@
 import { apiUrl } from '../api/client'
 import type {
-  BookSearchItem, CardCollection, CardView, ChatMessage, GenreScore, HeroineCards, HeroineDetail, HeroineState, Me,
-  RecommendationCard, RegisterBookResponse, UserBook, UserBookStatus,
+  BookSearchItem, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineCards, HeroineDetail,
+  HeroineState, Me, RecommendationCard, ReflectionDetail, ReflectionResponse, RegisterBookResponse, ReplyLine, UserBook,
+  UserBookStatus,
 } from '../api/types'
 
 /**
@@ -184,7 +185,16 @@ interface ShelfRow {
   id: number; isbn13: string; status: UserBookStatus; rating: number | null; review: string | null
   pointsEarned: number; readAt: string | null; recommendedBy: string | null; createdAt: string
 }
+type Tone = 'DEEP' | 'QUESTION' | 'PLAYFUL' | 'PERSONAL' | 'CHALLENGE'
+interface ReflectionRow {
+  id: number; userBookId: number; heroine: string; text: string; skipped: boolean
+  lines: ReplyLine[]; choices: { tone: Tone; text: string; reaction: ReplyLine }[]
+  chosen: number | null; delta: number | null
+  /** 고른 날 (하루 상한 계산용) */
+  day?: string
+}
 interface DemoState {
+  reflections: ReflectionRow[]
   me: { id: number; email: string; nickname: string; prologueSeen: boolean; tutorialDone: boolean } | null
   scores: Record<string, number>
   heroines: Record<string, HeroineRow>
@@ -206,6 +216,7 @@ function freshState(): DemoState {
     shelf: [],
     chat: {},
     cards: {},
+    reflections: [],
     seq: 1,
   }
 }
@@ -450,6 +461,139 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 // ---- 라우팅
 
 type Handler = (m: RegExpMatchArray, body: any, url: URL) => unknown
+// ---- 독후감 → 답장 + 선택지 3개 → 호감도 (backend ReflectionService / AffectionPolicy 와 같은 규칙, 대사는 고정)
+
+const TONES: Tone[] = ['DEEP', 'QUESTION', 'PLAYFUL', 'PERSONAL', 'CHALLENGE']
+/** 말투 선호표 (AffectionPolicy.TONE_WEIGHTS 와 같음) */
+const TONE_WEIGHTS: Record<string, number[]> = {
+  seoha: [3, 1, 1, 2, 1], chaerin: [1, 2, 1, 0, 3], ara: [1, 2, 3, 1, 0], jiwoo: [2, 1, -1, 3, -1],
+  soeun: [1, 3, -1, 0, 2], history: [2, 3, 0, 1, 1], otaku: [2, 1, 2, 3, 1], business: [1, 1, 0, 2, 2],
+}
+const toneWeight = (h: string, t: Tone) => (TONE_WEIGHTS[h] ?? [1, 1, 1, 1, 1])[TONES.indexOf(t)]
+const DAILY_CAP = 10
+const SKIP_MAX = 2
+
+/** 좋아하는 말투 1 + 보통 1 + 별로 1, 섞어서 */
+function pickTones(h: string): Tone[] {
+  const rand = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
+  const ws = TONES.map((t) => toneWeight(h, t))
+  const max = Math.max(...ws)
+  const min = Math.min(...ws)
+  const liked = rand(TONES.filter((t) => toneWeight(h, t) === max))
+  const rest = TONES.filter((t) => t !== liked)
+  const disliked = rand(rest.filter((t) => toneWeight(h, t) === min).length ? rest.filter((t) => toneWeight(h, t) === min) : rest)
+  const left = rest.filter((t) => t !== disliked)
+  const mid = left.filter((t) => toneWeight(h, t) > min && toneWeight(h, t) < max)
+  const neutral = rand(mid.length ? mid : left)
+  return [liked, neutral, disliked].sort(() => Math.random() - 0.5)
+}
+
+const delta = (t: number, fit: number, q: number) => 1 + Math.max(-1, Math.min(5, Math.round(t * fit * q)))
+
+/** 데모용 고정 대사. 진짜 게임에서는 LLM 이 독후감을 읽고 씀 */
+const WRITTEN_CHOICES: Record<Tone, [string, ReplyLine]> = {
+  DEEP: ['그 장면이 계속 마음에 남아.', { expr: 'smile', text: '응, 거기서 이야기가 확 깊어지지. 나도 한참 멈춰 있었어.' }],
+  QUESTION: ['너는 결말 어떻게 읽었어?', { expr: 'normal', text: '음… 나는 열린 결말 쪽으로 읽었어. 다음에 길게 얘기하자.' }],
+  PLAYFUL: ['솔직히 중간에 좀 졸았어 ㅋㅋ', { expr: 'surprised', text: '에이, 그래도 끝까지 읽었잖아. 그거면 됐지 뭐.' }],
+  PERSONAL: ['읽으면서 내 얘기 같았어.', { expr: 'shy', text: '그런 책 만나면 좀 오래 남지. 말해 줘서 고마워.' }],
+  CHALLENGE: ['난 주인공 선택이 좀 이해 안 갔어.', { expr: 'serious', text: '오, 그렇게 볼 수도 있겠다. 어디서부터 걸렸는지 궁금해.' }],
+}
+const SKIP_CHOICES: Record<Tone, [string, ReplyLine]> = {
+  DEEP: ['생각할 거리가 많은 책이었어.', { expr: 'smile', text: '그치? 다음에 시간 될 때 어떤 부분이 남았는지 꼭 들려줘.' }],
+  QUESTION: ['너도 이 책 읽어 봤어?', { expr: 'normal', text: '응, 나도 읽어 봤어. 같이 얘기해 보면 재밌겠다.' }],
+  PLAYFUL: ['솔직히 반은 졸면서 읽었어 ㅋㅋ', { expr: 'surprised', text: '에이, 그래도 끝까지 읽은 게 어디야.' }],
+  PERSONAL: ['읽다 보니 내 얘기 같더라.', { expr: 'shy', text: '그런 책 만나면 좀 오래 남지. 말해 줘서 고마워.' }],
+  CHALLENGE: ['기대보다는 좀 별로였어.', { expr: 'serious', text: '그럴 수도 있지. 어디가 아쉬웠는지는 궁금하네.' }],
+}
+
+function shelfRow(userBookId: number) {
+  const row = state.shelf.find((r) => r.id === userBookId)
+  if (!row) throw new HttpError(404, 'USER_BOOK_NOT_FOUND', '서재에 없는 책이에요.')
+  if (row.status !== 'READ') throw new HttpError(400, 'BOOK_NOT_READ', '다 읽은 책에만 독후감을 쓸 수 있어요.')
+  return row
+}
+
+/** 그 책 장르 부원이 합류했으면 그 부원, 아니면 서하 */
+function receiverFor(isbn: string) {
+  const gc = genreForCategory(bookDef(isbn).category)
+  const h = HEROINES.find((x) => x.genre === gc && state.heroines[x.code].unlocked)
+  return h?.code ?? 'seoha'
+}
+
+const reflectionView = (r: ReflectionRow): ReflectionResponse => ({
+  reflectionId: r.id, heroineCode: r.heroine, skipped: r.skipped, lines: r.lines,
+  choices: r.choices.map((c, i) => ({ id: i, text: c.text })),
+})
+
+function writeReflection(userBookId: number, rawText: string | undefined, skip: boolean): ReflectionResponse {
+  const row = shelfRow(userBookId)
+  if (state.reflections.some((r) => r.userBookId === userBookId)) {
+    throw new HttpError(409, 'REFLECTION_EXISTS', '이 책의 독후감은 이미 보냈어요.')
+  }
+  const text = (rawText ?? '').trim()
+  if (!skip && (text.length < 20 || text.length > 300)) {
+    throw new HttpError(400, 'REFLECTION_LENGTH', '독후감은 20~300자로 써 주세요.')
+  }
+  const heroine = receiverFor(row.isbn13)
+  const title = bookDef(row.isbn13).title
+  const tones = pickTones(heroine)
+  const table = skip ? SKIP_CHOICES : WRITTEN_CHOICES
+  const snippet = text.length > 22 ? `${text.slice(0, 22)}…` : text
+  const lines: ReplyLine[] = skip
+    ? [{ expr: 'smile', text: `『${title}』 다 읽었구나!` }, { expr: 'normal', text: '그 책 어땠어?' }]
+    : [{ expr: 'smile', text: `『${title}』 독후감 잘 읽었어!` },
+       { expr: 'normal', text: `"${snippet}" 이 부분, 나도 읽으면서 오래 생각했던 데야.` }]
+  const r: ReflectionRow = {
+    id: nextId(), userBookId, heroine, text: skip ? '' : text, skipped: skip, lines,
+    choices: tones.map((t) => ({ tone: t, text: table[t][0], reaction: table[t][1] })), chosen: null, delta: null,
+  }
+  state.reflections.push(r)
+  save()
+  return reflectionView(r)
+}
+
+function chooseReflection(id: number, choiceId: number): ChooseResponse {
+  const r = state.reflections.find((x) => x.id === id)
+  if (!r) throw new HttpError(404, 'REFLECTION_NOT_FOUND', '독후감을 찾을 수 없어요.')
+  if (r.chosen != null) throw new HttpError(409, 'ALREADY_CHOSEN', '이미 선택했어요.')
+  const choice = r.choices[choiceId]
+  if (!choice) throw new HttpError(400, 'INVALID_CHOICE', '없는 선택지예요.')
+  const row = state.shelf.find((b) => b.id === r.userBookId)!
+  const fit = genreForCategory(bookDef(row.isbn13).category) === heroineDef(r.heroine)!.genre ? 1.5 : 0.7
+  const t = toneWeight(r.heroine, choice.tone)
+  const raw = r.skipped ? Math.min(delta(t, fit, 0.8), SKIP_MAX) : delta(t, fit, 1.0)
+  // 하루 상한: 데모는 오늘 고른 독후감 합으로 계산
+  const today = now().slice(0, 10)
+  const used = state.reflections.filter((x) => x.heroine === r.heroine && x.delta != null && x.day === today)
+    .reduce((a, x) => a + (x.delta ?? 0), 0)
+  const remaining = Math.max(0, DAILY_CAP - used)
+  const granted = remaining === 0 ? 1 : Math.min(raw, remaining)
+
+  const h = state.heroines[r.heroine]
+  const before = stageOf(h.affection)
+  h.affection += granted
+  const after = stageOf(h.affection)
+  r.chosen = choiceId
+  r.delta = granted
+  r.day = today
+  syncCards()
+  save()
+  const newCards = after > before ? Array.from({ length: after - before }, (_, i) => cardView(r.heroine, before + i + 1)) : []
+  return {
+    reaction: choice.reaction, affectionDelta: granted, affectionAfter: h.affection, stageUp: after > before,
+    stage: after, stageName: STAGES[after].label, nextThreshold: STAGES[after + 1]?.threshold ?? null, newCards,
+  }
+}
+
+function reflectionDetail(userBookId: number): ReflectionDetail {
+  const r = state.reflections.find((x) => x.userBookId === userBookId)
+  if (!r) throw new HttpError(404, 'REFLECTION_NOT_FOUND', '아직 독후감을 보내지 않았어요.')
+  return {
+    ...reflectionView(r), text: r.text, status: r.chosen == null ? 'ANSWERED' : 'CHOSEN',
+    chosenChoiceId: r.chosen, reaction: r.chosen == null ? null : r.choices[r.chosen].reaction, affectionDelta: r.delta,
+  }
+}
+
 const routes: [string, RegExp, Handler][] = [
   ['POST', /^\/auth\/(signup|login)$/, (_m, body) => {
     const nickname = (body?.nickname as string)?.trim() || state.me?.nickname || '신입'
@@ -498,6 +642,10 @@ const routes: [string, RegExp, Handler][] = [
     if (row) { row.firstMeetSeen = true; save() }
     return undefined
   }],
+  ['POST', /^\/user-books\/(\d+)\/reflection$/, (m, body) => writeReflection(Number(m[1]), body?.text, false)],
+  ['POST', /^\/user-books\/(\d+)\/reflection\/skip$/, (m) => writeReflection(Number(m[1]), undefined, true)],
+  ['GET', /^\/user-books\/(\d+)\/reflection$/, (m) => reflectionDetail(Number(m[1]))],
+  ['POST', /^\/reflections\/(\d+)\/choice$/, (m, body) => chooseReflection(Number(m[1]), Number(body?.choiceId))],
   ['GET', /^\/cards$/, () => collection()],
   ['GET', /^\/cards\/pending$/, () => {
     syncCards()

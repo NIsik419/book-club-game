@@ -52,6 +52,9 @@ public class BookReflection extends BaseTimeEntity {
     @Column(length = 40)
     private String model;
 
+    /** 독후감 없이 "그 책 어땠어?" 로 넘어간 경우 true. 예전 행은 null 이라 Boolean */
+    private Boolean skipped;
+
     public BookReflection(Long userId, UserBook userBook, String heroineCode, String text, String textHash,
                           boolean sloppy, ReflectionStatus status, String llmOutput, String model) {
         this.userId = userId;
@@ -63,6 +66,17 @@ public class BookReflection extends BaseTimeEntity {
         this.status = status;
         this.llmOutput = llmOutput;
         this.model = model;
+    }
+
+    public static BookReflection skipped(Long userId, UserBook userBook, String heroineCode, String llmOutput) {
+        BookReflection r = new BookReflection(userId, userBook, heroineCode, "", "skip", false,
+                ReflectionStatus.ANSWERED, llmOutput, null);
+        r.skipped = true;
+        return r;
+    }
+
+    public boolean isSkipped() {
+        return Boolean.TRUE.equals(skipped);
     }
 
     public void choose(int choiceId, int affectionDelta) {

@@ -78,6 +78,19 @@ public class AffectionPolicy {
         return 1 + (int) clamp(scaled, -1, 5);
     }
 
+    /** 독후감을 건너뛰면 받는 최대치 ("기본 점수") */
+    public static final int SKIP_MAX = 2;
+    /** 건너뛸 때는 성의 점수를 가장 낮게 본다 */
+    public static final double SKIP_QUALITY = 0.8;
+
+    /**
+     * 독후감 없이 "그 책 어땠어?" 선택지만 고른 경우. 말투가 잘 맞으면 +2, 아니면 +1 (안 맞으면 0).
+     * 같은 말투·책이면 독후감을 쓴 쪽(Q ≥ 0.8)이 항상 같거나 더 받는다.
+     */
+    public int skipDelta(int toneWeight, double fit) {
+        return Math.min(delta(toneWeight, fit, SKIP_QUALITY), SKIP_MAX);
+    }
+
     /** 상한 적용: 오늘 이미 받은 양을 넘으면 쓰기 보너스만 */
     public int applyDailyCap(int delta, int alreadyGrantedToday) {
         int remaining = Math.max(0, DAILY_REFLECTION_CAP - alreadyGrantedToday);

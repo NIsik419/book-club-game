@@ -1,6 +1,6 @@
 import type {
-  BookSearchItem, CardCollection, CardView, ChatMessage, GenreScore, HeroineDetail, HeroineState, Me,
-  RecommendationCard, RegisterBookResponse, TokenResponse, UserBook, UserBookStatus,
+  BookSearchItem, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineDetail, HeroineState, Me,
+  RecommendationCard, ReflectionDetail, ReflectionResponse, RegisterBookResponse, TokenResponse, UserBook, UserBookStatus,
 } from './types'
 import { IS_DEMO } from '../demo/demoMode'
 
@@ -76,6 +76,18 @@ export const bookApi = {
     request<UserBook>('POST', '/books/want', { isbn13, recommendedBy }),
   mine: (status: UserBookStatus = 'READ') => request<UserBook[]>('GET', `/books/me?status=${status}`),
   myBook: (id: number) => request<UserBook>('GET', `/books/me/${id}`),
+}
+
+// ---- 독후감 (책당 1번: 쓰거나 건너뛰기)
+export const reflectionApi = {
+  /** 20~300자. 부원 답장(LLM)을 기다리느라 몇 초~1분 걸릴 수 있음 */
+  write: (userBookId: number, text: string) =>
+    request<ReflectionResponse>('POST', `/user-books/${userBookId}/reflection`, { text }),
+  /** 독후감 없이 "그 책 어땠어?" 선택지만 */
+  skip: (userBookId: number) => request<ReflectionResponse>('POST', `/user-books/${userBookId}/reflection/skip`),
+  get: (userBookId: number) => request<ReflectionDetail>('GET', `/user-books/${userBookId}/reflection`),
+  choose: (reflectionId: number, choiceId: number) =>
+    request<ChooseResponse>('POST', `/reflections/${reflectionId}/choice`, { choiceId }),
 }
 
 // ---- 장르 점수
