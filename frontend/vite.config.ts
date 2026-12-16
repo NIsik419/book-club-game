@@ -23,8 +23,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // API 응답은 캐시하지 않음
-        navigateFallbackDenylist: [/^\/api\//],
+        // API 응답은 캐시하지 않음. 따로 있는 .html 페이지(데모 틀, 서재 테스트 등)는 앱 index.html 로 바꿔 치지 않음
+        navigateFallbackDenylist: [/^\/api\//, /\.html(\?|$)/],
       },
     }),
   ],
