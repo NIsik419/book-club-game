@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { bookApi } from '../api/client'
-import type { BookSearchItem, RegisterBookResponse } from '../api/types'
+import type { BookSearchItem, RegisterBookResponse, UserBook } from '../api/types'
 import BookCover from './BookCover'
 import ScoreBar from './ScoreBar'
 import Stars from './Stars'
@@ -24,11 +24,13 @@ interface Props {
   guide?: (ctx: GuideContext) => string | undefined
   /** 현재 단계가 바뀔 때 부모(튜토리얼 등)에 알림 */
   onStepChange?: (step: Step) => void
+  /** 아직 다 안 읽은 책을 "읽는 중(읽을 책)"으로 담았을 때 */
+  onWantToRead?: (book: UserBook) => void
   onFinished: (result: RegisterBookResponse | null) => void
 }
 
 /** 책 등록: 책 검색 → 선택 → 별점 + 한 줄 리뷰 → 점수 애니메이션 → (해금 시) 첫 만남 스토리 → 독후감(또는 건너뛰기) → 선택지 3개 */
-export default function RegisterFlow({ initialBook, guide, onStepChange, onFinished }: Props) {
+export default function RegisterFlow({ initialBook, guide, onStepChange, onWantToRead, onFinished }: Props) {
   const [step, setStep] = useState<Step>(initialBook ? 'rate' : 'search')
 
   useEffect(() => {
@@ -66,6 +68,20 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onFinis
       const res = await bookApi.register(book.isbn13, rating, review.trim() || undefined)
       setResult(res)
       setStep('result')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const saveAsReading = async () => {
+    if (!book || !onWantToRead) return
+    setSaving(true)
+    setError(null)
+    try {
+      const saved = await bookApi.wantToRead(book.isbn13)
+      onWantToRead(saved)
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -121,7 +137,10 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onFinis
             <input className="review-input" maxLength={100} value={review} onChange={(e) => setReview(e.target.value)}
                    placeholder="한 줄 리뷰 (선택)" />
             <div className="row">
-              {!initialBook && <button className="ghost" onClick={() => setStep('search')}>다시 고르기</button>}
+              {!initialBook && <button className="ghost" disabled={saving} onClick={() => setStep('search')}>다시 고르기</button>}
+              {!initialBook && onWantToRead && (
+                <button disabled={saving} onClick={saveAsReading}>읽는 중 담기</button>
+              )}
               <button className="primary" disabled={saving} onClick={submit}>{saving ? '등록 중…' : '다 읽었어요!'}</button>
             </div>
           </div>

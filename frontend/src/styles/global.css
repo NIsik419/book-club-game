@@ -229,6 +229,7 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .rate, .result, .book-detail, .profile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
 .rate-cover { flex: none; }
 .rate-body { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.rate-body .row { flex-wrap: wrap; }
 .rate-meta { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .rate-meta p { margin: 0; }
 .rate h2, .book-detail h2, .profile h2 { margin: 6px 0 0; font-size: 18px; }
