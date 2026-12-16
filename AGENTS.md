@@ -26,6 +26,14 @@ cd frontend && npm ci && npm run build       # tsc -b && vite build
 - main 에는 Jimin 이 "main에 합쳐" 처럼 말했을 때만 머지/PR 머지. main push = 프론트 배포라서 특히 조심.
 - 같은 파일을 두 에이전트가 동시에 고치지 않게, 시작할 때 어떤 파일 건드리는지 브랜치 설명이나 커밋에 남겨.
 
+## 폴더 · main 따라가기
+
+- PC 폴더는 git worktree 로 나눠 씀: `book-club-game` = main(Claude 1), `bcg-claude2` = Claude 2, `bcg-ag` = Antigravity. 남의 폴더에서 작업하지 말 것.
+- **작업 시작 전:** 내 폴더·내 브랜치에서 `git fetch origin` → `git merge origin/main`.
+- **main 이 바뀌었다고 들으면:** 하던 거 커밋하고 같은 걸 다시 한 뒤에 이어서.
+- **main 에 합치기 직전:** 한 번 더 `git merge origin/main` → 충돌 풀고 → 바꾼 쪽 테스트·빌드 다시 돌린 다음 합치기.
+- 충돌이 다른 에이전트 작업이랑 겹치면 마음대로 지우지 말고 Jimin 에게 물어보기.
+
 ## 기본 역할 분담 (Jimin 이 바꿀 수 있음)
 
 - Claude Code: 백엔드·게임 로직, 테스트, 코드 리뷰.
