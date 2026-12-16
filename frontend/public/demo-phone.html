@@ -14,7 +14,8 @@
 <!-- 데스크톱에서 /demo 를 폰 가로(844x390) 크기로 확인할 때 쓰는 틀. 같은 사이트 안의 /demo 주소만 엶 -->
 <iframe id="f" title="데모"></iframe>
 <script>
-  const p = new URLSearchParams(location.search).get('path') || '/demo'
+  // demo-phone.html#/demo/lobby 처럼 # 뒤에 경로를 줘도 됨 (?path= 는 옛 캐시가 가로챌 수 있음)
+  const p = decodeURIComponent(location.hash.slice(1)) || new URLSearchParams(location.search).get('path') || '/demo'
   document.getElementById('f').src = /^\/demo(\/[\w\-\/]*)?$/.test(p) ? p : '/demo'
 </script>
 </body>
