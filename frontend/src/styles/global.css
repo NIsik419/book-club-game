@@ -32,7 +32,9 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 /* 세로 모바일 프레임. 로비만 가로(웹, 폰 가로)로 넓게 펼침 */
 .app-frame { max-width: 430px; height: 100dvh; margin: 0 auto; background: var(--bg); position: relative; overflow: hidden; }
 .app-frame:has(.lobby),
-.app-frame:has(.library-3d) { max-width: 1280px; }
+.app-frame:has(.library-3d),
+.app-frame:has(.story) { max-width: 1280px; }
+.app-frame:has(.unlock-ev) { max-width: none; background: #0d0805; }
 .app-frame:has(.library-3d) { background: #1c120b; }
 .app-frame:has(.lobby) .bottom-nav { max-width: 100%; z-index: 95; }
 .app-frame:has(.library-3d) .bottom-nav { max-width: 560px; width: 100%; margin: 0 auto; }
@@ -239,9 +241,11 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 
 /* 해금 연출 (844x390 무대를 화면에 맞춰 축소) */
 @property --c { syntax: '<color>'; inherits: true; initial-value: #fff1cf; }
-/* 해금 연출 중에는 아래 탭바를 숨겨 화면 전체를 씀 */
-.app-frame:has(.unlock-ev) .bottom-nav { display: none; }
-.app-frame:has(.unlock-ev) .shell-main { margin-bottom: 0; padding-bottom: 0; }
+/* 해금 연출·대화 장면 중에는 아래 탭바를 숨겨 화면 전체를 씀 */
+.app-frame:has(.unlock-ev) .bottom-nav,
+.app-frame:has(.story) .bottom-nav { display: none; }
+.app-frame:has(.unlock-ev) .shell-main,
+.app-frame:has(.story) .shell-main { margin-bottom: 0; padding-bottom: 0; overflow: hidden; }
 .unlock-ev { position: absolute; inset: 0; z-index: 30; background: #0d0805; overflow: hidden; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .u-stage { position: absolute; left: 50%; top: 50%; width: 844px; height: 390px; transform-origin: 50% 50%; overflow: hidden;
@@ -371,10 +375,7 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 }
 /* 폰 가로처럼 높이가 낮을 때 상하 UI 줄이기 */
 @media (orientation: landscape) and (max-height: 500px) {
-  /* 해금 연출(844x390 무대)과 대화 장면은 폰 가로에서 화면 전체를 씀 (430px 기둥에 갇히지 않게) */
   .app-frame:has(.unlock-ev), .app-frame:has(.story), .app-frame:has(.library-3d) { max-width: none; }
-  .app-frame:has(.story) .bottom-nav { display: none; }
-  .app-frame:has(.story) .shell-main { margin-bottom: 0; padding-bottom: 0; }
   .story-box { min-height: 92px; margin: 8px 12px; padding: 16px 16px 12px; }
   .shell:has(.lobby) { --nav-cover: 30px; }
   .top-avatar { width: 30px; height: 30px; }
