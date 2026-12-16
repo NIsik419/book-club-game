@@ -49,6 +49,7 @@ public class BookService {
 
     /**
      * 책 등록 = 읽음 처리 + 장르 점수 적립 + (문턱 넘으면) 히로인 해금.
+     * 같은 날 두 번째 책부터 장르 점수 절반 ({@link com.bookclub.game.affection.PacingPolicy#sameDay}).
      * "읽을 책"에 있던 책이면 그 행을 읽음으로 바꿈.
      */
     @Transactional
@@ -63,7 +64,11 @@ public class BookService {
         }
 
         Genre genre = book.getGenre();
-        int points = genre == null ? 0 : pointPolicy.pointsForBook(request.review());
+        long nthToday = userBookRepository.countByUserIdAndStatusAndReadAtGreaterThanEqual(
+                userId, UserBookStatus.READ, java.time.LocalDate.now().atStartOfDay());
+        // 같은 날 두 번째 책부터 절반 (몰아서 등록해도 부원이 한꺼번에 합류하지 않게)
+        int points = genre == null ? 0
+                : com.bookclub.game.affection.PacingPolicy.sameDay(pointPolicy.pointsForBook(request.review()), nthToday);
         userBook.markRead(request.rating(), blankToNull(request.review()), points);
         userBookRepository.save(userBook);
 

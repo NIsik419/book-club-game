@@ -1,14 +1,16 @@
 import { apiUrl } from '../api/client'
 import type {
   BookSearchItem, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineCards, HeroineDetail,
-  HeroineState, Me, RecommendationCard, ReflectionDetail, ReflectionResponse, RegisterBookResponse, ReplyLine, UserBook,
+  HeroineState, Me, ReadingLogResponse, ReadingLogSummary, RecommendationCard, ReflectionDetail, ReflectionResponse, RegisterBookResponse, ReplyLine, UserBook,
   UserBookStatus,
 } from '../api/types'
 
 /**
  * 데모 모드 전용 가짜 백엔드. window.fetch 를 감싸서 /api 요청만 여기서 답한다.
  * 규칙은 백엔드와 같게 맞춤 (책 1권 15점, 해금 문턱 30점, 호감도 단계 0/10/25/45/70/100).
- * 데모라서 처음부터 장르마다 15점씩 깔아 둬서 책 한 권이면 바로 부원이 합류함.
+ * 데모라서 처음부터 장르마다 22점씩 깔아 둬서 책 한 권이면 (같은 날 두 번째 책 8점이어도) 바로 부원이 합류함.
+ * 속도 조절 (backend PacingPolicy): 같은 날 두 번째 책부터 장르 점수·독후감 호감도 절반, "오늘 읽었어" 기록 +1(메모 +1).
+ * 주간 상한(14)과 단계 날짜 조건(45/70/100 = 합류 후 21/42/63일)은 데모에선 뺌: 데모는 몇 분 만에 끝까지 보는 용도라서.
  * 상태는 이 브라우저의 localStorage 에만 저장 (bookclub.demo.state).
  */
 
@@ -16,7 +18,17 @@ const STATE_KEY = 'bookclub.demo.state'
 const POINTS_PER_BOOK = 15
 const THRESHOLD = 30
 const NEAR_RATIO = 0.8
-const DEMO_START_SCORE = 15
+const DEMO_START_SCORE = 22
+// backend PacingPolicy 와 같게
+const SAME_DAY_FACTOR = 0.5
+const LOG_AFFECTION = 1
+const LOG_MEMO_BONUS = 1
+const LOG_MEMO_MIN = 5
+const LOG_GENRE_POINTS = 1
+const LOG_GENRE_CAP_PER_BOOK = 10
+/** 오늘 n번째(0부터)면 첫 번째는 그대로, 그 뒤는 절반 (올림, 최소 1) */
+const sameDay = (amount: number, nthToday: number) =>
+  nthToday <= 0 || amount <= 0 ? amount : Math.max(1, Math.ceil(amount * SAME_DAY_FACTOR))
 
 // ---- 고정 데이터 (backend DataSeeder / AffectionStage / CardCatalog / StubBookClient 와 같게)
 
@@ -193,8 +205,13 @@ interface ReflectionRow {
   /** 고른 날 (하루 상한 계산용) */
   day?: string
 }
+interface LogRow {
+  id: number; userBookId: number; day: string; memo: string | null
+  heroine: string | null; affection: number; genrePoints: number
+}
 interface DemoState {
   reflections: ReflectionRow[]
+  logs: LogRow[]
   me: { id: number; email: string; nickname: string; prologueSeen: boolean; tutorialDone: boolean } | null
   scores: Record<string, number>
   heroines: Record<string, HeroineRow>
@@ -217,6 +234,7 @@ function freshState(): DemoState {
     chat: {},
     cards: {},
     reflections: [],
+    logs: [],
     seq: 1,
   }
 }
@@ -252,7 +270,7 @@ function meView(): Me {
   const read = state.shelf.filter((b) => b.status === 'READ').length
   const rank = read >= 40 ? '명예 부원' : read >= 20 ? '책벌레' : read >= 10 ? '열혈 부원' : read >= 3 ? '정회원' : '신입'
   const main = Object.entries(state.heroines).find(([, h]) => h.main)?.[0] ?? null
-  return { ...m, rank, booksRead: read, mainHeroineCode: main }
+  return { ...m, rank, booksRead: read, mainHeroineCode: main, bookmarks: 0 }
 }
 
 function heroineState(code: string): HeroineState {
@@ -343,7 +361,9 @@ function register(body: { isbn13: string; rating: number; review?: string }): Re
   let row = state.shelf.find((r) => r.isbn13 === b.isbn13)
   if (row?.status === 'READ') throw new HttpError(409, 'ALREADY_READ', '이미 등록한 책이에요.')
   const gc = genreForCategory(b.category)
-  const points = gc ? POINTS_PER_BOOK : 0
+  const today = now().slice(0, 10)
+  const nthToday = state.shelf.filter((r) => r.status === 'READ' && r.readAt?.slice(0, 10) === today).length
+  const points = gc ? sameDay(POINTS_PER_BOOK, nthToday) : 0
   if (!row) {
     row = { id: nextId(), isbn13: b.isbn13, status: 'WANT_TO_READ', rating: null, review: null, pointsEarned: 0,
       readAt: null, recommendedBy: null, createdAt: now() }
@@ -356,21 +376,89 @@ function register(body: { isbn13: string; rating: number; review?: string }): Re
     return { userBook: userBookView(row), genreCode: null, genreName: null, pointsAdded: 0, scoreBefore: 0, scoreAfter: 0,
       threshold: THRESHOLD, unlockedHeroines: [] }
   }
-  const before = state.scores[gc] ?? 0
-  const after = before + points
-  state.scores[gc] = after
-  const unlocked = after >= THRESHOLD
-    ? HEROINES.filter((h) => h.genre === gc && !state.heroines[h.code].unlocked)
-    : []
-  unlocked.forEach((h) => { state.heroines[h.code].unlocked = true })
+  const { before, after, unlocked } = addGenrePoints(gc, points)
   save()
   return {
     userBook: userBookView(row), genreCode: gc, genreName: genreOf(gc).name, pointsAdded: points,
-    scoreBefore: before, scoreAfter: after, threshold: THRESHOLD,
-    unlockedHeroines: unlocked.map((h) => ({
-      code: h.code, name: h.name, title: h.title, genreName: genreOf(h.genre).name, firstMeetStory: h.story,
-    })),
+    scoreBefore: before, scoreAfter: after, threshold: THRESHOLD, unlockedHeroines: unlocked,
   }
+}
+
+/** 장르 점수 더하고, 문턱 넘으면 그 장르 부원 합류 */
+function addGenrePoints(gc: string, points: number) {
+  const before = state.scores[gc] ?? 0
+  const after = before + points
+  state.scores[gc] = after
+  const joined = after >= THRESHOLD
+    ? HEROINES.filter((h) => h.genre === gc && !state.heroines[h.code].unlocked)
+    : []
+  joined.forEach((h) => { state.heroines[h.code].unlocked = true })
+  const unlocked = joined.map((h) => ({
+    code: h.code, name: h.name, title: h.title, genreName: genreOf(h.genre).name, firstMeetStory: h.story,
+  }))
+  return { before, after, unlocked }
+}
+
+// ---- "오늘 읽었어" 기록 (읽는 중인 책에 하루 한 번)
+
+function anyShelfRow(userBookId: number) {
+  const row = state.shelf.find((r) => r.id === userBookId)
+  if (!row) throw new HttpError(404, 'USER_BOOK_NOT_FOUND', '서재에 없는 책이에요.')
+  return row
+}
+
+function logReading(userBookId: number, rawMemo: unknown): ReadingLogResponse {
+  const row = anyShelfRow(userBookId)
+  if (row.status === 'READ') throw new HttpError(400, 'BOOK_ALREADY_READ', '다 읽은 책은 독후감으로 남겨 주세요.')
+  const memo = typeof rawMemo === 'string' && rawMemo.trim() ? rawMemo.trim().slice(0, 100) : null
+  const today = now().slice(0, 10)
+  const logDays = () => state.logs.filter((l) => l.userBookId === userBookId).length
+  const existing = state.logs.find((l) => l.userBookId === userBookId && l.day === today)
+  const base = { bookmarksEarned: 0, gateOpensInDays: null, unlockedHeroines: [] }
+  if (existing) {
+    return { ...base, logId: existing.id, alreadyLoggedToday: true, rewarded: false, logDays: logDays(),
+      heroineCode: existing.heroine, affectionDelta: 0, affectionAfter: existing.heroine ? state.heroines[existing.heroine].affection : 0,
+      genreCode: null, genrePointsAdded: 0, genreScoreAfter: 0 }
+  }
+  // 점수는 사람당 하루 한 번 (다른 책 기록은 남기기만)
+  const rewardedToday = state.logs.some((l) => l.day === today && l.heroine != null)
+  const log: LogRow = { id: nextId(), userBookId, day: today, memo, heroine: null, affection: 0, genrePoints: 0 }
+  state.logs.push(log)
+  if (rewardedToday) {
+    save()
+    return { ...base, logId: log.id, alreadyLoggedToday: false, rewarded: false, logDays: logDays(),
+      heroineCode: null, affectionDelta: 0, affectionAfter: 0, genreCode: null, genrePointsAdded: 0, genreScoreAfter: 0 }
+  }
+  const heroine = receiverFor(row.isbn13)
+  const gain = LOG_AFFECTION + (memo && memo.length >= LOG_MEMO_MIN ? LOG_MEMO_BONUS : 0)
+  const h = state.heroines[heroine]
+  h.affection += gain
+  Object.assign(log, { heroine, affection: gain })
+  const gc = genreForCategory(bookDef(row.isbn13).category)
+  let genrePoints = 0
+  let scoreAfter = 0
+  let unlocked: ReadingLogResponse['unlockedHeroines'] = []
+  if (gc) {
+    const already = state.logs.filter((l) => l.userBookId === userBookId).reduce((a, l) => a + l.genrePoints, 0)
+    genrePoints = Math.max(0, Math.min(LOG_GENRE_POINTS, LOG_GENRE_CAP_PER_BOOK - already))
+    log.genrePoints = genrePoints
+    const r = addGenrePoints(gc, genrePoints)
+    scoreAfter = r.after
+    unlocked = r.unlocked
+  }
+  syncCards()
+  save()
+  return { ...base, logId: log.id, alreadyLoggedToday: false, rewarded: true, logDays: logDays(), heroineCode: heroine,
+    affectionDelta: gain, affectionAfter: h.affection, genreCode: gc, genrePointsAdded: genrePoints,
+    genreScoreAfter: scoreAfter, unlockedHeroines: unlocked }
+}
+
+function readingLogs(userBookId: number): ReadingLogSummary {
+  anyShelfRow(userBookId)
+  const mine = state.logs.filter((l) => l.userBookId === userBookId).slice().reverse()
+  const today = now().slice(0, 10)
+  return { logDays: mine.length, loggedToday: mine.some((l) => l.day === today),
+    recent: mine.slice(0, 5).map((l) => ({ day: l.day, memo: l.memo })) }
 }
 
 function wantToRead(body: { isbn13: string; recommendedBy?: string }): UserBook {
@@ -562,9 +650,11 @@ function chooseReflection(id: number, choiceId: number): ChooseResponse {
   const row = state.shelf.find((b) => b.id === r.userBookId)!
   const fit = genreForCategory(bookDef(row.isbn13).category) === heroineDef(r.heroine)!.genre ? 1.5 : 0.7
   const t = toneWeight(r.heroine, choice.tone)
-  const raw = r.skipped ? Math.min(delta(t, fit, 0.8), SKIP_MAX) : delta(t, fit, 1.0)
-  // 하루 상한: 데모는 오늘 고른 독후감 합으로 계산
   const today = now().slice(0, 10)
+  // 같은 날 두 번째 독후감부터 절반 (backend PacingPolicy.sameDay)
+  const nthToday = state.reflections.filter((x) => x.delta != null && x.day === today).length
+  const raw = sameDay(r.skipped ? Math.min(delta(t, fit, 0.8), SKIP_MAX) : delta(t, fit, 1.0), nthToday)
+  // 하루 상한: 데모는 오늘 고른 독후감 합으로 계산
   const used = state.reflections.filter((x) => x.heroine === r.heroine && x.delta != null && x.day === today)
     .reduce((a, x) => a + (x.delta ?? 0), 0)
   const remaining = Math.max(0, DAILY_CAP - used)
@@ -583,6 +673,7 @@ function chooseReflection(id: number, choiceId: number): ChooseResponse {
   return {
     reaction: choice.reaction, affectionDelta: granted, affectionAfter: h.affection, stageUp: after > before,
     stage: after, stageName: STAGES[after].label, nextThreshold: STAGES[after + 1]?.threshold ?? null, newCards,
+    bookmarksEarned: 0, gateOpensInDays: null,
   }
 }
 
@@ -623,6 +714,8 @@ const routes: [string, RegExp, Handler][] = [
     if (!r) throw new HttpError(404, 'BOOK_NOT_FOUND', '서재에 없는 책이에요.')
     return userBookView(r)
   }],
+  ['POST', /^\/books\/me\/(\d+)\/logs$/, (m, body) => logReading(Number(m[1]), body?.memo)],
+  ['GET', /^\/books\/me\/(\d+)\/logs$/, (m) => readingLogs(Number(m[1]))],
   ['GET', /^\/genres\/scores$/, () => genreScores()],
   ['GET', /^\/heroines$/, () => HEROINES.map((h) => heroineState(h.code))],
   ['GET', /^\/heroines\/([\w-]+)$/, (m): HeroineDetail => {

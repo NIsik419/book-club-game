@@ -153,6 +153,14 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
             <p className="muted">
               {result.stageName} · {result.affectionAfter}{result.nextThreshold ? ` / ${result.nextThreshold}` : ''}
             </p>
+            {result.bookmarksEarned > 0 && (
+              <p className="muted pace-note">
+                {result.gateOpensInDays != null
+                  ? `다음 단계는 ${result.gateOpensInDays}일 뒤에 열려요. `
+                  : '이번 주 호감도는 다 찼어요. '}
+                넘친 {result.bookmarksEarned}점은 책갈피로 모았어요.
+              </p>
+            )}
             {result.stageUp && (
               <p className="reflect-stageup">
                 {shortName}{josa(shortName, '과', '와')} <b>{result.stageName}</b>{josa(result.stageName, '이', '가')} 됐어요!

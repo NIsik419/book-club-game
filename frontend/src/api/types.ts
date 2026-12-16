@@ -15,6 +15,8 @@ export interface Me {
   prologueSeen: boolean
   tutorialDone: boolean
   mainHeroineCode: string | null
+  /** 주간 상한·단계 날짜 조건으로 호감도에 못 들어간 점수 (나중에 의상·소품에 씀) */
+  bookmarks: number
 }
 
 export interface BookSearchItem {
@@ -198,6 +200,33 @@ export interface ChooseResponse {
   stageName: string
   nextThreshold: number | null
   newCards: CardView[]
+  /** 주간 상한·날짜 조건 때문에 호감도 대신 책갈피로 간 양 */
+  bookmarksEarned: number
+  /** 다음 단계가 합류 날짜 조건에 걸려 있으면 열리기까지 남은 날 */
+  gateOpensInDays: number | null
+}
+
+/** "오늘 읽었어" 기록 결과. 점수는 하루 1번 (책 상관없이) */
+export interface ReadingLogResponse {
+  logId: number
+  alreadyLoggedToday: boolean
+  rewarded: boolean
+  logDays: number
+  heroineCode: string | null
+  affectionDelta: number
+  affectionAfter: number
+  bookmarksEarned: number
+  gateOpensInDays: number | null
+  genreCode: string | null
+  genrePointsAdded: number
+  genreScoreAfter: number
+  unlockedHeroines: UnlockedHeroine[]
+}
+
+export interface ReadingLogSummary {
+  logDays: number
+  loggedToday: boolean
+  recent: { day: string; memo: string | null }[]
 }
 
 export interface ReflectionDetail {
