@@ -1,47 +1,79 @@
-# 보고: antigravity/lobby-redesign (메인 에이전트용)
+# 보고: Antigravity 작업 전체 정리 (메인 에이전트용)
 
-브랜치: `antigravity/lobby-redesign` (origin/main `d81e9da` 기준). main 에는 합치지 않음.
-범위: frontend 만. 백엔드 변경 없음.
+작성: 2026-12-17. 작업 폴더 `bcg-ag`, 프론트(`frontend/`)만 건드림. 백엔드 변경 없음.
+이전 작업은 PR #1~#4 로 main 에 합쳐짐. 마지막 로비 개편만 아직 브랜치에 있음.
 
-## 배경
-Jimin 이 "로비가 이상해 보인다"고 함. 원인 후보 3가지를 보고 순서대로 개선하기로 함.
-1. 뒤쪽에 앉은 부원이 허벅지에서 잘려 바닥 위에 떠 보임 (가장 큰 원인)
-2. 하단/상단 메뉴가 OS 이모지에 밝은 크림색이라 배경과 안 어울림
-3. 스탠딩 그림 색감이 노을빛 배경보다 하얗고 쨍함
+## 한눈에 보기
+| 순서 | 브랜치 / PR | 상태 | 요약 |
+|---|---|---|---|
+| 1 | `antigravity/design` / PR #1 | main 합침 | /library 를 3D 책장으로 교체 (2D 폴백 유지) |
+| 2 | `antigravity/polish` / PR #2 | main 합침 | UI 다듬기 8개 작업 (해금 연출, 데스크탑 스케일, 대화 프레이밍, 등록, 독서 기록, 추천 화면 등) |
+| 3 | `antigravity/fix-register-rig` / PR #3 | main 합침 | `/register` 에 "읽는 중 담기" 추가, 채린 2D 라이브 얼굴·머리·턱 분리 수정 |
+| 4 | `antigravity/perf-opt` / PR #4 | main 합침 | 3D 책장·런타임·번들·이미지 최적화 |
+| 5 | `antigravity/lobby-redesign` | **브랜치에만 있음, 미합침** | 로비 HUD·아이콘·부원 핀·색감 개편 |
 
-## 이번에 바꾼 것 (코드 완료, 빌드 통과, 브라우저 확인은 아직)
-| 파일 | 내용 |
-|---|---|
-| `components/NavIcons.tsx` (신규) | 홈/서재/＋/부원/대화/열린 책/책갈피/설정 SVG 아이콘 |
-| `components/BottomNav.tsx` | 이모지를 SVG 아이콘으로 교체 |
-| `pages/LobbyPage.tsx` | 앉은 부원(`lobby.seat1~7`) 제거 → 원형 초상화 핀 "동아리방" 독(`lobby.membersDock`)으로 교체. 상단바 이모지를 SVG 로. 확대 화면(`HeroineFocus`)이 열리면 `.is-focused` 로 뒤쪽 메인 캐릭터·말풍선·독 숨김 |
-| `layout/layout.json` | `lobby.seat*` 삭제, `lobby.membersDock` 추가, 상단바·하단바 크기/위치 조정 (3개 프로필 모두) |
-| `styles/global.css` | 로비·3D 서재 하단바/상단바를 다크 우드+골드 톤으로 통일. 핀 스타일, 말풍선 양피지 톤, 스탠딩 노을빛 보정(sepia/brightness/drop-shadow), 폰 가로용 축소값 |
+## 1. 3D 책장 (PR #1, `antigravity/design`)
+- `components/LibraryShelf3D.tsx` (three.js) 를 `pages/LibraryPage.tsx` 에 연결. 등록한 책을 장르별 칸에 꽂고, 책을 누르면 `/library/:id`.
+- WebGL 이 안 되면 기존 2D 그리드로 폴백. `/demo` 에서도 동작. 폰 가로 844x390 과 데스크탑 지원.
+- main 병합 중 `global.css` 충돌은 양쪽 변경 모두 살려서 해결.
 
-## 빌드
-- `cd frontend && npm run build` 통과 (precache 466 KiB).
-- 출력에 `NativeCommandError` 처럼 보이는 줄이 있는데 vite 의 500 kB 청크 경고가 stderr 로 나온 것뿐이고, 종료 코드는 0.
+## 2. UI 다듬기 8개 (PR #2, `antigravity/polish`)
+1. 해금 연출 대사 줄(`.u-qt`)이 한 점으로 뭉치던 문제: `background-clip: text` 와 글자별 애니메이션 충돌이라 글자마다 그라디언트를 주도록 수정.
+2. 데스크탑에서 해금 연출과 스토리/첫 만남 장면이 430px 좁은 칸에 갇히던 문제: 비율 유지하며 가로를 채우고, 하단 탭은 폰 가로처럼 숨김.
+3. 대화 장면의 캐릭터가 작고 허벅지에서 잘리던 문제: 캐릭터를 키우고 아랫부분이 대사창 뒤로 들어가게. `layout.json` 의 `story.character`, `story.dialogue` 로 조정 가능.
+4. 책 등록(별점 화면)이 폰 가로에서 스크롤 없이 안 보이던 문제: 가로 모드에서 2단(표지 | 별점·한줄평·버튼).
+5. 잔손질: 독후감 입력 스크롤바(넘칠 때만), 튜토리얼 "나중에 할게요" 노출 단계 제한, 데모에서 독후감 건너뛸 때 "읽는 중이에요" 깜빡임 제거, 데모 선택지를 장르별로(에세이/시는 분위기·구절, 소설은 장면·인물).
+6. "오늘 읽었어" 독서 기록(하루 1회, 메모 쓰면 추가 보너스)을 데모에서 점검·수정, 책갈피 수를 로비 상단에 표시.
+7. 추천 화면(`/recommendations`) 신규: `GET /api/recommendations` 10권을 "요즘 인기" 작은 줄 + "너한테 맞을 책" 으로 표시, 읽을 책 담기 버튼, 채팅 추천 카드와 서재 "추천 받기" 버튼에서 진입. `demo/mockApi.ts` 에 가짜 데이터 추가.
+8. 마지막 점검과 `NOTES-antigravity.md` 정리.
 
-## 아직 안 한 것 (다음 에이전트/세션에서)
-- **브라우저 확인 전혀 안 함**: `/demo/lobby` 를 844x390, 1280x800, 390x844 에서 열어 콘솔 에러·겹침 확인하고 스크린샷 남기기.
-- 확인할 것:
-  - `lobby.membersDock` 이 상단바·하단바·말풍선·메인 캐릭터와 안 겹치는지 (특히 세로 390x844 는 `top: 66px` 로 왼쪽 위에 둠)
-  - 하단바 `width` 를 줄였는데(폰 440px / 데스크탑 520px / 세로 366px) 5개 탭이 잘 들어가는지
-  - 다른 화면(`library`, `members` 등)의 하단바가 라이트 톤 그대로인지. `.app-frame:has(.lobby|.library-3d)` 일 때만 다크 톤이어야 함
-  - `.nav-register` 가 SVG `+` 로 바뀐 뒤 위치/크기
-  - 핀 안 얼굴 크롭(`object-position: 50% 10%`)이 서하/아라 등 스탠딩 그림에서 얼굴 중심으로 나오는지
-  - 데모 `/demo` 에서 합류한 부원이 2명 이상일 때 독 레이아웃
-- 안 쓰게 된 것: `lib/lobbySlots.ts` 의 `SEAT_Z` 와 `.lobby-member.seat` 관련 CSS 는 이제 쓰이지 않음. 확인 후 정리 가능 (이번엔 안 지움).
-- `lobby.seat*` 를 layout.json 에서 지웠으므로 `?edit=1` 편집기에서는 독(`lobby.membersDock`)만 보임.
+## 3. 등록·라이브 리그 수정 (PR #3, `antigravity/fix-register-rig`)
+- `RegisterFlow.tsx` / `RegisterPage.tsx`: 책 등록 화면에서 읽는 중으로 담는 "읽는 중 담기" 버튼 (`bookApi.wantToRead`). 지금까지는 추천으로만 들어갈 수 있었음.
+- `rig/RigActor.ts`: 채린 2D 라이브에서 얼굴·머리·턱 레이어가 따로 노는 문제 수정.
+- 추천 화면 응답이 느린 건 프론트가 아니라 백엔드 API 쪽으로 보임 (Claude 담당으로 넘김).
 
-## Jimin 이 직접 만들거나 고쳐볼 그림/화풍 목록 (코드로 해결 안 되는 것)
-1. **부원별 상반신/얼굴 초상화**: 지금 핀은 스탠딩 그림을 얼굴만 잘라 씀. 원형용으로 `assets/heroines/{code}/portrait.webp` (정사각, 얼굴 중심) 를 따로 만들면 크롭이 깔끔해짐. 성인(20세) 기준, 몸매 강조 없이.
-2. **앉은 포즈 `sitting.webp`** 또는 전신 일러스트: 지금은 앉은 그림이 없어서 독으로 대체함. 방 안에 같이 앉히고 싶으면 의자·소파 뒤로 가려지는 전경 레이어(가구 PNG/WebP)도 필요.
-3. **스탠딩 그림 조명 통일**: 서하 등은 흰색 쨍한 조명이라 노을 역광 배경과 조금 다름. 재생성하거나 림라이트(주황) 를 넣은 버전이 있으면 CSS 보정 없이 자연스러움.
-4. **로비 배경 `clubroom.webp`**: 캐릭터 그림과 선 굵기·채도가 약간 다름. 같은 화풍으로 다시 뽑거나 캐릭터 쪽 채도를 맞추는 쪽 중 선택.
-5. **HUD 장식 에셋(선택)**: 상단 프로필 아이콘(`top-avatar`)을 책 아이콘 대신 플레이어 아바타로, 하단 탭용 일러스트 아이콘 세트.
+## 4. 성능 최적화 (PR #4, `antigravity/perf-opt`)
+**3D 책장**
+- 가만히 있을 때는 렌더 루프를 완전히 멈춤 (움직임·트윈·패럴랙스 있을 때만 그림). 탭이 숨겨지면 정지.
+- 그림자 맵을 매 프레임 갱신하지 않고 필요할 때만, 해상도도 1024/512 로 낮춤.
+- 책 텍스처: 금박이 아닌 책의 metalness/roughness 맵 생략, 장식용 책은 16종 풀 + 공용 지오메트리로 드로우콜 6→2, 실제 책은 6→3. 한글 책등 선명도(PPM 1500, anisotropy 4)는 유지.
+- 목재·명판·AO·소품 공유, 절차적 캔버스 모듈 캐시로 `/library/:id` 갔다 와도 즉시 복귀. 폰트 2초 대기·100ms 지연 제거. 탭 전환 때 빈 책장을 두 번 만들던 문제 해결.
+**런타임·리그·카드**
+- `RigStage` 매 프레임 `getBoundingClientRect()` 제거(ResizeObserver 캐시), 탭 숨김 시 정지. `RigActor` 매 프레임 객체 생성 제거.
+- `useTilt` 가만히 있는 카드는 RAF 중단.
+- `rig/meta.ts` 신규: pixi.js 없이 `hasRig` 만 쓰도록 분리해서 `LobbyPage` 가 `LiveLayer`/`HeroineFocus`/`BookshelfBook` 을 지연 로딩.
+- `HeroineImage`/`StoryPlayer`: WebP 우선, 공용 이미지 캐시, 없는 `sitting.*` 요청 제거. `LobbyRoom` 은 `memo` + CSS 폴백 방을 이미지 실패 때만 마운트.
+- CSS: 3D 서재 HUD 의 `backdrop-filter` 제거, 로비 부원 그림자의 `filter: blur` 를 그라디언트로, 정적 카드 썸네일의 3D 레이어 축소. 해금 연출 힌트 깜빡임은 JS 애니메이션과 충돌하지 않게 `.on` 클래스로 분리.
+**번들·PWA·이미지**
+- 라우트 12개 지연 로딩(`App.tsx`), 데모 `mockApi`/`DemoBadge` 는 `/demo` 일 때만 로딩(`main.tsx`), `react-vendor` 청크 분리. 첫 진입 JS 638 KB → 27.8 KB.
+- PWA precache 에서 테스트 페이지와 3D/pixi 지연 청크 제외 (약 460 KiB).
+- 히로인 PNG 10장을 WebP 로 변환, 안 쓰는 `backgrounds/library.png` 삭제: 12.08 MB → 1.15 MB. 백엔드 `CardCatalog` 가 아직 `.png` 경로를 주므로 `cardData.ts` 가 `.webp` 로 바꿔 줌.
+- 확인: `npm run build` 통과, `/demo/library`, `/demo/lobby`, `/demo/cards` 를 3개 크기에서 보고 콘솔 에러·404 없음.
 
-## 규칙 확인
-- 새 요소의 위치/크기는 전부 `layout.json` + `place()` 로 처리 (CSS 에 새 절대 위치를 직접 박지 않음).
-- 외부 API 호출·키 변경 없음.
-- main 에 직접 커밋/푸시하지 않음. 합치기는 Jimin 이 "합쳐" 라고 할 때만.
+## 5. 로비 개편 (`antigravity/lobby-redesign`, 커밋 `547b3bd`, 미합침)
+Jimin 이 "로비가 이상해 보인다"고 해서 원인 3가지를 순서대로 고침.
+1. 앉은 부원이 허벅지에서 잘려 떠 있던 문제: 앉은 부원을 없애고 원형 초상화 핀 독("동아리방", `layout.json` 의 `lobby.membersDock`)으로 교체. `lobby.seat*` 는 삭제.
+2. 메뉴: 하단 탭·상단 바의 OS 이모지를 SVG(`components/NavIcons.tsx`)로 교체. 로비와 3D 서재의 상·하단 바를 다크 우드+골드 톤으로 통일. 말풍선은 양피지 톤.
+3. 색감: 메인 스탠딩에 노을빛 보정(sepia/brightness/drop-shadow).
+4. 확대 화면(`HeroineFocus`)이 열리면 뒤쪽 메인 캐릭터·말풍선·독을 숨김.
+- 바뀐 파일: `LobbyPage.tsx`, `BottomNav.tsx`, `NavIcons.tsx`(신규), `layout/layout.json`, `styles/global.css`.
+- `npm run build` 통과. **브라우저 확인은 아직 안 함.**
+
+## 남은 일
+- 로비 개편 브라우저 확인(844x390, 1280x800, 390x844 + `/demo`): 독이 말풍선·상단 바·하단 바와 안 겹치는지, 줄인 하단 바에 탭 5개가 들어가는지, 다른 화면 하단 바가 기존 라이트 톤인지, 핀 얼굴 크롭, 부원 2명 이상일 때 독 레이아웃.
+- 로비 개편 확인 후 main 병합 여부는 Jimin 이 정함.
+- 안 쓰게 된 `lib/lobbySlots.ts` 의 `SEAT_Z` 와 `.lobby-member.seat` CSS 정리.
+- 추천 화면이 느리거나 안 뜨는 건 백엔드 API 확인 필요 (Claude 담당).
+- `backend CardCatalog.java` 가 아직 `.png` 카드 경로를 줌. 백엔드에서 `.webp` 로 바꾸면 프론트의 경로 변환 코드를 지울 수 있음.
+
+## Jimin 이 직접 만들거나 고쳐볼 그림·화풍
+1. 부원별 정사각 얼굴 초상화 `assets/heroines/{code}/portrait.webp` (지금 핀은 스탠딩 그림을 잘라 씀). 성인(20세) 기준, 몸매 강조 없이.
+2. 앉은 포즈 `sitting.webp` 또는 전신 그림, 부원을 가려줄 가구 전경 레이어.
+3. 서하 등 스탠딩 그림의 조명을 노을 역광에 맞추기(림라이트).
+4. `clubroom.webp` 배경과 캐릭터의 선 굵기·채도 맞추기.
+5. (선택) 플레이어 아바타, 일러스트 탭 아이콘 세트.
+
+## 규칙 준수
+- main 에 직접 커밋·푸시 안 함. 합치기는 Jimin 이 말했을 때만.
+- 새 요소 위치·크기는 `layout.json` + `place()`. 외부 API 호출·키 변경 없음.
+- 테스트는 프론트 빌드(`npm run build`)와 브라우저 확인으로 함. 백엔드 테스트는 건드리지 않음.
