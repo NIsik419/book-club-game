@@ -125,6 +125,26 @@ export interface RecommendationCard {
   recommendedBy: string
 }
 
+export type RecommendationSlot = 'TASTE' | 'POPULAR'
+
+export interface RecommendedBook {
+  isbn13: string
+  title: string
+  author: string
+  publisher: string | null
+  coverUrl: string | null
+  genreCode: string | null
+  genreName: string | null
+  recommendedBy: string
+  slot: RecommendationSlot
+  reason: string
+}
+
+export interface RecommendationResponse {
+  books: RecommendedBook[]
+  popularCount: number
+}
+
 // ---- 카드 (호감도 단계마다 1장)
 export type CardRarity = 'R' | 'SR' | 'SAR'
 

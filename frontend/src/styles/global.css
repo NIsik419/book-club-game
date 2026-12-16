@@ -612,3 +612,44 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
   .shelf-card { top: auto; bottom: 32px; left: 12px; right: 12px; width: auto; transform: translateY(16px); }
   .shelf-card.on { transform: none; }
 }
+
+
+/* ── 추천 화면 (10권: 요즘 인기 + 너한테 맞을 책) ── */
+.app-frame:has(.recommendations) { max-width: 960px; }
+.app-frame:has(.recommendations) .bottom-nav { max-width: 560px; width: 100%; margin: 0 auto; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-frame:has(.recommendations) { max-width: none; }
+  .app-frame:has(.recommendations) .bottom-nav { height: 52px; }
+  .app-frame:has(.recommendations) .nav-register { width: 44px; height: 44px; margin-top: -14px; }
+  .app-frame:has(.recommendations) .page-header { height: 42px; }
+}
+
+.rec-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.library-2d-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.library-rec-btn { padding: 6px 12px; font-size: 13px; background: var(--wood); color: #fff; border-color: var(--wood); }
+.shelf-rec-btn { padding: 6px 12px; border-radius: 999px; background: rgba(28, 17, 10, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(231, 184, 102, 0.42); color: #f3d58c; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+@media (max-height: 450px) {
+  .shelf-rec-btn { padding: 4px 10px; font-size: 11.5px; }
+}
+
+.rec-error { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 12px 0; }
+.recommendations.is-demo .page-header { padding-left: 36px; }
+.rec-section { margin-bottom: 18px; }
+.rec-section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 8px; }
+.rec-section-head h2 { margin: 0; font-size: 16px; color: var(--ink); }
+
+.rec-popular-row { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.rec-taste-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (orientation: landscape) {
+  .rec-taste-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.rec-book-card { display: flex; gap: 10px; align-items: flex-start; background: var(--paper); border-radius: var(--radius); padding: 10px; border-left: 4px solid var(--gc, var(--accent)); box-shadow: 0 2px 8px -4px rgba(42, 25, 15, 0.16); }
+.rec-book-card.is-popular { background: linear-gradient(135deg, #fffdf8, #fff3e0); }
+.rec-book-info { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; flex: 1; }
+.rec-book-title { font-size: 14px; line-height: 1.3; word-break: keep-all; }
+.rec-book-author { font-size: 12px; }
+.rec-genre-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--gc, var(--accent)) 18%, #fff); color: var(--ink); margin-top: 1px; }
+.rec-genre-tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--gc, var(--accent)); display: inline-block; flex: none; }
+.rec-book-reason { margin: 2px 0 4px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.rec-add-btn { margin-top: auto; padding: 5px 10px; font-size: 12px; }

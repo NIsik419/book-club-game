@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { bookApi, chatApi, heroineApi } from '../api/client'
 import type { ChatMessage, HeroineState, RecommendationCard } from '../api/types'
 import BookCover from '../components/BookCover'
@@ -15,6 +15,7 @@ interface Item {
 
 export default function ChatRoomPage() {
   const { code = '' } = useParams()
+  const navigate = useNavigate()
   const [heroine, setHeroine] = useState<HeroineState | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [input, setInput] = useState('')
@@ -74,9 +75,14 @@ export default function ChatRoomPage() {
                 <div>
                   <strong>{it.card.title}</strong>
                   <span className="muted">{it.card.author} · {it.card.genreName}</span>
-                  <button disabled={added.has(it.card.isbn13)} onClick={() => addToShelf(it.card!)}>
-                    {added.has(it.card.isbn13) ? '읽을 책에 담음' : '읽을 책에 담기'}
-                  </button>
+                  <div className="rec-card-actions">
+                    <button disabled={added.has(it.card.isbn13)} onClick={() => addToShelf(it.card!)}>
+                      {added.has(it.card.isbn13) ? '읽을 책에 담음' : '읽을 책에 담기'}
+                    </button>
+                    <button className="ghost" onClick={() => navigate('/recommendations')}>
+                      추천 더 보기
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

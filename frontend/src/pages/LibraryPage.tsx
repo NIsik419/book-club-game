@@ -89,15 +89,19 @@ export default function LibraryPage() {
   )
 
   const handleEmptyAction = useCallback(() => {
-    navigate(tab === 'READ' ? '/register' : '/chat')
+    navigate(tab === 'READ' ? '/register' : '/recommendations')
   }, [navigate, tab])
+
+  const handleOpenRecommendations = useCallback(() => {
+    navigate('/recommendations')
+  }, [navigate])
 
   const handleWebGLError = useCallback(() => {
     setWebglFailed(true)
   }, [])
 
   const fallback2D = (
-    <Library2DView books={books} tab={tab} onTabChange={handleTabChange} />
+    <Library2DView books={books} tab={tab} onTabChange={handleTabChange} onOpenRecommendations={handleOpenRecommendations} />
   )
 
   if (webglFailed || force2D) {
@@ -114,6 +118,7 @@ export default function LibraryPage() {
           heroineByGenre={heroineByGenre}
           onTabChange={handleTabChange}
           onOpenBook={handleOpenBook}
+          onOpenRecommendations={handleOpenRecommendations}
           onEmptyAction={handleEmptyAction}
           onWebGLError={handleWebGLError}
         />
@@ -127,14 +132,19 @@ function Library2DView({
   books,
   tab,
   onTabChange,
+  onOpenRecommendations,
 }: {
   books: UserBook[] | null
   tab: UserBookStatus
   onTabChange: (tab: UserBookStatus) => void
+  onOpenRecommendations: () => void
 }) {
   return (
     <div className="page">
-      <PageHeader title="서재" />
+      <div className="library-2d-head">
+        <PageHeader title="서재" />
+        <button className="library-rec-btn" onClick={onOpenRecommendations}>추천 받기</button>
+      </div>
       <div className="tabs">
         <button className={tab === 'READ' ? 'active' : ''} onClick={() => onTabChange('READ')}>읽은 책</button>
         <button className={tab === 'WANT_TO_READ' ? 'active' : ''} onClick={() => onTabChange('WANT_TO_READ')}>읽을 책</button>

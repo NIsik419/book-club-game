@@ -1,7 +1,7 @@
 import { apiUrl } from '../api/client'
 import type {
   BookSearchItem, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineCards, HeroineDetail,
-  HeroineState, Me, ReadingLogResponse, ReadingLogSummary, RecommendationCard, ReflectionDetail, ReflectionResponse, RegisterBookResponse, ReplyLine, UserBook,
+  HeroineState, Me, ReadingLogResponse, ReadingLogSummary, RecommendationCard, RecommendationResponse, RecommendedBook, ReflectionDetail, ReflectionResponse, RegisterBookResponse, ReplyLine, UserBook,
   UserBookStatus,
 } from '../api/types'
 
@@ -507,6 +507,60 @@ function recommend(code: string): RecommendationCard | null {
     recommendedBy: code } : null
 }
 
+/** 추천 10권 (요즘 인기 3권 + 취향 7권). 백엔드 RecommendationDtos.RecommendationResponse 와 같은 구조 */
+function recommendations(): RecommendationResponse {
+  const mine = new Set(state.shelf.map((r) => r.isbn13))
+  const pool = BOOKS.filter((b) => !mine.has(b.isbn13))
+  const candidates = pool.length >= 10 ? pool : [...pool, ...BOOKS.filter((b) => mine.has(b.isbn13))]
+
+  const popularIsbns = ['9790000000031', '9790000000052', '9790000000082']
+  const popularRaw = popularIsbns
+    .map((id) => candidates.find((b) => b.isbn13 === id))
+    .filter((b): b is BookDef => !!b)
+  while (popularRaw.length < 3 && popularRaw.length < candidates.length) {
+    const next = candidates.find((b) => !popularRaw.includes(b))
+    if (!next) break
+    popularRaw.push(next)
+  }
+  const popularSet = new Set(popularRaw.map((b) => b.isbn13))
+
+  const tasteRaw = candidates
+    .filter((b) => !popularSet.has(b.isbn13))
+    .sort((a, b) => {
+      const ga = genreForCategory(a.category)
+      const gb = genreForCategory(b.category)
+      return (gb ? state.scores[gb] ?? 0 : 0) - (ga ? state.scores[ga] ?? 0 : 0)
+    })
+    .slice(0, 10 - popularRaw.length)
+
+  const toItem = (b: BookDef, slot: 'POPULAR' | 'TASTE'): RecommendedBook => {
+    const gc = genreForCategory(b.category)
+    const gname = gc ? genreOf(gc).name : null
+    const recBy = receiverFor(b.isbn13)
+    const reason = slot === 'POPULAR'
+      ? '요즘 도서관에서 많이 찾는 책이에요'
+      : gname
+        ? `${gname} 취향에 잘 맞을 것 같아요`
+        : '기분 전환으로 읽기 좋은 책이에요'
+    return {
+      isbn13: b.isbn13,
+      title: b.title,
+      author: b.author,
+      publisher: '샘플출판사',
+      coverUrl: null,
+      genreCode: gc,
+      genreName: gname,
+      recommendedBy: recBy,
+      slot,
+      reason,
+    }
+  }
+
+  const popularBooks = popularRaw.map((b) => toItem(b, 'POPULAR'))
+  const tasteBooks = tasteRaw.map((b) => toItem(b, 'TASTE'))
+  return { books: [...popularBooks, ...tasteBooks], popularCount: popularBooks.length }
+}
+
 // ---- 대화 (SSE 흉내)
 
 function chatStream(code: string, content: string): Response {
@@ -761,6 +815,7 @@ const routes: [string, RegExp, Handler][] = [
   ['POST', /^\/books\/me\/(\d+)\/logs$/, (m, body) => logReading(Number(m[1]), body?.memo)],
   ['GET', /^\/books\/me\/(\d+)\/logs$/, (m) => readingLogs(Number(m[1]))],
   ['GET', /^\/genres\/scores$/, () => genreScores()],
+  ['GET', /^\/recommendations$/, () => recommendations()],
   ['GET', /^\/heroines$/, () => HEROINES.map((h) => heroineState(h.code))],
   ['GET', /^\/heroines\/([\w-]+)$/, (m): HeroineDetail => {
     const d = heroineDef(m[1])
