@@ -12,6 +12,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -44,6 +45,8 @@ public class HttpLibraryClient implements LibraryClient {
     private final RestClient restClient;
     private final String authKey;
     private int maxRetries = 1;
+    /** 연속 실패하면 잠깐 아예 안 부름 → 부르는 쪽은 바로 카카오 fallback 으로 */
+    private CircuitBreaker breaker = new CircuitBreaker(3, Duration.ofSeconds(90), Clock.systemUTC());
 
     private static final long RETRY_BACKOFF_MS = 200;
 
@@ -52,9 +55,12 @@ public class HttpLibraryClient implements LibraryClient {
                              @Value("${library.api-key:}") String authKey,
                              @Value("${library.connect-timeout:2s}") Duration connectTimeout,
                              @Value("${library.read-timeout:4s}") Duration readTimeout,
-                             @Value("${library.max-retries:1}") int maxRetries) {
+                             @Value("${library.max-retries:1}") int maxRetries,
+                             @Value("${library.breaker-failures:3}") int breakerFailures,
+                             @Value("${library.breaker-open:90s}") Duration breakerOpen) {
         this(baseUrl, authKey, connectTimeout, readTimeout);
         this.maxRetries = Math.max(0, Math.min(1, maxRetries)); // 설정으로도 1번을 넘기지 않는다
+        this.breaker = new CircuitBreaker(breakerFailures, breakerOpen, Clock.systemUTC());
     }
 
     HttpLibraryClient(String baseUrl, String authKey, Duration connectTimeout, Duration readTimeout) {
@@ -147,6 +153,10 @@ public class HttpLibraryClient implements LibraryClient {
         }
         java.util.Map<String, String> q = new java.util.LinkedHashMap<>();
         params.accept(q);
+        if (!breaker.tryAcquire()) {
+            // 열린 동안에는 호출마다 경고를 남기지 않는다
+            throw new BookApiException("정보나루 호출 안 함(" + path + "): 연속 실패로 잠시 중단");
+        }
         JsonNode body;
         try {
             body = fetch(path, q);
@@ -164,6 +174,7 @@ public class HttpLibraryClient implements LibraryClient {
         if (error != null) {
             throw fail("정보나루 오류 응답(" + path + "): " + safe(error));
         }
+        breaker.success();
         return body;
     }
 
@@ -202,6 +213,7 @@ public class HttpLibraryClient implements LibraryClient {
 
     private BookApiException fail(String message) {
         log.warn("{} → 카카오 검색/키워드 판별로 대신함", message); // 메시지에 URL·키 없음
+        if (breaker.failure()) log.warn("정보나루가 연속으로 실패해서 잠시 부르지 않음");
         return new BookApiException(message);
     }
 

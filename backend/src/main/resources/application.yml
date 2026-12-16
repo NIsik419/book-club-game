@@ -50,6 +50,9 @@ library:
   connect-timeout: ${LIBRARY_CONNECT_TIMEOUT:2s}
   read-timeout: ${LIBRARY_READ_TIMEOUT:4s}
   max-retries: ${LIBRARY_MAX_RETRIES:1}
+  # 연속 이만큼 실패하면 breaker-open 동안 정보나루를 아예 안 부르고 카카오로만 추천
+  breaker-failures: ${LIBRARY_BREAKER_FAILURES:3}
+  breaker-open: ${LIBRARY_BREAKER_OPEN:90s}
 
 recommend:
   # 추천 중 정보나루 "요즘 인기"(인기대출)를 쓰는 비율. 0.25 = 열 번 중 두세 번

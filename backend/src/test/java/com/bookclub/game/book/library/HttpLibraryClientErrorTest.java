@@ -128,6 +128,16 @@ class HttpLibraryClientErrorTest {
     }
 
     @Test
+    void 연속_세_번_실패하면_서킷이_열려_네트워크_호출_없이_바로_실패한다() {
+        status.set(403);
+        for (int i = 0; i < 3; i++) assertFailsWithoutKey("HTTP 403");
+        requests.set(0);
+        status.set(200);
+        assertFailsWithoutKey("잠시 중단");
+        assertThat(requests.get()).isZero();
+    }
+
+    @Test
     void 빈_응답() {
         body.set("");
         assertFailsWithoutKey("정보나루");
