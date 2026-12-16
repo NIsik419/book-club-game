@@ -20,6 +20,7 @@ docker compose up -d
 # 2) 백엔드 (http://localhost:8080)
 cd backend
 ./gradlew bootRun          # Windows: gradlew.bat bootRun
+# 프론트 포트가 5173 이 아니면: ./gradlew bootRun --args="--spring.profiles.active=dev"  (localhost 모든 포트 CORS 허용)
 
 # 3) 프론트 (http://localhost:5173, /api 는 8080 으로 프록시)
 cd frontend
