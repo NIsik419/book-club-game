@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { genreApi, heroineApi } from '../api/client'
 import type { GenreScore, HeroineState } from '../api/types'
@@ -10,7 +9,7 @@ import LiveLayer from '../components/LiveLayer'
 import LobbyRoom from '../components/LobbyRoom'
 import { usePlacement } from '../layout/placement'
 import { useAuth } from '../lib/auth'
-import { SEAT_SLOTS, slotStyle } from '../lib/lobbySlots'
+import { SEAT_Z } from '../lib/lobbySlots'
 import { hasRig } from '../rig/registry'
 
 /**
@@ -50,7 +49,7 @@ export default function LobbyPage() {
 
   const unlocked = heroines.filter((h) => h.unlocked)
   const main = unlocked.find((h) => h.main) ?? unlocked[0]
-  const seated = unlocked.filter((h) => h !== main).slice(0, SEAT_SLOTS.length)
+  const seated = unlocked.filter((h) => h !== main).slice(0, SEAT_Z.length)
   const sparkle = heroines.some((h) => h.nearUnlock)
   const mainLive = !!main && hasRig(main.code)
   const focused = focus ? heroines.find((h) => h.code === focus) : undefined
@@ -64,13 +63,16 @@ export default function LobbyPage() {
     <div className="lobby">
       <LobbyRoom sparkle={sparkle} onShelfClick={() => setBookOpen(true)} />
 
-      {seated.map((h, i) => (
-        <button key={h.code} className="lobby-member seat" style={slotStyle(SEAT_SLOTS[i]) as CSSProperties}
-                onClick={() => navigate(`/chat/${h.code}`)} aria-label={`${h.name}와 대화하기`}>
-          <HeroineImage code={h.code} pose="sitting" />
-          <span className="seat-name">{h.name}</span>
-        </button>
-      ))}
+      {seated.map((h, i) => {
+        const placed = place(`lobby.seat${i + 1}`)
+        return (
+          <button key={h.code} className="lobby-member seat" {...placed} style={{ ...placed.style, zIndex: SEAT_Z[i] }}
+                  onClick={() => navigate(`/chat/${h.code}`)} aria-label={`${h.name}와 대화하기`}>
+            <HeroineImage code={h.code} pose="sitting" />
+            <span className="seat-name">{h.name}</span>
+          </button>
+        )
+      })}
 
       {main && (
         // 그림 배경 위 자리는 그림 기준 좌표 (.room-scene). 메인 부원은 오른쪽 책장 옆에 서 있고 앞 화분에 살짝 가려짐.

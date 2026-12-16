@@ -42,10 +42,9 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 /* shell + 하단 탭 */
 .shell { display: flex; flex-direction: column; height: 100%; }
 .shell-main { flex: 1; overflow-y: auto; position: relative; margin-bottom: -22px; padding-bottom: 22px; }
-/* 로비는 배경이 화면 바닥까지 내려가고 탭바가 그 위에 뜸. --nav-cover 는 앉은 부원·토스트를 탭바 위로 올리는 만큼 */
+/* 로비는 배경이 화면 바닥까지 내려가고 탭바가 그 위에 뜸. --nav-cover 는 토스트를 탭바 위로 올리는 만큼 */
 .shell:has(.lobby) { position: relative; --nav-cover: 46px; }
 .shell-main:has(.lobby) { margin-bottom: 0; padding-bottom: 0; }
-.lobby .lobby-member.seat { bottom: calc(var(--pb) + var(--nav-cover)); }
 .lobby .toast { bottom: calc(24px + var(--nav-cover)); }
 .bottom-nav { display: flex; justify-content: space-around; align-items: center; height: 68px; background: var(--ui); border-radius: 22px 22px 0 0; box-shadow: 0 -6px 20px -12px rgba(0,0,0,.4); padding-bottom: env(safe-area-inset-bottom); position: relative; z-index: 6; }
 .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 20px; text-decoration: none; color: var(--muted); }
@@ -134,7 +133,7 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 
 /* 로비 인물: 가로/세로 자리값은 src/lib/lobbySlots.ts 에서 CSS 변수로 들어옴 */
 .lobby-member { position: absolute; left: var(--px); bottom: var(--pb); height: var(--ph); aspect-ratio: .55; transform: translateX(-50%); padding: 0; border: 0; background: none; border-radius: 40% 40% 12px 12px; }
-.lobby-member.seat { aspect-ratio: .72; }
+.lobby-member.seat { aspect-ratio: .72; transform: none; }
 .lobby-member .heroine-img { width: 100%; height: 100%; filter: saturate(1.04) drop-shadow(0 0 18px rgba(255,190,120,.3)); transition: transform .2s; }
 .lobby-member:hover .heroine-img, .lobby-member:focus-visible .heroine-img { transform: translateY(-4px); }
 .lobby-member::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: -3%; height: 7%; border-radius: 50%; background: rgba(30,16,8,.35); filter: blur(4px); }
@@ -348,7 +347,6 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 /* ── 로비 가로 배치 (웹, 폰 가로) ── */
 @media (orientation: landscape) {
   .lobby-member { left: var(--lx); bottom: var(--lb); height: var(--lh); }
-  .lobby .lobby-member.seat { bottom: calc(var(--lb) + var(--nav-cover)); }
   .room-window { width: 24%; height: 40%; top: 10%; }
   .room-sill { width: 28%; top: 49.5%; }
   .room-shelf { width: 15%; min-width: 110px; top: 8%; height: 66%; }
