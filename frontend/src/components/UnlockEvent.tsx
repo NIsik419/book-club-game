@@ -159,7 +159,7 @@ function Reveal({ h, bookTitle, onTapEnd }: { h: UnlockedHeroine; bookTitle: str
       go(q('.u-flash'), [{ opacity: 1 }, { opacity: 0 }], 500)
       go(q('.u-emblem'), [{ transform: 'scale(.9) rotate(-8deg)', opacity: 0 }, { transform: 'scale(1.05) rotate(4deg)', opacity: 0.13 }], 2000, { easing: 'ease-out' })
       const chars = qa('.u-qt span')
-      chars.forEach((s, n) => go(s, [{ opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], 420, { delay: 250 + n * 38 }))
+      chars.forEach((s, n) => go(s, [{ opacity: 0, filter: 'blur(6px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'none', transform: 'none' }], 420, { delay: 250 + n * 38 }))
       await wait(250 + chars.length * 38 + 1100); if (!live()) return
 
       // 3. CG 에서 잘라낸 컷인 3개
@@ -224,7 +224,16 @@ function Reveal({ h, bookTitle, onTapEnd }: { h: UnlockedHeroine; bookTitle: str
             <circle cx="50" cy="50" r="46" /><circle cx="50" cy="50" r="40" strokeDasharray="2 3" />
             <path d="M50 32c-8-5-19-6-28-4v40c9-2 20-1 28 4 8-5 19-6 28-4V28c-9-2-20-1-28 4Z" /><path d="M50 32v40" />
           </svg>
-          <div className="u-qt">{quote.map((c, n) => <span key={n}>{c === ' ' ? '\u00a0' : c}</span>)}</div>
+          <div className="u-qt">
+            {quote.map((c, n) => {
+              const dist = quote.length > 1 ? Math.abs((n / (quote.length - 1)) * 2 - 1) : 0
+              return (
+                <span key={n} className={c === ' ' ? 'u-sp' : undefined} style={{ '--edge': dist.toFixed(3) } as React.CSSProperties}>
+                  {c === ' ' ? '\u00a0' : c}
+                </span>
+              )
+            })}
+          </div>
         </div>
 
         <div className="u-l u-cs">

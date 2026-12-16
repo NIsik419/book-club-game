@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { bookApi } from '../api/client'
 import type { BookSearchItem, RegisterBookResponse } from '../api/types'
 import BookCover from './BookCover'
@@ -22,12 +22,18 @@ interface Props {
   initialBook?: BookSearchItem
   /** 튜토리얼에서 단계마다 서하가 말해 줄 대사 */
   guide?: (ctx: GuideContext) => string | undefined
+  /** 현재 단계가 바뀔 때 부모(튜토리얼 등)에 알림 */
+  onStepChange?: (step: Step) => void
   onFinished: (result: RegisterBookResponse | null) => void
 }
 
 /** 책 등록: 책 검색 → 선택 → 별점 + 한 줄 리뷰 → 점수 애니메이션 → (해금 시) 첫 만남 스토리 → 독후감(또는 건너뛰기) → 선택지 3개 */
-export default function RegisterFlow({ initialBook, guide, onFinished }: Props) {
+export default function RegisterFlow({ initialBook, guide, onStepChange, onFinished }: Props) {
   const [step, setStep] = useState<Step>(initialBook ? 'rate' : 'search')
+
+  useEffect(() => {
+    onStepChange?.(step)
+  }, [step, onStepChange])
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<BookSearchItem[]>([])
   const [searching, setSearching] = useState(false)
@@ -102,16 +108,22 @@ export default function RegisterFlow({ initialBook, guide, onFinished }: Props) 
 
       {step === 'rate' && book && (
         <div className="rate">
-          <BookCover title={book.title} coverUrl={book.coverUrl} />
-          <h2>{book.title}</h2>
-          <p className="muted">{book.author}</p>
-          <span className="genre-chip">{book.genreName ?? '장르 없음'}</span>
-          <Stars value={rating} onChange={setRating} />
-          <input className="review-input" maxLength={100} value={review} onChange={(e) => setReview(e.target.value)}
-                 placeholder="한 줄 리뷰 (선택)" />
-          <div className="row">
-            {!initialBook && <button className="ghost" onClick={() => setStep('search')}>다시 고르기</button>}
-            <button className="primary" disabled={saving} onClick={submit}>{saving ? '등록 중…' : '다 읽었어요!'}</button>
+          <div className="rate-cover">
+            <BookCover title={book.title} coverUrl={book.coverUrl} />
+          </div>
+          <div className="rate-body">
+            <h2>{book.title}</h2>
+            <div className="rate-meta">
+              <p className="muted">{book.author}</p>
+              <span className="genre-chip">{book.genreName ?? '장르 없음'}</span>
+            </div>
+            <Stars value={rating} onChange={setRating} />
+            <input className="review-input" maxLength={100} value={review} onChange={(e) => setReview(e.target.value)}
+                   placeholder="한 줄 리뷰 (선택)" />
+            <div className="row">
+              {!initialBook && <button className="ghost" onClick={() => setStep('search')}>다시 고르기</button>}
+              <button className="primary" disabled={saving} onClick={submit}>{saving ? '등록 중…' : '다 읽었어요!'}</button>
+            </div>
           </div>
         </div>
       )}

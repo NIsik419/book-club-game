@@ -11,6 +11,7 @@ export interface LibraryShelf3DProps {
   heroineByGenre: Record<string, string>
   onTabChange: (tab: UserBookStatus) => void
   onOpenBook: (bookId: number) => void
+  onOpenRecommendations: () => void
   onEmptyAction: () => void
   onWebGLError: () => void
 }
@@ -248,6 +249,7 @@ export default function LibraryShelf3D({
   heroineByGenre,
   onTabChange,
   onOpenBook,
+  onOpenRecommendations,
   onEmptyAction,
   onWebGLError,
 }: LibraryShelf3DProps) {
@@ -1620,6 +1622,10 @@ export default function LibraryShelf3D({
             읽을 책
           </button>
         </div>
+
+        <button className="shelf-rec-btn" onClick={onOpenRecommendations}>
+          추천 받기
+        </button>
 
         <button
           className={`shelf-back ${mode !== 'over' ? 'on' : ''}`}

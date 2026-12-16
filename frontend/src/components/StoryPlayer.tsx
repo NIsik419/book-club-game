@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { bookApi, heroineApi } from '../api/client'
 import { useAuth } from '../lib/auth'
+import { usePlacement } from '../layout/placement'
 import {
   fillText, isChoice, poseFor, shortName,
   type Scene, type ScriptChoice, type ScriptLine, type ScriptSay, type ScriptVars,
@@ -25,6 +26,7 @@ interface Props {
  */
 export default function StoryPlayer({ scene, vars, names, showHook = true, onFinish }: Props) {
   const { me } = useAuth()
+  const place = usePlacement()
   const fetchedNames = useHeroineNames()
   const allNames: Record<string, string | null | undefined> = { ...fetchedNames, ...names }
   const fill = (t: string) => fillText(t, { nickname: me?.nickname, ...vars })
@@ -103,7 +105,7 @@ export default function StoryPlayer({ scene, vars, names, showHook = true, onFin
 
   return (
     <div className={`story bg-${scene.background ?? 'default'}`} onClick={advance}>
-      {artSrc && <img className="heroine-img story-art" src={artSrc} alt="" draggable={false} />}
+      {artSrc && <img className="heroine-img story-art" src={artSrc} alt="" draggable={false} {...place('story.character')} />}
 
       {phase === 'lines' && choice && (
         <div className="story-choices" onClick={(e) => e.stopPropagation()}>
@@ -114,7 +116,7 @@ export default function StoryPlayer({ scene, vars, names, showHook = true, onFin
       )}
 
       {phase === 'lines' && say && (
-        <div className={boxClass}>
+        <div className={boxClass} {...place('story.dialogue')}>
           {name && <div className="story-speaker">{name}</div>}
           <p className="story-text">{text.slice(0, shown)}</p>
           {!typing && <span className="story-next">▼</span>}

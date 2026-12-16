@@ -10,6 +10,7 @@ import LobbyPage from './pages/LobbyPage'
 import LoginPage from './pages/LoginPage'
 import MembersPage from './pages/MembersPage'
 import ProloguePage from './pages/ProloguePage'
+import RecommendationsPage from './pages/RecommendationsPage'
 import RegisterPage from './pages/RegisterPage'
 import SplashPage from './pages/SplashPage'
 import TutorialPage from './pages/TutorialPage'
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/lobby" element={<LobbyPage />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/library/:id" element={<BookDetailPage />} />
+          <Route path="/recommendations" element={<RecommendationsPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/members" element={<MembersPage />} />
           <Route path="/members/:code" element={<HeroineProfilePage />} />

@@ -105,6 +105,7 @@ export default function LobbyPage() {
         </div>
         <div className="top-chip">부원 {unlocked.length}/{heroines.length}</div>
         <div className="top-chip">읽은 책 {me?.booksRead ?? 0}</div>
+        {me?.bookmarks != null && <div className="top-chip top-bookmark" title="모은 책갈피">🔖 {me.bookmarks}</div>}
         <button className="icon-btn" onClick={() => showToast('설정은 MVP 이후에!')} aria-label="설정">⚙️</button>
       </div>
 

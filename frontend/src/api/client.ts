@@ -1,7 +1,7 @@
 import type {
   BookSearchItem, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineDetail, HeroineState, Me,
-  ReadingLogResponse, ReadingLogSummary, RecommendationCard, ReflectionDetail, ReflectionResponse, RegisterBookResponse,
-  TokenResponse, UserBook, UserBookStatus,
+  ReadingLogResponse, ReadingLogSummary, RecommendationCard, RecommendationResponse, ReflectionDetail, ReflectionResponse,
+  RegisterBookResponse, TokenResponse, UserBook, UserBookStatus,
 } from './types'
 import { IS_DEMO } from '../demo/demoMode'
 
@@ -93,6 +93,11 @@ export const reflectionApi = {
   get: (userBookId: number) => request<ReflectionDetail>('GET', `/user-books/${userBookId}/reflection`),
   choose: (reflectionId: number, choiceId: number) =>
     request<ChooseResponse>('POST', `/reflections/${reflectionId}/choice`, { choiceId }),
+}
+
+// ---- 책 추천 (10권: 요즘 인기 2~3권 + 취향 7~8권)
+export const recommendApi = {
+  list: () => request<RecommendationResponse>('GET', '/recommendations'),
 }
 
 // ---- 장르 점수
