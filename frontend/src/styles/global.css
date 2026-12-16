@@ -494,3 +494,11 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 @media (prefers-reduced-motion: reduce) {
   .reflect-art, .reflect-bubble span, .reflect-choices button, .reflect-next, .reflect-gain b { animation: none; }
 }
+
+/* 읽는 중 기록 */
+.reading-log { width: 100%; display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px 12px; border-radius: var(--radius); background: rgba(0,0,0,.04); }
+.reading-log h3 { margin: 0; font-size: 14px; }
+.reading-log input { width: 100%; }
+.reading-log-memo { margin: 0; font-size: 13px; }
+.reading-log-memo span { color: var(--accent); margin-right: 4px; }
+.pace-note { font-size: 12px; }

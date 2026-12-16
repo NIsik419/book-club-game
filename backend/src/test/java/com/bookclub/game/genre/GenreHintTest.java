@@ -27,7 +27,7 @@ class GenreHintTest {
     void 인기대출용_KDC_대분류() {
         assertThat(KdcGenreMapper.popularKdcFor("MYSTERY")).isEqualTo("8");
         assertThat(KdcGenreMapper.popularKdcFor("HISTORY_ART")).isEqualTo("9");
-        assertThat(KdcGenreMapper.popularKdcFor("SUBCULTURE")).isNull();
+        assertThat(KdcGenreMapper.popularKdcFor("SUBCULTURE")).isEqualTo("6"); // 657 만화가 예술(6) 아래
     }
 
     @Test

@@ -16,6 +16,11 @@ public interface LibraryClient {
     /** 인기대출도서. kdc 는 대분류 한 자리("8" 문학 등), null 이면 전체 */
     List<LibraryBook> popularLoans(LocalDate from, LocalDate to, String kdc, int pageSize);
 
+    /** 인기대출도서 n쪽째(1부터). 순위 101~300 같은 "덜 메이저한" 구간을 가져올 때 씀 */
+    default List<LibraryBook> popularLoans(LocalDate from, LocalDate to, String kdc, int pageNo, int pageSize) {
+        return pageNo <= 1 ? popularLoans(from, to, kdc, pageSize) : List.of();
+    }
+
     /** 마니아/다독자 추천도서. isbn13 은 최대 5개. 취향 점수 추천의 후보로 씀 */
     List<LibraryBook> recommendations(List<String> isbn13s, RecommendType type);
 

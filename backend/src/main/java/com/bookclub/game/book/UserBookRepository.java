@@ -21,6 +21,9 @@ public interface UserBookRepository extends JpaRepository<UserBook, Long> {
 
     long countByUserIdAndStatus(Long userId, UserBookStatus status);
 
+    /** 오늘 몇 번째로 다 읽은 책인지 (같은 날 두 번째부터 장르 점수 절반) */
+    long countByUserIdAndStatusAndReadAtGreaterThanEqual(Long userId, UserBookStatus status, java.time.LocalDateTime since);
+
     @Query("select ub.book.isbn13 from UserBook ub where ub.user.id = :userId")
     Set<String> findAllIsbnByUserId(@Param("userId") Long userId);
 }

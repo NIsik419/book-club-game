@@ -96,7 +96,7 @@ IntelliJ 라면 Run Configuration → Environment variables 에 넣어도 돼.
 |---|---|---|
 | 검색·표지·소개글 | 카카오 책 검색 `GET https://dapi.kakao.com/v3/search/book` (`Authorization: KakaoAK {키}`) | `book/client/KakaoBookClient` (공통 인터페이스 `BookSearchClient`) |
 | 인기대출 "요즘 인기" 칸 | 정보나루 `loanItemSrch` | `book/library/HttpLibraryClient.popularLoans`, `PopularRecommendPolicy` |
-| 취향 추천 후보 | 정보나루 `recommandList` (`type=mania`/`reader`, isbn13 최대 5개) | `HttpLibraryClient.recommendations` — 후보 풀 배치는 아직 안 만듦 |
+| 취향 추천 후보 | 정보나루 `recommandList` (`type=mania`, 4점 이상 준 책 최대 5권) + 장르별 1년 인기대출 풀 + 카카오 키워드 | `recommend/RecommendationService` |
 | 장르 보완 | 정보나루 `srchDtlList`(KDC·책소개), `keywordList` | `genre/BookGenreResolver` |
 
 - **표지는 카카오 `thumbnail` 만 쓴다.** 정보나루 `bookImageURL` 은 비영리 화면 표시만 허용되고 저장·재배포·AI 입력이 금지라서 코드(`LibraryBook` 등)에서 아예 받지 않는다.
@@ -104,6 +104,14 @@ IntelliJ 라면 Run Configuration → Environment variables 에 넣어도 돼.
 - KDC 번호 → 장르 규칙(`KdcGenreMapper`)과 키워드 목록은 제안값이야. 실제 데이터 몇십 권으로 점검하고 고쳐 줘.
 
 - **정보나루가 실패해도 게임은 계속 간다.** 키 승인 전(`vitalizationErr`)·틀린 키처럼 HTTP 200 에 오류를 담아 오는 응답(`error`·`errCode`·`errMsg` 등 필드), HTTP 오류, 시간 초과(연결 3초·읽기 8초), 빈 응답, JSON 이 아닌 응답은 `HttpLibraryClient` 가 경고 로그 한 줄(키·URL 없음)을 남기고 `BookApiException` 으로 바꾼다. "요즘 인기" 칸은 건너뛰고 카카오 검색 추천으로, 등록 때 장르 보완은 제목·소개글 키워드 판별로 넘어간다. `LIBRARY_PROVIDER=data4library` 인데 키가 비어 있어도 기동은 하고(경고 한 번) 정보나루만 안 부른다.
+
+### 추천 알고리즘 (`GET /api/recommendations`, 10권)
+
+- **"요즘 인기" 2~3칸** (`RECOMMEND_POPULAR_MIN`/`MAX`): 상위 장르 KDC 의 최근 30일 인기대출. 이 책들은 취향 칸 후보에서 아예 뺀다. 2·5·8번째 자리에 섞음.
+- **취향 칸 7~8칸**: 장르 점수 비율로 칸 배분(`SlotAllocator`, 한 장르 최대 4칸). 장르마다 후보 = ① 그 장르에서 4점 이상 준 책의 정보나루 마니아 추천 ② 장르 KDC 1년 인기대출 1~300위 ③ 카카오 키워드 검색.
+- **점수** (`RecommendationRanker`): 0.35 취향 + 0.25 품질 + 0.20 덜 메이저함 + 0.10 작가 취향 + 0.10 신간(문학은 0). 인기대출 상위 10% 는 메가 베스트셀러로 제외, 20~70% 구간이 덜 메이저함 1.0. 같은 작가·시리즈는 한 번만, 상위 10개에서 점수 비례 무작위.
+- 정보나루 응답은 캐시(인기 6시간, 나머지 24시간). 정보나루가 다 실패해도 카카오로 채움.
+- 실제 응답 모양 확인: `LIBRARY_PROVIDER=data4library` + `LIBRARY_API_KEY` 를 `.env` 에 두고 `./gradlew bootRun --args="--library.probe=true"`. 키는 `***` 로 가려서 응답 구조만 출력하고 끝남.
 
 **아직 확인 못 한 것 (정보나루 매뉴얼 v20260620 요약 기준으로만 작성함)**
 - 응답 JSON 의 정확한 최상위 구조. `response.docs[].doc{…}`(인기대출), `docs[].book{…}`(추천)로 짜 놓고, 구조가 달라도 읽히게 느슨하게 파싱함. `format=json` 이 모든 API 에서 되는지도 실제 호출로 확인 필요.
