@@ -133,6 +133,49 @@ class RecommendationIntegrationTest {
     }
 
     @Test
+    void 결과는_유저별로_10분_캐시되고_책을_등록하면_다시_계산한다() throws Exception {
+        String first = token;
+        JsonNode a = recommend();
+        assertThat(recommend()).isEqualTo(a); // 무작위 추첨인데도 같으면 캐시
+
+        setUp(); // 다른 유저
+        String isbn = a.get("books").get(0).get("isbn13").asText();
+        register(isbn, 5);
+        assertThat(isbns(recommend())).doesNotContain(isbn); // 남의 캐시를 받지 않음
+
+        token = first;
+        register(isbn, 5);
+        assertThat(isbns(recommend())).doesNotContain(isbn); // 서재가 바뀌면 새로 계산
+    }
+
+    private static List<String> isbns(JsonNode response) {
+        List<String> out = new ArrayList<>();
+        response.get("books").forEach(b -> out.add(b.get("isbn13").asText()));
+        return out;
+    }
+
+    @Test
+    void 최근_30일_안에_추천한_책은_다시_안_나온다() throws Exception {
+        List<LibraryBook> pool = IntStream.rangeClosed(1, 100)
+                .mapToObj(i -> lb("p" + i, "소설 " + (char) ('가' + i * 28), "작가" + i, "813.7", i)).toList();
+        when(libraryClient.popularLoans(any(), any(), eq("8"), eq(1), anyInt())).thenReturn(pool);
+
+        List<String> first = isbns(recommend());
+        service.clearCaches(); // 10분 결과 캐시가 끝난 상황
+        List<String> second = isbns(recommend());
+
+        assertThat(second).hasSize(10).doesNotContainAnyElementsOf(first);
+    }
+
+    @Test
+    void 후보가_다_최근_추천이면_다시_내서_칸을_채운다() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            assertThat(isbns(recommend()).size()).isGreaterThanOrEqualTo(8);
+            service.clearCaches();
+        }
+    }
+
+    @Test
     void 같은_요청을_또_해도_정보나루는_캐시에서() throws Exception {
         when(libraryClient.popularLoans(any(), any(), nullable(String.class), anyInt())).thenReturn(List.of());
         when(libraryClient.popularLoans(any(), any(), nullable(String.class), anyInt(), anyInt())).thenReturn(List.of());

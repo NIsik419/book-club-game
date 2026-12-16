@@ -8,9 +8,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -42,11 +44,23 @@ public class HttpLibraryClient implements LibraryClient {
 
     private final RestClient restClient;
     private final String authKey;
+    private int maxRetries = 1;
+    /** 연속 실패하면 잠깐 아예 안 부름 → 부르는 쪽은 바로 카카오 fallback 으로 */
+    private CircuitBreaker breaker = new CircuitBreaker(3, Duration.ofSeconds(90), Clock.systemUTC());
+
+    private static final long RETRY_BACKOFF_MS = 200;
 
     @Autowired // 생성자가 2개라 Spring 이 쓸 것을 지정해야 함 (아래 것은 테스트용)
     public HttpLibraryClient(@Value("${library.base-url:http://data4library.kr/api}") String baseUrl,
-                             @Value("${library.api-key:}") String authKey) {
-        this(baseUrl, authKey, Duration.ofSeconds(3), Duration.ofSeconds(8));
+                             @Value("${library.api-key:}") String authKey,
+                             @Value("${library.connect-timeout:2s}") Duration connectTimeout,
+                             @Value("${library.read-timeout:4s}") Duration readTimeout,
+                             @Value("${library.max-retries:1}") int maxRetries,
+                             @Value("${library.breaker-failures:3}") int breakerFailures,
+                             @Value("${library.breaker-open:90s}") Duration breakerOpen) {
+        this(baseUrl, authKey, connectTimeout, readTimeout);
+        this.maxRetries = Math.max(0, Math.min(1, maxRetries)); // 설정으로도 1번을 넘기지 않는다
+        this.breaker = new CircuitBreaker(breakerFailures, breakerOpen, Clock.systemUTC());
     }
 
     HttpLibraryClient(String baseUrl, String authKey, Duration connectTimeout, Duration readTimeout) {
@@ -139,16 +153,13 @@ public class HttpLibraryClient implements LibraryClient {
         }
         java.util.Map<String, String> q = new java.util.LinkedHashMap<>();
         params.accept(q);
+        if (!breaker.tryAcquire()) {
+            // 열린 동안에는 호출마다 경고를 남기지 않는다
+            throw new BookApiException("정보나루 호출 안 함(" + path + "): 연속 실패로 잠시 중단");
+        }
         JsonNode body;
         try {
-            body = restClient.get()
-                    .uri(b -> {
-                        b.path(path).queryParam("authKey", authKey).queryParam("format", "json");
-                        q.forEach(b::queryParam);
-                        return b.build();
-                    })
-                    .retrieve()
-                    .body(JsonNode.class);
+            body = fetch(path, q);
         } catch (RestClientResponseException e) {
             throw fail("정보나루 호출 실패(" + path + "): HTTP " + e.getStatusCode().value());
         } catch (RuntimeException e) {
@@ -163,11 +174,46 @@ public class HttpLibraryClient implements LibraryClient {
         if (error != null) {
             throw fail("정보나루 오류 응답(" + path + "): " + safe(error));
         }
+        breaker.success();
         return body;
+    }
+
+    /** 연결 실패·시간 초과·5xx 만 한 번 더 부른다. 4xx·해석 실패는 다시 불러도 같아서 바로 던짐 */
+    private JsonNode fetch(String path, java.util.Map<String, String> q) {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return restClient.get()
+                        .uri(b -> {
+                            b.path(path).queryParam("authKey", authKey).queryParam("format", "json");
+                            q.forEach(b::queryParam);
+                            return b.build();
+                        })
+                        .retrieve()
+                        .body(JsonNode.class);
+            } catch (RuntimeException e) {
+                if (attempt >= maxRetries || !retryable(e)) throw e;
+                try {
+                    Thread.sleep(RETRY_BACKOFF_MS);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private static boolean retryable(RuntimeException e) {
+        if (e instanceof RestClientResponseException r) return r.getStatusCode().is5xxServerError();
+        if (e instanceof ResourceAccessException) return true;
+        for (Throwable t = e.getCause(); t != null; t = t.getCause()) {
+            if (t instanceof java.net.SocketTimeoutException) return true; // 본문을 읽다가 끊긴 경우
+        }
+        return false;
     }
 
     private BookApiException fail(String message) {
         log.warn("{} → 카카오 검색/키워드 판별로 대신함", message); // 메시지에 URL·키 없음
+        if (breaker.failure()) log.warn("정보나루가 연속으로 실패해서 잠시 부르지 않음");
         return new BookApiException(message);
     }
 

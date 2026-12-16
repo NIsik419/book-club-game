@@ -2,6 +2,7 @@ package com.bookclub.game.book.library;
 
 import com.bookclub.game.book.client.BookApiException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.bookclub.game.chat.llm.LlmClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -21,6 +23,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -44,6 +47,8 @@ class LibraryFallbackIntegrationTest {
 
     @MockitoBean
     LibraryClient libraryClient;
+    @MockitoSpyBean
+    LlmClient llmClient;
 
     String token;
 
@@ -54,6 +59,13 @@ class LibraryFallbackIntegrationTest {
         when(libraryClient.detail(anyString())).thenThrow(down);
         when(libraryClient.keywords(anyString())).thenThrow(down);
         when(libraryClient.recommendations(any(), any())).thenThrow(down);
+
+        // MockMvc 응답은 스레드에 안전하지 않다: 컨트롤러가 돌아오기 전에 스트리밍 스레드가 쓰면 가끔
+        // ConcurrentModificationException 이 나서, 테스트에서만 스트림 시작을 살짝 늦춘다
+        doAnswer(inv -> {
+            Thread.sleep(300);
+            return inv.callRealMethod();
+        }).when(llmClient).stream(any(), any());
 
         String body = """
                 {"email":"%s@test.com","password":"password123","nickname":"신입"}

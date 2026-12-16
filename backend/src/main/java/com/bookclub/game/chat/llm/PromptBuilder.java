@@ -131,7 +131,8 @@ public class PromptBuilder {
 
     private static String read(String path) {
         try {
-            return new String(new ClassPathResource(path).getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            return new String(new ClassPathResource(path).getInputStream().readAllBytes(), StandardCharsets.UTF_8)
+                    .replace("\r\n", "\n"); // Windows(autocrlf) 체크아웃에서도 같은 프롬프트
         } catch (IOException e) {
             throw new UncheckedIOException(path + " 를 읽지 못함", e);
         }

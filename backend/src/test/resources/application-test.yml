@@ -16,3 +16,5 @@ llm:
   provider: stub
 book-card:
   source: none
+recommend:
+  warm-up: false

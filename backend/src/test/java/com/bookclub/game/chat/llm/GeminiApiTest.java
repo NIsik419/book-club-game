@@ -71,6 +71,19 @@ class GeminiApiTest {
     }
 
     @Test
+    void 헤더만_오고_본문이_멈추면_시간_초과로_끝난다() {
+        server.createContext("/", ex -> {
+            ex.sendResponseHeaders(200, 0);
+            ex.getResponseBody().write('{');
+            ex.getResponseBody().flush();
+            // 닫지 않고 둠
+        });
+        GeminiApi api = api(0);
+        api.bodyTimeout = java.time.Duration.ofMillis(300);
+        assertThatThrownBy(() -> api.generate("{}")).isInstanceOf(LlmException.class);
+    }
+
+    @Test
     void 호출_시작_간격은_5초_이상() {
         respond(n -> new Object[]{200, "{}"});
         GeminiApi api = api(0);
