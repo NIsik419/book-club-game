@@ -25,11 +25,40 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // 테스트 HTML과 지연 로드되는 3D/Pixi 청크는 첫 방문 precache 에서 제외
+        globIgnores: [
+          '**/shelf-test/**',
+          '**/shelf-test.html',
+          '**/demo-phone.html',
+          '**/LibraryShelf3D-*.js',
+          '**/registry-*.js',
+          '**/Geometry-*.js',
+          '**/CanvasSource-*.js',
+          '**/browserAll-*.js',
+          '**/mockApi-*.js',
+          '**/WebGPURenderer-*.js',
+          '**/WebGLRenderer-*.js',
+          '**/CanvasRenderer-*.js',
+          '**/RenderTargetSystem-*.js',
+          '**/BitmapFont-*.js',
+        ],
         // API 응답은 캐시하지 않음. 따로 있는 .html 페이지(데모 틀, 서재 테스트 등)는 앱 index.html 로 바꿔 치지 않음
         navigateFallbackDenylist: [/^\/api\//, /\.html(\?|$)/],
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
+            return 'react-vendor'
+          }
+          return undefined
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

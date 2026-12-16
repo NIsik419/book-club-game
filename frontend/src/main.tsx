@@ -1,11 +1,9 @@
-import { lazy, StrictMode, Suspense } from 'react'
+import { type ComponentType, lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './lib/auth'
 import { DEMO_BASE, IS_DEMO } from './demo/demoMode'
-import { installMockApi } from './demo/mockApi'
-import DemoBadge from './demo/DemoBadge'
 import './styles/global.css'
 
 // 배치 편집기: 개발 서버에서 ?edit=1. DEV 조건이 상수라 실제 빌드에는 코드가 안 들어감
@@ -19,17 +17,29 @@ function editMode() {
   return sessionStorage.getItem('bookclub.layoutEdit') === '1'
 }
 
-// /demo 로 들어오면 서버 대신 브라우저 안 가짜 데이터로 돎
-if (IS_DEMO) installMockApi()
+async function boot() {
+  let DemoBadge: ComponentType | null = null
+  // /demo 로 들어오면 서버 대신 브라우저 안 가짜 데이터로 돎 (일반 접속 번들에서 mockApi 제외)
+  if (IS_DEMO) {
+    const [{ installMockApi }, badgeMod] = await Promise.all([
+      import('./demo/mockApi'),
+      import('./demo/DemoBadge'),
+    ])
+    installMockApi()
+    DemoBadge = badgeMod.default
+  }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter basename={IS_DEMO ? DEMO_BASE : undefined}>
-      <AuthProvider>
-        <App />
-        {IS_DEMO && <DemoBadge />}
-        {LayoutEditor && <Suspense><LayoutEditor /></Suspense>}
-      </AuthProvider>
-    </BrowserRouter>
-  </StrictMode>,
-)
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter basename={IS_DEMO ? DEMO_BASE : undefined}>
+        <AuthProvider>
+          <App />
+          {DemoBadge && <DemoBadge />}
+          {LayoutEditor && <Suspense><LayoutEditor /></Suspense>}
+        </AuthProvider>
+      </BrowserRouter>
+    </StrictMode>,
+  )
+}
+
+void boot()

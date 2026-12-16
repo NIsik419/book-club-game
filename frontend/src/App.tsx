@@ -1,19 +1,27 @@
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AppShell, { RequireAuth } from './components/AppShell'
-import BookDetailPage from './pages/BookDetailPage'
-import CardCollectionPage from './pages/CardCollectionPage'
-import ChatListPage from './pages/ChatListPage'
-import ChatRoomPage from './pages/ChatRoomPage'
-import HeroineProfilePage from './pages/HeroineProfilePage'
-import LibraryPage from './pages/LibraryPage'
-import LobbyPage from './pages/LobbyPage'
 import LoginPage from './pages/LoginPage'
-import MembersPage from './pages/MembersPage'
-import ProloguePage from './pages/ProloguePage'
-import RecommendationsPage from './pages/RecommendationsPage'
-import RegisterPage from './pages/RegisterPage'
 import SplashPage from './pages/SplashPage'
-import TutorialPage from './pages/TutorialPage'
+
+const BookDetailPage = lazy(() => import('./pages/BookDetailPage'))
+const CardCollectionPage = lazy(() => import('./pages/CardCollectionPage'))
+const ChatListPage = lazy(() => import('./pages/ChatListPage'))
+const ChatRoomPage = lazy(() => import('./pages/ChatRoomPage'))
+const HeroineProfilePage = lazy(() => import('./pages/HeroineProfilePage'))
+const LibraryPage = lazy(() => import('./pages/LibraryPage'))
+const LobbyPage = lazy(() => import('./pages/LobbyPage'))
+const MembersPage = lazy(() => import('./pages/MembersPage'))
+const ProloguePage = lazy(() => import('./pages/ProloguePage'))
+const RecommendationsPage = lazy(() => import('./pages/RecommendationsPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const TutorialPage = lazy(() => import('./pages/TutorialPage'))
+
+const PAGE_FALLBACK = <div className="center muted">불러오는 중…</div>
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={PAGE_FALLBACK}>{children}</Suspense>
+}
 
 /** 화면 흐름: 스플래시 → 로그인 → 프롤로그 → 첫 책 튜토리얼 → 로비 */
 export default function App() {
@@ -22,19 +30,19 @@ export default function App() {
       <Routes>
         <Route path="/" element={<SplashPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/prologue" element={<RequireAuth><ProloguePage /></RequireAuth>} />
-        <Route path="/tutorial" element={<RequireAuth><TutorialPage /></RequireAuth>} />
-        <Route path="/chat/:code" element={<RequireAuth><ChatRoomPage /></RequireAuth>} />
+        <Route path="/prologue" element={<RequireAuth><Lazy><ProloguePage /></Lazy></RequireAuth>} />
+        <Route path="/tutorial" element={<RequireAuth><Lazy><TutorialPage /></Lazy></RequireAuth>} />
+        <Route path="/chat/:code" element={<RequireAuth><Lazy><ChatRoomPage /></Lazy></RequireAuth>} />
         <Route element={<AppShell />}>
-          <Route path="/lobby" element={<LobbyPage />} />
-          <Route path="/library" element={<LibraryPage />} />
-          <Route path="/library/:id" element={<BookDetailPage />} />
-          <Route path="/recommendations" element={<RecommendationsPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/members" element={<MembersPage />} />
-          <Route path="/members/:code" element={<HeroineProfilePage />} />
-          <Route path="/cards" element={<CardCollectionPage />} />
-          <Route path="/chat" element={<ChatListPage />} />
+          <Route path="/lobby" element={<Lazy><LobbyPage /></Lazy>} />
+          <Route path="/library" element={<Lazy><LibraryPage /></Lazy>} />
+          <Route path="/library/:id" element={<Lazy><BookDetailPage /></Lazy>} />
+          <Route path="/recommendations" element={<Lazy><RecommendationsPage /></Lazy>} />
+          <Route path="/register" element={<Lazy><RegisterPage /></Lazy>} />
+          <Route path="/members" element={<Lazy><MembersPage /></Lazy>} />
+          <Route path="/members/:code" element={<Lazy><HeroineProfilePage /></Lazy>} />
+          <Route path="/cards" element={<Lazy><CardCollectionPage /></Lazy>} />
+          <Route path="/chat" element={<Lazy><ChatListPage /></Lazy>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

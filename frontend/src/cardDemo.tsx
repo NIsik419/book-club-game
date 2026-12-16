@@ -18,11 +18,11 @@ const STAGES = [
   { t: 100, name: '둘도 없는 사이', rarity: 'SAR', unlocks: ['특별 의상', '마지막 이벤트'] },
 ]
 const CHAERIN: [string, string, string | null][] = [
-  ['관찰 개시', '흠, 또 왔네. 네 독서 패턴, 슬슬 보이기 시작했어.', '/assets/heroines/chaerin/standing.png'],
-  ['추리 노트', '다음 책은 내가 골라 줄게. 결말은 절대 먼저 말 안 해.', '/assets/heroines/chaerin/standing.png'],
+  ['관찰 개시', '흠, 또 왔네. 네 독서 패턴, 슬슬 보이기 시작했어.', '/assets/heroines/chaerin/standing.webp'],
+  ['추리 노트', '다음 책은 내가 골라 줄게. 결말은 절대 먼저 말 안 해.', '/assets/heroines/chaerin/standing.webp'],
   ['서점의 탐정', '이 서점 추리 코너 동선은 다 외웠어. 따라와.', null],
   ['단서는 너', '요즘 제일 궁금한 미스터리가 하나 있어. …너야.', null],
-  ['마지막 페이지', '트릭은 다 풀었어. 남은 건 네 대답 하나뿐이야.', '/assets/heroines/chaerin/unlock.png'],
+  ['마지막 페이지', '트릭은 다 풀었어. 남은 건 네 대답 하나뿐이야.', '/assets/heroines/chaerin/unlock.webp'],
 ]
 const OTHERS = [
   ['seoha', '윤서하', 'LITERATURE'], ['ara', '서아라', 'SF_FANTASY'], ['jiwoo', '민지우', 'ESSAY_POETRY'],
