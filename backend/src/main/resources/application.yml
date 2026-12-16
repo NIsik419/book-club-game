@@ -50,6 +50,9 @@ library:
 recommend:
   # 추천 중 정보나루 "요즘 인기"(인기대출)를 쓰는 비율. 0.25 = 열 번 중 두세 번
   popular-ratio: ${RECOMMEND_POPULAR_RATIO:0.25}
+  # 추천 10권 화면에서 "요즘 인기" 칸 수 (이 사이에서 무작위)
+  popular-slots-min: ${RECOMMEND_POPULAR_MIN:2}
+  popular-slots-max: ${RECOMMEND_POPULAR_MAX:3}
 
 llm:
   # auto: LLM_API_KEY 가 있으면 Gemini, 없으면 stub / gemini: 키 없으면 경고 후 stub / stub: 고정 응답

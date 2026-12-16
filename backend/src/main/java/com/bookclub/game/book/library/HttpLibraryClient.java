@@ -42,6 +42,8 @@ public class HttpLibraryClient implements LibraryClient {
     private final RestClient restClient;
     private final String authKey;
 
+    /** 생성자가 둘이라 Spring 이 고를 수 있게 @Autowired 필수 (없으면 data4library 로 켤 때 기동 실패) */
+    @org.springframework.beans.factory.annotation.Autowired
     public HttpLibraryClient(@Value("${library.base-url:http://data4library.kr/api}") String baseUrl,
                              @Value("${library.api-key:}") String authKey) {
         this(baseUrl, authKey, Duration.ofSeconds(3), Duration.ofSeconds(8));
@@ -60,13 +62,46 @@ public class HttpLibraryClient implements LibraryClient {
 
     @Override
     public List<LibraryBook> popularLoans(LocalDate from, LocalDate to, String kdc, int pageSize) {
+        return popularLoans(from, to, kdc, 1, pageSize);
+    }
+
+    @Override
+    public List<LibraryBook> popularLoans(LocalDate from, LocalDate to, String kdc, int pageNo, int pageSize) {
         JsonNode body = get("/loanItemSrch", q -> {
             q.put("startDt", from.toString());
             q.put("endDt", to.toString());
             if (kdc != null && !kdc.isBlank()) q.put("kdc", kdc);
+            q.put("pageNo", String.valueOf(Math.max(1, pageNo)));
             q.put("pageSize", String.valueOf(pageSize));
         });
         return books(body, "doc");
+    }
+
+    /**
+     * 진단용: 응답 JSON 을 그대로 돌려줌(오류 검사 없이). {@link LibraryProbe} 만 씀.
+     * 키를 바꿔 부를 수 있게 해서, 틀린 키일 때 정보나루가 어떤 모양으로 오류를 주는지도 본다.
+     */
+    JsonNode rawForProbe(String path, java.util.Map<String, String> params, String keyOverride) {
+        String key = keyOverride != null ? keyOverride : authKey;
+        try {
+            return restClient.get()
+                    .uri(b -> {
+                        b.path(path).queryParam("authKey", key).queryParam("format", "json");
+                        params.forEach(b::queryParam);
+                        return b.build();
+                    })
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (RestClientResponseException e) {
+            throw new BookApiException("HTTP " + e.getStatusCode().value());
+        } catch (RuntimeException e) {
+            throw new BookApiException(e.getClass().getSimpleName());
+        }
+    }
+
+    /** 긴 출력에서 인증키만 가림 (safe() 와 달리 줄바꿈·길이는 그대로) */
+    String maskKey(String text) {
+        return authKey.isEmpty() ? text : text.replace(authKey, "***");
     }
 
     @Override
