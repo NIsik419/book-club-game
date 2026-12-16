@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authApi } from '../api/client'
 import PageHeader from '../components/PageHeader'
-import RegisterFlow, { type GuideContext } from '../components/RegisterFlow'
+import RegisterFlow, { type GuideContext, type Step } from '../components/RegisterFlow'
 import { useAuth } from '../lib/auth'
 import { tutorialScript } from '../lib/script'
 
@@ -26,6 +26,7 @@ export default function TutorialPage() {
   const navigate = useNavigate()
   const { refresh } = useAuth()
   const [ending, setEnding] = useState<'done' | 'skip' | null>(null)
+  const [step, setStep] = useState<Step>('search')
 
   const finish = async () => {
     await authApi.progress({ tutorialDone: true })
@@ -49,8 +50,10 @@ export default function TutorialPage() {
   return (
     <div className="page tutorial">
       <PageHeader title="첫 책 등록하기" />
-      <RegisterFlow guide={guideFor} onFinished={() => setEnding('done')} />
-      <button className="link" onClick={() => setEnding('skip')}>나중에 할게요</button>
+      <RegisterFlow guide={guideFor} onStepChange={setStep} onFinished={() => setEnding('done')} />
+      {(step === 'search' || step === 'rate') && (
+        <button className="link" onClick={() => setEnding('skip')}>나중에 할게요</button>
+      )}
     </div>
   )
 }

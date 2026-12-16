@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { heroineApi, reflectionApi } from '../api/client'
 import type { ChooseResponse, HeroineState, ReflectionResponse, ReplyLine } from '../api/types'
 import { josa } from '../lib/unlockData'
@@ -36,6 +36,15 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
   const [lineIdx, setLineIdx] = useState(0)
   const [result, setResult] = useState<ChooseResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [skipping, setSkipping] = useState(false)
+  const [textOverflow, setTextOverflow] = useState(false)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    setTextOverflow(text.length > 0 && el.scrollHeight > el.clientHeight + 1)
+  }, [text, phase])
 
   useEffect(() => {
     heroineApi.list().then(setHeroines).catch(() => undefined)
@@ -53,7 +62,8 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
 
   const send = async (skip: boolean) => {
     setError(null)
-    setPhase('waiting')
+    if (skip) setSkipping(true)
+    else setPhase('waiting')
     try {
       const res = skip ? await reflectionApi.skip(userBookId) : await reflectionApi.write(userBookId, text.trim())
       setReply(res)
@@ -63,6 +73,8 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
       setError((err as Error).message)
       // 길이 같은 건 고쳐서 다시 보내게, 이미 보낸 책이면 끝내기만
       setPhase((err as { code?: string }).code === 'REFLECTION_EXISTS' ? 'error' : 'write')
+    } finally {
+      setSkipping(false)
     }
   }
 
@@ -118,7 +130,8 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
 
         {phase === 'write' && (
           <div className="reflect-write">
-            <textarea value={text} maxLength={MAX_LENGTH} rows={3} onChange={(e) => setText(e.target.value)}
+            <textarea ref={textareaRef} value={text} maxLength={MAX_LENGTH} rows={3} onChange={(e) => setText(e.target.value)}
+                      style={{ overflowY: textOverflow ? 'auto' : 'hidden' }}
                       placeholder="기억에 남는 장면이나 든 생각을 두세 줄로" />
             <div className="reflect-meta">
               <span className={length > 0 && length < MIN_LENGTH ? 'warn' : 'muted'}>
@@ -126,8 +139,8 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
               </span>
             </div>
             <div className="row">
-              <button className="ghost" onClick={() => send(true)}>건너뛰기</button>
-              <button className="primary" disabled={length < MIN_LENGTH} onClick={() => send(false)}>보내기</button>
+              <button className="ghost" disabled={skipping} onClick={() => send(true)}>건너뛰기</button>
+              <button className="primary" disabled={skipping || length < MIN_LENGTH} onClick={() => send(false)}>보내기</button>
             </div>
           </div>
         )}

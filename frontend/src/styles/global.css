@@ -490,7 +490,7 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 .reflect-bubble.is-waiting span { animation: reflect-dots 1s steps(3) infinite; }
 .reflect-next { position: absolute; right: 10px; bottom: 6px; font-size: 10px; color: var(--accent); font-style: normal; animation: reflect-bob 1s ease-in-out infinite; }
 .reflect-wait { margin: 0; font-size: 13px; text-align: center; }
-.reflect-write textarea { width: 100%; resize: none; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 1px solid #d8c8b4; background: var(--paper); color: var(--ink); }
+.reflect-write textarea { width: 100%; resize: none; font: inherit; font-size: 15px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; border: 1px solid #d8c8b4; background: var(--paper); color: var(--ink); overflow-y: hidden; }
 .reflect-meta { display: flex; justify-content: flex-end; font-size: 12px; margin: 2px 0 6px; }
 .reflect-meta .warn { color: var(--wood-light); }
 .reflect-write .row { justify-content: flex-end; }
@@ -521,7 +521,7 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
   .reflect-stage { width: 34%; height: auto; min-height: 240px; flex: none; }
   .reflect-art { height: 300px; margin-bottom: -70px; }
   .reflect-talk { flex: 1; }
-  .reflect-write textarea { height: 64px; }
+  .reflect-write textarea { min-height: 70px; height: auto; padding: 8px 11px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reflect-art, .reflect-bubble span, .reflect-choices button, .reflect-next, .reflect-gain b { animation: none; }

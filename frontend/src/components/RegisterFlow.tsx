@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { bookApi } from '../api/client'
 import type { BookSearchItem, RegisterBookResponse } from '../api/types'
 import BookCover from './BookCover'
@@ -22,12 +22,18 @@ interface Props {
   initialBook?: BookSearchItem
   /** 튜토리얼에서 단계마다 서하가 말해 줄 대사 */
   guide?: (ctx: GuideContext) => string | undefined
+  /** 현재 단계가 바뀔 때 부모(튜토리얼 등)에 알림 */
+  onStepChange?: (step: Step) => void
   onFinished: (result: RegisterBookResponse | null) => void
 }
 
 /** 책 등록: 책 검색 → 선택 → 별점 + 한 줄 리뷰 → 점수 애니메이션 → (해금 시) 첫 만남 스토리 → 독후감(또는 건너뛰기) → 선택지 3개 */
-export default function RegisterFlow({ initialBook, guide, onFinished }: Props) {
+export default function RegisterFlow({ initialBook, guide, onStepChange, onFinished }: Props) {
   const [step, setStep] = useState<Step>(initialBook ? 'rate' : 'search')
+
+  useEffect(() => {
+    onStepChange?.(step)
+  }, [step, onStepChange])
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<BookSearchItem[]>([])
   const [searching, setSearching] = useState(false)

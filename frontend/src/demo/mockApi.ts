@@ -579,20 +579,62 @@ function pickTones(h: string): Tone[] {
 /** 호감도는 깎이지 않고 최소 +1 */
 const delta = (t: number, fit: number, q: number) => 1 + Math.max(0, Math.min(5, Math.round(t * fit * q)))
 
-/** 데모용 고정 대사. 진짜 게임에서는 LLM 이 독후감을 읽고 씀 */
-const WRITTEN_CHOICES: Record<Tone, [string, ReplyLine]> = {
-  DEEP: ['그 장면이 계속 마음에 남아.', { expr: 'smile', text: '응, 거기서 이야기가 확 깊어지지. 나도 한참 멈춰 있었어.' }],
-  QUESTION: ['너는 결말 어떻게 읽었어?', { expr: 'normal', text: '음… 나는 열린 결말 쪽으로 읽었어. 다음에 길게 얘기하자.' }],
-  PLAYFUL: ['솔직히 중간에 좀 졸았어 ㅋㅋ', { expr: 'surprised', text: '에이, 그래도 끝까지 읽었잖아. 그거면 됐지 뭐.' }],
-  PERSONAL: ['읽으면서 내 얘기 같았어.', { expr: 'shy', text: '그런 책 만나면 좀 오래 남지. 말해 줘서 고마워.' }],
-  CHALLENGE: ['난 주인공 선택이 좀 이해 안 갔어.', { expr: 'serious', text: '오, 그렇게 볼 수도 있겠다. 어디서부터 걸렸는지 궁금해.' }],
+/** 데모용 고정 대사 (장르별 맞춤). 진짜 게임에서는 LLM 이 독후감을 읽고 씀 */
+type ChoiceTable = Record<Tone, [string, ReplyLine]>
+type ChoiceGroup = 'novel' | 'essay' | 'nonfiction'
+
+const WRITTEN_BY_GROUP: Record<ChoiceGroup, ChoiceTable> = {
+  novel: {
+    DEEP: ['그 장면이 계속 마음에 남아.', { expr: 'smile', text: '응, 거기서 이야기가 확 깊어지지. 나도 한참 멈춰 있었어.' }],
+    QUESTION: ['너는 결말 어떻게 읽었어?', { expr: 'normal', text: '음… 나는 열린 결말 쪽으로 읽었어. 다음에 길게 얘기하자.' }],
+    PLAYFUL: ['솔직히 중간에 좀 졸았어 ㅋㅋ', { expr: 'surprised', text: '에이, 그래도 끝까지 읽었잖아. 그거면 됐지 뭐.' }],
+    PERSONAL: ['읽으면서 내 얘기 같았어.', { expr: 'shy', text: '그런 책 만나면 좀 오래 남지. 말해 줘서 고마워.' }],
+    CHALLENGE: ['난 주인공 선택이 좀 이해 안 갔어.', { expr: 'serious', text: '오, 그렇게 볼 수도 있겠다. 어디서부터 걸렸는지 궁금해.' }],
+  },
+  essay: {
+    DEEP: ['한 문장 한 문장이 오래 남더라.', { expr: 'smile', text: '응, 천천히 곱씹게 되는 글이지. 나도 그 부분에 밑줄 그어 뒀어.' }],
+    QUESTION: ['너는 제일 마음에 든 구절이 뭐야?', { expr: 'normal', text: '음… 조용한 밤에 다시 펼치고 싶은 페이지가 하나 있어. 다음에 보여 줄게.' }],
+    PLAYFUL: ['감성 터져서 창밖만 한참 봤어 ㅋㅋ', { expr: 'surprised', text: '에이, 가끔은 그렇게 멍때리는 시간도 좋지 뭐.' }],
+    PERSONAL: ['읽으면서 내 마음 들킨 기분이었어.', { expr: 'shy', text: '그런 문장 만나면 위로가 되지. 말해 줘서 고마워.' }],
+    CHALLENGE: ['담담하긴 한데 조금 밋밋한 느낌도 들었어.', { expr: 'serious', text: '그럴 수 있지. 어떤 대목이 아쉬웠는지 궁금해.' }],
+  },
+  nonfiction: {
+    DEEP: ['세상을 보는 관점이 확 달라졌어.', { expr: 'smile', text: '응, 읽고 나면 평소 당연하던 게 다르게 보이지. 나도 그랬어.' }],
+    QUESTION: ['책에 나온 생각 중에 뭐가 제일 흥미로웠어?', { expr: 'normal', text: '음… 후반부 사례가 꽤 설득력 있더라. 다음에 같이 짚어 보자.' }],
+    PLAYFUL: ['머리 좀 썼더니 당 떨어지네 ㅋㅋ', { expr: 'surprised', text: '하하, 그래도 끝까지 정리하면서 읽었잖아. 대단한걸.' }],
+    PERSONAL: ['내 일상에도 바로 써먹어 보고 싶어졌어.', { expr: 'shy', text: '읽은 걸 바로 옮겨 보려는 태도 멋지다. 어땠는지 나중에 알려 줘.' }],
+    CHALLENGE: ['저자 논리에 조금 빈틈이 있는 것 같아.', { expr: 'serious', text: '오, 날카로운데? 어느 부분에서 걸렸는지 꼭 들어 보고 싶어.' }],
+  },
 }
-const SKIP_CHOICES: Record<Tone, [string, ReplyLine]> = {
-  DEEP: ['생각할 거리가 많은 책이었어.', { expr: 'smile', text: '그치? 다음에 시간 될 때 어떤 부분이 남았는지 꼭 들려줘.' }],
-  QUESTION: ['너도 이 책 읽어 봤어?', { expr: 'normal', text: '응, 나도 읽어 봤어. 같이 얘기해 보면 재밌겠다.' }],
-  PLAYFUL: ['솔직히 반은 졸면서 읽었어 ㅋㅋ', { expr: 'surprised', text: '에이, 그래도 끝까지 읽은 게 어디야.' }],
-  PERSONAL: ['읽다 보니 내 얘기 같더라.', { expr: 'shy', text: '그런 책 만나면 좀 오래 남지. 말해 줘서 고마워.' }],
-  CHALLENGE: ['기대보다는 좀 별로였어.', { expr: 'serious', text: '그럴 수도 있지. 어디가 아쉬웠는지는 궁금하네.' }],
+
+const SKIP_BY_GROUP: Record<ChoiceGroup, ChoiceTable> = {
+  novel: {
+    DEEP: ['여운이 오래 남는 이야기였어.', { expr: 'smile', text: '그치? 다음에 시간 될 때 어떤 장면이 남았는지 꼭 들려줘.' }],
+    QUESTION: ['너도 이 책 읽어 봤어?', { expr: 'normal', text: '응, 나도 읽어 봤어. 같이 얘기해 보면 재밌겠다.' }],
+    PLAYFUL: ['솔직히 반은 졸면서 읽었어 ㅋㅋ', { expr: 'surprised', text: '에이, 그래도 끝까지 읽은 게 어디야.' }],
+    PERSONAL: ['주인공 감정이 내 얘기 같더라.', { expr: 'shy', text: '그런 책 만나면 좀 오래 남지. 말해 줘서 고마워.' }],
+    CHALLENGE: ['기대보다는 전개가 좀 별로였어.', { expr: 'serious', text: '그럴 수도 있지. 어디가 아쉬웠는지는 궁금하네.' }],
+  },
+  essay: {
+    DEEP: ['여운이 오래 남는 분위기였어.', { expr: 'smile', text: '그치? 조용할 때 한 번 더 펼쳐 보기 좋은 책이야.' }],
+    QUESTION: ['너도 이 책 좋아하는 구절 있어?', { expr: 'normal', text: '응, 나도 아끼는 페이지가 있어. 다음에 같이 얘기해 보자.' }],
+    PLAYFUL: ['커피 마시면서 쉬엄쉬엄 읽었어 ㅋㅋ', { expr: 'surprised', text: '그런 책은 그렇게 천천히 읽는 게 제맛이지.' }],
+    PERSONAL: ['요즘 내 기분이랑 딱 맞더라.', { expr: 'shy', text: '딱 맞는 때에 좋은 책을 만났네. 말해 줘서 고마워.' }],
+    CHALLENGE: ['기대보다는 조금 잔잔한 편이었어.', { expr: 'serious', text: '그럴 수도 있지. 다음엔 좀 더 선명한 책으로 골라 볼까?' }],
+  },
+  nonfiction: {
+    DEEP: ['생각할 거리가 참 많은 책이었어.', { expr: 'smile', text: '그치? 나중에 어떤 대목이 남았는지 꼭 들려줘.' }],
+    QUESTION: ['너도 이 분야 책 자주 읽어?', { expr: 'normal', text: '응, 종종 찾아 읽어. 같이 얘기해 보면 재밌겠다.' }],
+    PLAYFUL: ['중간에 어려운 데서 잠깐 멈췄어 ㅋㅋ', { expr: 'surprised', text: '에이, 그래도 완독했잖아. 그거면 충분해.' }],
+    PERSONAL: ['요즘 고민하던 거랑 딱 맞닿아 있더라.', { expr: 'shy', text: '그럴 때 만나는 책이 제일 오래 남지. 잘 골랐네.' }],
+    CHALLENGE: ['조금 어렵거나 뻔한 부분도 있었어.', { expr: 'serious', text: '그럴 수도 있지. 어디가 아쉬웠는지 다음에 얘기해 보자.' }],
+  },
+}
+
+function choiceGroupFor(genreCode: string | null): ChoiceGroup {
+  if (genreCode === 'ESSAY_POETRY') return 'essay'
+  if (genreCode === 'HUMANITIES_SCIENCE' || genreCode === 'HISTORY_ART' || genreCode === 'BUSINESS_SELFHELP') return 'nonfiction'
+  return 'novel'
 }
 
 function shelfRow(userBookId: number) {
@@ -624,9 +666,11 @@ function writeReflection(userBookId: number, rawText: string | undefined, skip: 
     throw new HttpError(400, 'REFLECTION_LENGTH', '독후감은 20~300자로 써 주세요.')
   }
   const heroine = receiverFor(row.isbn13)
-  const title = bookDef(row.isbn13).title
+  const book = bookDef(row.isbn13)
+  const title = book.title
+  const group = choiceGroupFor(genreForCategory(book.category))
   const tones = pickTones(heroine)
-  const table = skip ? SKIP_CHOICES : WRITTEN_CHOICES
+  const table = skip ? SKIP_BY_GROUP[group] : WRITTEN_BY_GROUP[group]
   const snippet = text.length > 22 ? `${text.slice(0, 22)}…` : text
   const lines: ReplyLine[] = skip
     ? [{ expr: 'smile', text: `『${title}』 다 읽었구나!` }, { expr: 'normal', text: '그 책 어땠어?' }]
@@ -766,7 +810,9 @@ const json = (status: number, data: unknown) =>
 async function handle(url: URL, method: string, rawBody: unknown): Promise<Response> {
   const path = url.pathname.replace(/^.*?\/api(?=\/)/, '')
   const body = typeof rawBody === 'string' && rawBody ? JSON.parse(rawBody) : undefined
-  await sleep(120) // 서버 같은 느낌으로 살짝 늦게
+  if (!(method === 'POST' && path.endsWith('/reflection/skip'))) {
+    await sleep(120) // 서버 같은 느낌으로 살짝 늦게 (건너뛰기는 즉시 응답)
+  }
   try {
     const chat = path.match(/^\/chat\/([\w-]+)\/messages$/)
     if (chat && method === 'POST') return chatStream(chat[1], body?.content ?? '')
