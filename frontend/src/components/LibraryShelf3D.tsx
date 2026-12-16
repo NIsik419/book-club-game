@@ -73,6 +73,7 @@ interface BookDims { t: number; h: number; d: number }
 interface ShelfBookMeta {
   book: UserBook
   color: string
+  style: BindingStyle
   genreDef: GenreDef
   dims: BookDims
   cell: CellInfo
@@ -224,22 +225,250 @@ function drawVertical(
   }
 }
 
-function disposeObjectTree(root: THREE.Object3D, sharedMaterials: Set<THREE.Material>) {
+/** BoxGeometry(1,1,1) 의 6개 면 인덱스를 재정렬해 지정된 머티리얼 그룹 수로 드로우콜을 줄임 */
+function createGroupedBoxGeometry(faceGroups: number[][]): THREE.BoxGeometry {
+  const geo = new THREE.BoxGeometry(1, 1, 1)
+  const srcIndex = geo.getIndex()
+  if (!srcIndex) return geo
+  const src = srcIndex.array
+  const dst = new Uint16Array(src.length)
+  geo.clearGroups()
+  let offset = 0
+  for (let matIdx = 0; matIdx < faceGroups.length; matIdx++) {
+    const start = offset
+    for (const face of faceGroups[matIdx]) {
+      const base = face * 6
+      for (let i = 0; i < 6; i++) {
+        dst[offset++] = src[base + i]
+      }
+    }
+    geo.addGroup(start, offset - start, matIdx)
+  }
+  geo.setIndex(new THREE.BufferAttribute(dst, 1))
+  return geo
+}
+
+function disposeMaterial(m: THREE.Material) {
+  const std = m as THREE.MeshStandardMaterial
+  std.map?.dispose()
+  std.metalnessMap?.dispose()
+  std.roughnessMap?.dispose()
+  std.bumpMap?.dispose()
+  m.dispose()
+}
+
+function disposeObjectTree(
+  root: THREE.Object3D,
+  sharedMaterials: Set<THREE.Material>,
+  sharedGeometries: Set<THREE.BufferGeometry>,
+) {
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
-      obj.geometry?.dispose()
+      if (obj.geometry && !sharedGeometries.has(obj.geometry)) {
+        obj.geometry.dispose()
+      }
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
       for (const m of mats) {
         if (!m || sharedMaterials.has(m)) continue
-        const std = m as THREE.MeshStandardMaterial
-        std.map?.dispose()
-        std.metalnessMap?.dispose()
-        std.roughnessMap?.dispose()
-        std.bumpMap?.dispose()
-        m.dispose()
+        disposeMaterial(m)
       }
     }
   })
+}
+
+// ---- 모듈 단위 절차적 캔버스 캐시 (DOM 캔버스만 보관하므로 재마운트 시 WebGL 재생성 없이 즉시 재사용)
+interface WoodCanvasPair {
+  color: HTMLCanvasElement
+  rough: HTMLCanvasElement
+}
+
+interface BackdropCacheEntry {
+  canvas: HTMLCanvasElement
+  srcWidth: number
+  srcHeight: number
+}
+
+let cachedClothPattern: HTMLCanvasElement | null = null
+let cachedLeatherPattern: HTMLCanvasElement | null = null
+let cachedWoodNoisePattern: HTMLCanvasElement | null = null
+let cachedWoodMain: WoodCanvasPair | null = null
+let cachedWoodBack: WoodCanvasPair | null = null
+let cachedPageCanvas: HTMLCanvasElement | null = null
+let cachedAoCanvas: HTMLCanvasElement | null = null
+let cachedContactCanvas: HTMLCanvasElement | null = null
+let cachedBackdrop: BackdropCacheEntry | null = null
+
+function getClothPatternCanvas(): HTMLCanvasElement {
+  if (cachedClothPattern) return cachedClothPattern
+  const S = 64
+  const [c, x] = mkCanvas(S, S)
+  const r = createRng(101)
+  for (let i = 0; i < S; i += 2) {
+    x.fillStyle = `rgba(0,0,0,${0.03 + r() * 0.05})`
+    x.fillRect(0, i, S, 1)
+  }
+  for (let i = 0; i < S; i += 2) {
+    x.fillStyle = `rgba(255,255,255,${0.02 + r() * 0.04})`
+    x.fillRect(i, 0, 1, S)
+  }
+  cachedClothPattern = c
+  return c
+}
+
+function getLeatherPatternCanvas(): HTMLCanvasElement {
+  if (cachedLeatherPattern) return cachedLeatherPattern
+  const S = 64
+  const [c, x] = mkCanvas(S, S)
+  const r = createRng(202)
+  for (let i = 0; i < 110; i++) {
+    x.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,240,220'},${0.03 + r() * 0.06})`
+    const px = r() * S
+    const py = r() * S
+    const rad = 1 + r() * 2.5
+    x.beginPath()
+    x.arc(px, py, rad, 0, Math.PI * 2)
+    x.fill()
+  }
+  cachedLeatherPattern = c
+  return c
+}
+
+function getWoodNoisePatternCanvas(): HTMLCanvasElement {
+  if (cachedWoodNoisePattern) return cachedWoodNoisePattern
+  const S = 64
+  const [c, x] = mkCanvas(S, S)
+  const r = createRng(303)
+  for (let i = 0; i < 180; i++) {
+    x.fillStyle = `rgba(25,12,5,${0.08 + r() * 0.16})`
+    x.fillRect(r() * S, r() * S, 1, 2 + r() * 4)
+  }
+  cachedWoodNoisePattern = c
+  return c
+}
+
+function buildWoodCanvases(seed: number, base: string, dark: string, light: string): WoodCanvasPair {
+  const W = 256
+  const H = 512
+  const r = createRng(seed)
+  const [c, x] = mkCanvas(W, H)
+  const [g, y] = mkCanvas(W, H)
+  x.fillStyle = base
+  x.fillRect(0, 0, W, H)
+  y.fillStyle = '#9a9a9a'
+  y.fillRect(0, 0, W, H)
+  for (let i = 0; i < 6; i++) {
+    const gx = x.createLinearGradient(0, 0, W, 0)
+    const p = r()
+    gx.addColorStop(0, 'rgba(0,0,0,0)')
+    gx.addColorStop(p, i % 2 ? 'rgba(40,20,8,.16)' : 'rgba(170,110,60,.12)')
+    gx.addColorStop(1, 'rgba(0,0,0,0)')
+    x.fillStyle = gx
+    x.fillRect(0, 0, W, H)
+  }
+  for (let i = 0; i < 75; i++) {
+    const x0 = r() * W
+    const amp = 1.5 + r() * 6
+    const freq = 0.008 + r() * 0.02
+    const ph = r() * 6.28
+    const w = 0.5 + r() * 1.5
+    const a = 0.08 + r() * 0.22
+    const col = r() < 0.75 ? dark : light
+    x.strokeStyle = col
+    x.globalAlpha = a
+    x.lineWidth = w
+    y.strokeStyle = col === dark ? '#d4d4d4' : '#707070'
+    y.globalAlpha = a * 1.2
+    y.lineWidth = w
+    x.beginPath()
+    y.beginPath()
+    for (let v = 0; v <= H; v += 16) {
+      const px = x0 + Math.sin(v * freq + ph) * amp + Math.sin(v * freq * 3.1 + ph * 2) * amp * 0.25
+      if (v === 0) { x.moveTo(px, v); y.moveTo(px, v) }
+      else { x.lineTo(px, v); y.lineTo(px, v) }
+    }
+    x.stroke()
+    y.stroke()
+  }
+  for (let k = 0; k < 2; k++) {
+    const cx = W * (0.25 + r() * 0.5)
+    const cy = H * (0.2 + r() * 0.6)
+    for (let j = 0; j < 10; j++) {
+      x.globalAlpha = 0.07 + r() * 0.08
+      x.strokeStyle = dark
+      x.lineWidth = 0.8 + r() * 1.1
+      x.beginPath()
+      x.ellipse(cx, cy, 6 + j * 5.5, 32 + j * 22, 0, 0, Math.PI * 2)
+      x.stroke()
+    }
+  }
+  x.globalAlpha = 1
+  y.globalAlpha = 1
+  const noisePat = x.createPattern(getWoodNoisePatternCanvas(), 'repeat')
+  if (noisePat) {
+    x.fillStyle = noisePat
+    x.fillRect(0, 0, W, H)
+  }
+  return { color: c, rough: g }
+}
+
+function getWoodMainCanvases(): WoodCanvasPair {
+  if (!cachedWoodMain) cachedWoodMain = buildWoodCanvases(11, '#87532f', '#4a2a16', '#b07a4a')
+  return cachedWoodMain
+}
+
+function getWoodBackCanvases(): WoodCanvasPair {
+  if (!cachedWoodBack) cachedWoodBack = buildWoodCanvases(29, '#6e4426', '#3a210f', '#8f5d36')
+  return cachedWoodBack
+}
+
+function getPageCanvas(): HTMLCanvasElement {
+  if (cachedPageCanvas) return cachedPageCanvas
+  const [c, x] = mkCanvas(128, 128)
+  x.fillStyle = '#efe3c8'
+  x.fillRect(0, 0, 128, 128)
+  const r = createRng(5)
+  for (let i = 0; i < 128; i++) {
+    x.fillStyle = `rgba(120,95,60,${0.05 + r() * 0.14})`
+    x.fillRect(i, 0, 1, 128)
+  }
+  const g = x.createLinearGradient(0, 0, 0, 128)
+  g.addColorStop(0, 'rgba(120,90,50,.18)')
+  g.addColorStop(0.5, 'rgba(0,0,0,0)')
+  g.addColorStop(1, 'rgba(120,90,50,.18)')
+  x.fillStyle = g
+  x.fillRect(0, 0, 128, 128)
+  cachedPageCanvas = c
+  return c
+}
+
+function getAoCanvas(): HTMLCanvasElement {
+  if (cachedAoCanvas) return cachedAoCanvas
+  const [c, x] = mkCanvas(256, 256)
+  const g = x.createRadialGradient(128, 150, 30, 128, 128, 190)
+  g.addColorStop(0, 'rgba(10,5,2,0)')
+  g.addColorStop(1, 'rgba(10,5,2,.5)')
+  x.fillStyle = g
+  x.fillRect(0, 0, 256, 256)
+  const t = x.createLinearGradient(0, 0, 0, 70)
+  t.addColorStop(0, 'rgba(10,5,2,.42)')
+  t.addColorStop(1, 'rgba(10,5,2,0)')
+  x.fillStyle = t
+  x.fillRect(0, 0, 256, 70)
+  cachedAoCanvas = c
+  return c
+}
+
+function getContactCanvas(): HTMLCanvasElement {
+  if (cachedContactCanvas) return cachedContactCanvas
+  const [c, x] = mkCanvas(256, 128)
+  const g = x.createRadialGradient(128, 64, 10, 128, 64, 128)
+  g.addColorStop(0, 'rgba(8,4,2,.75)')
+  g.addColorStop(0.55, 'rgba(8,4,2,.35)')
+  g.addColorStop(1, 'rgba(8,4,2,0)')
+  x.fillStyle = g
+  x.fillRect(0, 0, 256, 128)
+  cachedContactCanvas = c
+  return c
 }
 
 export default function LibraryShelf3D({
@@ -281,6 +510,10 @@ export default function LibraryShelf3D({
 
     let aborted = false
     let rafId = 0
+    let needsRender = false
+    let lastFrameTime = 0
+    let buildVersion = 0
+    let scheduleRender: () => void = () => { needsRender = true }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const getSize = () => ({
@@ -311,18 +544,25 @@ export default function LibraryShelf3D({
     }
     canvas.addEventListener('webglcontextlost', onContextLost)
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompact() ? 1.75 : 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.25
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.autoUpdate = false
+    renderer.shadowMap.needsUpdate = true
     const maxAniso = renderer.capabilities.getMaxAnisotropy()
+    const hiAniso = Math.min(4, maxAniso)
 
-    const toTex = (cv: HTMLCanvasElement, isColor = true) => {
+    const requestShadowUpdate = () => {
+      renderer.shadowMap.needsUpdate = true
+    }
+
+    const toTex = (cv: HTMLCanvasElement, isColor = true, aniso = 1) => {
       const t = new THREE.CanvasTexture(cv)
       if (isColor) t.colorSpace = THREE.SRGBColorSpace
-      t.anisotropy = Math.min(8, maxAniso)
+      t.anisotropy = aniso
       return t
     }
 
@@ -335,6 +575,7 @@ export default function LibraryShelf3D({
     scene.environment = envRT.texture
     scene.environmentIntensity = 0.32
     roomEnv.dispose()
+    pmrem.dispose()
 
     const initSize = getSize()
     const camera = new THREE.PerspectiveCamera(FOV, initSize.w / initSize.h, 0.05, 40)
@@ -350,7 +591,7 @@ export default function LibraryShelf3D({
     key.position.set(-1.7, 3.1, 3.8)
     key.target.position.set(0, 1.0, 0)
     key.castShadow = true
-    const shadowRes = isCompact() ? 1024 : 2048
+    const shadowRes = isCompact() ? 512 : 1024
     key.shadow.mapSize.set(shadowRes, shadowRes)
     Object.assign(key.shadow.camera, { left: -1.3, right: 1.3, top: 1.4, bottom: -1.3, near: 1, far: 9 })
     key.shadow.bias = -0.0005
@@ -365,131 +606,84 @@ export default function LibraryShelf3D({
     lamp.position.set(0, 1.75, 0.9)
     scene.add(lamp)
 
-    // 절차적 호두나무 텍스처
-    const makeWoodSet = (seed: number, base: string, dark: string, light: string) => {
-      const W = 512
-      const H = 1024
-      const r = createRng(seed)
-      const [c, x] = mkCanvas(W, H)
-      const [g, y] = mkCanvas(W, H)
-      x.fillStyle = base
-      x.fillRect(0, 0, W, H)
-      y.fillStyle = '#9a9a9a'
-      y.fillRect(0, 0, W, H)
-      for (let i = 0; i < 6; i++) {
-        const gx = x.createLinearGradient(0, 0, W, 0)
-        const p = r()
-        gx.addColorStop(0, 'rgba(0,0,0,0)')
-        gx.addColorStop(p, i % 2 ? 'rgba(40,20,8,.16)' : 'rgba(170,110,60,.12)')
-        gx.addColorStop(1, 'rgba(0,0,0,0)')
-        x.fillStyle = gx
-        x.fillRect(0, 0, W, H)
-      }
-      for (let i = 0; i < 150; i++) {
-        const x0 = r() * W
-        const amp = 2 + r() * 10
-        const freq = 0.004 + r() * 0.012
-        const ph = r() * 6.28
-        const w = 0.6 + r() * 2.2
-        const a = 0.08 + r() * 0.22
-        const col = r() < 0.75 ? dark : light
-        x.strokeStyle = col
-        x.globalAlpha = a
-        x.lineWidth = w
-        y.strokeStyle = col === dark ? '#d4d4d4' : '#707070'
-        y.globalAlpha = a * 1.2
-        y.lineWidth = w
-        x.beginPath()
-        y.beginPath()
-        for (let v = 0; v <= H; v += 8) {
-          const px = x0 + Math.sin(v * freq + ph) * amp + Math.sin(v * freq * 3.1 + ph * 2) * amp * 0.25
-          if (v === 0) { x.moveTo(px, v); y.moveTo(px, v) }
-          else { x.lineTo(px, v); y.lineTo(px, v) }
-        }
-        x.stroke()
-        y.stroke()
-      }
-      for (let k = 0; k < 2; k++) {
-        const cx = W * (0.25 + r() * 0.5)
-        const cy = H * (0.2 + r() * 0.6)
-        for (let j = 0; j < 14; j++) {
-          x.globalAlpha = 0.07 + r() * 0.08
-          x.strokeStyle = dark
-          x.lineWidth = 1 + r() * 1.5
-          x.beginPath()
-          x.ellipse(cx, cy, 10 + j * 9, 60 + j * 38, 0, 0, Math.PI * 2)
-          x.stroke()
-        }
-      }
-      x.globalAlpha = 1
-      for (let i = 0; i < 5000; i++) {
-        x.fillStyle = `rgba(25,12,5,${0.08 + r() * 0.18})`
-        x.fillRect(r() * W, r() * H, 1, 2 + r() * 4)
-      }
-      x.globalAlpha = 1
-      y.globalAlpha = 1
-      const map = toTex(c)
-      const rough = toTex(g, false)
-      map.wrapS = map.wrapT = THREE.RepeatWrapping
-      rough.wrapS = rough.wrapT = THREE.RepeatWrapping
-      return { map, rough }
-    }
+    const sharedMaterials = new Set<THREE.Material>()
+    const sharedGeometries = new Set<THREE.BufferGeometry>()
+    const trackMat = <T extends THREE.Material>(m: T): T => { sharedMaterials.add(m); return m }
+    const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => { sharedGeometries.add(g); return g }
 
-    const woodMain = makeWoodSet(11, '#87532f', '#4a2a16', '#b07a4a')
-    const woodBack = makeWoodSet(29, '#6e4426', '#3a210f', '#8f5d36')
+    // 캐시된 절차적 호두나무 텍스처 + 공용 목재 머티리얼 (4개만 공유)
+    const woodMainCv = getWoodMainCanvases()
+    const woodBackCv = getWoodBackCanvases()
 
-    const woodMat = (
-      set: { map: THREE.CanvasTexture; rough: THREE.CanvasTexture },
-      lx: number,
-      ly: number,
-      vertical: boolean,
-      tint = 0xffffff,
-    ) => {
-      const s = 1.4
-      const m = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.62, metalness: 0, envMapIntensity: 0.6 })
-      const tiles = (along: number, across: number): [number, number] => [Math.max(0.15, across / 0.45), Math.max(0.15, along / s)]
-      const setup = (t: THREE.CanvasTexture) => {
-        const cl = t.clone()
-        cl.needsUpdate = true
-        cl.center.set(0.5, 0.5)
-        if (vertical) {
-          const [a, b] = tiles(ly, lx)
-          cl.repeat.set(a, b)
-        } else {
-          cl.rotation = Math.PI / 2
-          const [a, b] = tiles(lx, ly)
-          cl.repeat.set(a, b)
-        }
-        cl.offset.set(Math.random(), Math.random())
-        return cl
-      }
-      m.map = setup(set.map)
-      m.roughnessMap = setup(set.rough)
-      m.bumpMap = m.roughnessMap
-      m.bumpScale = 0.6
-      return m
-    }
+    const woodMainMap = toTex(woodMainCv.color, true, hiAniso)
+    const woodMainRough = toTex(woodMainCv.rough, false, 1)
+    woodMainMap.wrapS = woodMainMap.wrapT = THREE.RepeatWrapping
+    woodMainRough.wrapS = woodMainRough.wrapT = THREE.RepeatWrapping
+    woodMainMap.repeat.set(0.8, 1.4)
+    woodMainRough.repeat.set(0.8, 1.4)
+
+    const woodMainHMap = woodMainMap.clone()
+    woodMainHMap.needsUpdate = true
+    woodMainHMap.center.set(0.5, 0.5)
+    woodMainHMap.rotation = Math.PI / 2
+    woodMainHMap.repeat.set(0.8, 1.2)
+    const woodMainHRough = woodMainRough.clone()
+    woodMainHRough.needsUpdate = true
+    woodMainHRough.center.set(0.5, 0.5)
+    woodMainHRough.rotation = Math.PI / 2
+    woodMainHRough.repeat.set(0.8, 1.2)
+
+    const woodBackMap = toTex(woodBackCv.color, true, hiAniso)
+    const woodBackRough = toTex(woodBackCv.rough, false, 1)
+    woodBackMap.wrapS = woodBackMap.wrapT = THREE.RepeatWrapping
+    woodBackRough.wrapS = woodBackRough.wrapT = THREE.RepeatWrapping
+    woodBackMap.repeat.set(3.2, 1.4)
+    woodBackRough.repeat.set(3.2, 1.4)
+
+    const woodMainVMat = trackMat(new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: woodMainMap,
+      roughnessMap: woodMainRough,
+      bumpMap: woodMainRough,
+      bumpScale: 0.6,
+      roughness: 0.62,
+      metalness: 0,
+      envMapIntensity: 0.6,
+    }))
+    const woodMainHMat = trackMat(new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: woodMainHMap,
+      roughnessMap: woodMainHRough,
+      bumpMap: woodMainHRough,
+      bumpScale: 0.6,
+      roughness: 0.62,
+      metalness: 0,
+      envMapIntensity: 0.6,
+    }))
+    const woodTrimHMat = trackMat(new THREE.MeshStandardMaterial({
+      color: 0xc9a38a,
+      map: woodMainHMap,
+      roughnessMap: woodMainHRough,
+      bumpMap: woodMainHRough,
+      bumpScale: 0.6,
+      roughness: 0.62,
+      metalness: 0,
+      envMapIntensity: 0.6,
+    }))
+    const woodBackMat = trackMat(new THREE.MeshStandardMaterial({
+      color: 0xc9b19e,
+      map: woodBackMap,
+      roughnessMap: woodBackRough,
+      bumpMap: woodBackRough,
+      bumpScale: 0.6,
+      roughness: 0.65,
+      metalness: 0,
+      envMapIntensity: 0.5,
+    }))
 
     // 공용 책장 페이지 텍스처
-    const pageTex = (() => {
-      const [c, x] = mkCanvas(128, 128)
-      x.fillStyle = '#efe3c8'
-      x.fillRect(0, 0, 128, 128)
-      const r = createRng(5)
-      for (let i = 0; i < 128; i++) {
-        x.fillStyle = `rgba(120,95,60,${0.05 + r() * 0.14})`
-        x.fillRect(i, 0, 1, 128)
-      }
-      const g = x.createLinearGradient(0, 0, 0, 128)
-      g.addColorStop(0, 'rgba(120,90,50,.18)')
-      g.addColorStop(0.5, 'rgba(0,0,0,0)')
-      g.addColorStop(1, 'rgba(120,90,50,.18)')
-      x.fillStyle = g
-      x.fillRect(0, 0, 128, 128)
-      return toTex(c)
-    })()
-    const pageMat = new THREE.MeshStandardMaterial({ map: pageTex, roughness: 0.95 })
-    const sharedMaterials = new Set<THREE.Material>([pageMat])
+    const pageTex = toTex(getPageCanvas(), true, 1)
+    const pageMat = trackMat(new THREE.MeshStandardMaterial({ map: pageTex, roughness: 0.95 }))
 
     // 8개 장르 칸 정의
     const cells: CellInfo[] = GENRES.map((g, i) => {
@@ -515,93 +709,77 @@ export default function LibraryShelf3D({
       }
     })
 
-    // 책장 본체
+    // 책장 본체 (동일 치수 부재는 지오메트리·머티리얼 공유)
     const shelf = new THREE.Group()
     scene.add(shelf)
-    const addPart = (
-      w: number,
-      h: number,
-      d: number,
+    const addShelfMesh = (
+      geo: THREE.BufferGeometry,
+      mat: THREE.Material,
       x: number,
       y: number,
       z: number,
-      vertical: boolean,
-      set = woodMain,
-      tint?: number,
+      castShadow = true,
     ) => {
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        woodMat(set, vertical ? d : w, vertical ? h : d, vertical, tint),
-      )
+      const m = new THREE.Mesh(geo, mat)
       m.position.set(x, y, z)
-      m.castShadow = m.receiveShadow = true
+      m.castShadow = castShadow
+      m.receiveShadow = true
       shelf.add(m)
       return m
     }
 
-    addPart(S.side, S.H - S.plinth, S.D, -S.W / 2 + S.side / 2, S.plinth + (S.H - S.plinth) / 2, 0, true)
-    addPart(S.side, S.H - S.plinth, S.D, S.W / 2 - S.side / 2, S.plinth + (S.H - S.plinth) / 2, 0, true)
-    addPart(S.div, CEIL0 - FLOOR0, S.D - 0.02, 0, (FLOOR0 + CEIL0) / 2, -0.01, true)
-    addPart(S.W + 0.05, S.crown, S.D + 0.05, 0, S.H - S.crown / 2, 0.01, false, woodMain, 0xc9a38a)
-    addPart(S.W + 0.04, S.plinth, S.D + 0.04, 0, S.plinth / 2, 0.01, false, woodMain, 0xb08a72)
-    addPart(
-      S.W - 2 * S.side,
-      S.H - S.plinth - S.crown,
-      S.back,
+    const sideGeo = trackGeo(new THREE.BoxGeometry(S.side, S.H - S.plinth, S.D))
+    addShelfMesh(sideGeo, woodMainVMat, -S.W / 2 + S.side / 2, S.plinth + (S.H - S.plinth) / 2, 0)
+    addShelfMesh(sideGeo, woodMainVMat, S.W / 2 - S.side / 2, S.plinth + (S.H - S.plinth) / 2, 0)
+    addShelfMesh(new THREE.BoxGeometry(S.div, CEIL0 - FLOOR0, S.D - 0.02), woodMainVMat, 0, (FLOOR0 + CEIL0) / 2, -0.01)
+    addShelfMesh(new THREE.BoxGeometry(S.W + 0.05, S.crown, S.D + 0.05), woodTrimHMat, 0, S.H - S.crown / 2, 0.01)
+    addShelfMesh(new THREE.BoxGeometry(S.W + 0.04, S.plinth, S.D + 0.04), woodTrimHMat, 0, S.plinth / 2, 0.01)
+    // 뒷판은 그림자를 받기만 하고(receiveShadow) 캐스트는 생략
+    addShelfMesh(
+      new THREE.BoxGeometry(S.W - 2 * S.side, S.H - S.plinth - S.crown, S.back),
+      woodBackMat,
       0,
       S.plinth + (S.H - S.plinth - S.crown) / 2,
       -S.D / 2 + S.back / 2,
-      true,
-      woodBack,
-      0xc9b19e,
+      false,
     )
+
+    const boardGeo = trackGeo(new THREE.BoxGeometry(S.W - 2 * S.side, S.board, S.D - 0.015))
+    const lipGeo = trackGeo(new THREE.BoxGeometry(S.W - 2 * S.side, S.board * 0.55, 0.012))
     for (let k = 0; k < 5; k++) {
       const y = k === 0 ? S.plinth + S.board / 2 : k === 4 ? CEIL0 + S.board / 2 : FLOOR0 + k * (CH + S.board) - S.board / 2
-      addPart(S.W - 2 * S.side, S.board, S.D - 0.015, 0, y, 0, false)
-      addPart(S.W - 2 * S.side, S.board * 0.55, 0.012, 0, y, FRONT - 0.002, false, woodMain, 0xd2b29a)
+      addShelfMesh(boardGeo, woodMainHMat, 0, y, 0)
+      addShelfMesh(lipGeo, woodTrimHMat, 0, y, FRONT - 0.002)
     }
 
-    // 칸 내부 음영(AO)
-    const aoTex = (() => {
-      const [c, x] = mkCanvas(256, 256)
-      const g = x.createRadialGradient(128, 150, 30, 128, 128, 190)
-      g.addColorStop(0, 'rgba(10,5,2,0)')
-      g.addColorStop(1, 'rgba(10,5,2,.5)')
-      x.fillStyle = g
-      x.fillRect(0, 0, 256, 256)
-      const t = x.createLinearGradient(0, 0, 0, 70)
-      t.addColorStop(0, 'rgba(10,5,2,.42)')
-      t.addColorStop(1, 'rgba(10,5,2,0)')
-      x.fillStyle = t
-      x.fillRect(0, 0, 256, 70)
-      return toTex(c)
-    })()
+    // 칸 내부 음영(AO) · 바닥 음영 · 클릭 영역 (지오메트리 3개 + 머티리얼 3개 공유)
+    const aoTex = toTex(getAoCanvas(), true, 1)
+    const cellAoGeo = trackGeo(new THREE.PlaneGeometry(cells[0].w, cells[0].h))
+    const cellFloorGeo = trackGeo(new THREE.PlaneGeometry(cells[0].w, S.D * 0.7))
+    const cellHitGeo = trackGeo(new THREE.PlaneGeometry(cells[0].w, cells[0].h))
+    const cellAoMat = trackMat(new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false }))
+    const cellFloorMat = trackMat(new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, opacity: 0.55 }))
+    const cellHitMat = trackMat(new THREE.MeshBasicMaterial({ visible: false }))
 
     const hitPlanes: THREE.Mesh[] = []
     for (const c of cells) {
-      const ao = new THREE.Mesh(
-        new THREE.PlaneGeometry(c.w, c.h),
-        new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false }),
-      )
+      const ao = new THREE.Mesh(cellAoGeo, cellAoMat)
       ao.position.set(c.cx, c.cy, BACKZ + 0.002)
       shelf.add(ao)
-      const fl = new THREE.Mesh(
-        new THREE.PlaneGeometry(c.w, S.D * 0.7),
-        new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, opacity: 0.55 }),
-      )
+      const fl = new THREE.Mesh(cellFloorGeo, cellFloorMat)
       fl.rotation.x = -Math.PI / 2
       fl.position.set(c.cx, c.y0 + 0.0015, BACKZ + S.D * 0.35)
       shelf.add(fl)
 
       // 각 칸 클릭 영역
-      const hp = new THREE.Mesh(new THREE.PlaneGeometry(c.w, c.h), new THREE.MeshBasicMaterial({ visible: false }))
+      const hp = new THREE.Mesh(cellHitGeo, cellHitMat)
       hp.position.set(c.cx, c.cy, FRONT + 0.03)
       hp.userData = { cell: c }
       shelf.add(hp)
       hitPlanes.push(hp)
     }
 
-    // 황동 명판
+    // 황동 명판 (6면 멀티머티리얼 박스 대신 단일 몸체 + 전면 평면으로 드로우콜 48 → 16)
     const plateTexture = (c: CellInfo) => {
       const [cv, x] = mkCanvas(512, 80)
       const g = x.createLinearGradient(0, 0, 0, 80)
@@ -650,19 +828,23 @@ export default function LibraryShelf3D({
       x.font = `400 28px ${SERIF}`
       x.fillStyle = '#3a240c'
       x.fillText(`${c.count}권`, 468, 41)
-      return toTex(cv)
+      return toTex(cv, true, hiAniso)
     }
 
-    const plateGeo = new THREE.BoxGeometry(0.24, 0.034, 0.004)
-    const plateEdgeMat = new THREE.MeshStandardMaterial({ color: 0x8a6428, metalness: 1, roughness: 0.4 })
-    sharedMaterials.add(plateEdgeMat)
+    const plateBodyGeo = trackGeo(new THREE.BoxGeometry(0.24, 0.034, 0.004))
+    const plateFaceGeo = trackGeo(new THREE.PlaneGeometry(0.24, 0.034))
+    const plateEdgeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x8a6428, metalness: 1, roughness: 0.4 }))
     for (const c of cells) {
-      const face = new THREE.MeshStandardMaterial({ map: null, metalness: 0.85, roughness: 0.38, envMapIntensity: 1.2 })
-      const m = new THREE.Mesh(plateGeo, [plateEdgeMat, plateEdgeMat, plateEdgeMat, plateEdgeMat, face, plateEdgeMat])
-      m.position.set(c.cx, c.y0 - S.board / 2, FRONT + 0.006)
-      m.castShadow = true
-      shelf.add(m)
-      c.plateMat = face
+      const py = c.y0 - S.board / 2
+      const body = new THREE.Mesh(plateBodyGeo, plateEdgeMat)
+      body.position.set(c.cx, py, FRONT + 0.006)
+      shelf.add(body)
+
+      const faceMat = new THREE.MeshStandardMaterial({ map: null, metalness: 0.85, roughness: 0.38, envMapIntensity: 1.2 })
+      const faceMesh = new THREE.Mesh(plateFaceGeo, faceMat)
+      faceMesh.position.set(c.cx, py, FRONT + 0.0082)
+      shelf.add(faceMesh)
+      c.plateMat = faceMat
     }
 
     const refreshPlate = (c: CellInfo) => {
@@ -673,16 +855,7 @@ export default function LibraryShelf3D({
     }
 
     // 바닥 그림자
-    const contactTex = (() => {
-      const [c, x] = mkCanvas(256, 128)
-      const g = x.createRadialGradient(128, 64, 10, 128, 64, 128)
-      g.addColorStop(0, 'rgba(8,4,2,.75)')
-      g.addColorStop(0.55, 'rgba(8,4,2,.35)')
-      g.addColorStop(1, 'rgba(8,4,2,0)')
-      x.fillStyle = g
-      x.fillRect(0, 0, 256, 128)
-      return toTex(c)
-    })()
+    const contactTex = toTex(getContactCanvas(), true, 1)
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(S.W * 1.5, S.D * 3),
       new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false }),
@@ -691,26 +864,32 @@ export default function LibraryShelf3D({
     floor.position.set(0.05, 0.002, 0.05)
     scene.add(floor)
 
-    // 배경 도서관 그림 (비동기 로드)
-    const addBackdrop = (img: HTMLImageElement) => {
+    // 배경 도서관 그림 (축소 블러 후 모듈 캐시로 재마운트 시 즉시 재사용)
+    const addBackdropFromEntry = (entry: BackdropCacheEntry) => {
       if (aborted) return
-      const cw = 1600
-      const ch = Math.round((cw * img.height) / img.width)
-      const [c, x] = mkCanvas(cw, ch)
-      x.filter = 'blur(4px) brightness(.78) saturate(.92)'
-      x.drawImage(img, -10, -10, cw + 20, ch + 20)
-      x.filter = 'none'
-      const pxPerM = 261 / (img.width / cw)
       // 폰 가로(844x390 등 넓은 비율)에서도 좌우 빈 여백이 보이지 않게 넉넉히 펼침
       const coverScale = 1.32
-      const w = (cw / pxPerM) * coverScale
-      const h = (ch / pxPerM) * coverScale
-      const t = toTex(c)
+      const sx = entry.srcWidth
+      const sy = entry.srcHeight
+      const w = (sx / 261) * coverScale
+      const h = (sy / 261) * coverScale
+      const t = toTex(entry.canvas, true, 1)
       const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }))
-      const sx = img.width
-      const sy = img.height
       backdrop.position.set(((sx / 2 - (1195 * sx) / 2380) / 261) * coverScale, 0.99 + (((915 * sy) / 1530 - sy / 2) / 261) * coverScale, -3)
       scene.add(backdrop)
+      scheduleRender()
+    }
+
+    const addBackdrop = (img: HTMLImageElement) => {
+      if (aborted) return
+      const cw = 640
+      const ch = Math.round((cw * img.height) / img.width)
+      const [c, x] = mkCanvas(cw, ch)
+      x.filter = 'blur(2px) brightness(.78) saturate(.92)'
+      x.drawImage(img, -6, -6, cw + 12, ch + 12)
+      x.filter = 'none'
+      cachedBackdrop = { canvas: c, srcWidth: img.width, srcHeight: img.height }
+      addBackdropFromEntry(cachedBackdrop)
     }
 
     // 책등·표지 텍스처 생성
@@ -719,42 +898,54 @@ export default function LibraryShelf3D({
       title: string,
       color: string,
       dims: { t: number; h: number },
-      opts: { style: BindingStyle; title?: string | false; author?: string; accent: string },
+      opts: { style: BindingStyle; title?: string | false; author?: string; accent: string; ppm?: number; aniso?: number },
     ) => {
-      const PPM = 1900
-      const W = Math.max(40, Math.round(dims.t * PPM))
-      const H = Math.round(dims.h * PPM)
+      const PPM = opts.ppm ?? 1500
+      const aniso = opts.aniso ?? hiAniso
+      const W = Math.max(24, Math.round(dims.t * PPM))
+      const H = Math.max(120, Math.round(dims.h * PPM))
       const [c, x] = mkCanvas(W, H)
-      const [mc, mx] = mkCanvas(W, H)
-      const [rc, rx] = mkCanvas(W, H)
       const r = createRng(hashStr(id || title || 'x'))
       const style = opts.style
+      const foil = style !== 'printed' && lum(color) < 0.35
+
+      let mc: HTMLCanvasElement | undefined
+      let mx: CanvasRenderingContext2D | undefined
+      let rc: HTMLCanvasElement | undefined
+      let rx: CanvasRenderingContext2D | undefined
+      if (foil) {
+        ;[mc, mx] = mkCanvas(W, H)
+        ;[rc, rx] = mkCanvas(W, H)
+        mx.fillStyle = '#000'
+        mx.fillRect(0, 0, W, H)
+        rx.fillStyle = style === 'leather' ? '#8c8c8c' : '#e0e0e0'
+        rx.fillRect(0, 0, W, H)
+      }
+
       x.fillStyle = color
       x.fillRect(0, 0, W, H)
-      mx.fillStyle = '#000'
-      mx.fillRect(0, 0, W, H)
-      rx.fillStyle = style === 'leather' ? '#8c8c8c' : style === 'cloth' ? '#e0e0e0' : '#c4c4c4'
-      rx.fillRect(0, 0, W, H)
 
       if (style === 'cloth') {
-        for (let i = 0; i < H; i += 2) { x.fillStyle = `rgba(0,0,0,${0.03 + r() * 0.05})`; x.fillRect(0, i, W, 1) }
-        for (let i = 0; i < W; i += 2) { x.fillStyle = `rgba(255,255,255,${0.02 + r() * 0.04})`; x.fillRect(i, 0, 1, H) }
-      } else if (style === 'leather') {
-        for (let i = 0; i < 650; i++) {
-          x.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,240,220'},${0.03 + r() * 0.06})`
-          const s = 1 + r() * 4
-          x.beginPath()
-          x.arc(r() * W, r() * H, s, 0, 7)
-          x.fill()
+        const pat = x.createPattern(getClothPatternCanvas(), 'repeat')
+        if (pat) {
+          x.fillStyle = pat
+          x.fillRect(0, 0, W, H)
         }
+      } else if (style === 'leather') {
+        const pat = x.createPattern(getLeatherPatternCanvas(), 'repeat')
+        if (pat) {
+          x.fillStyle = pat
+          x.fillRect(0, 0, W, H)
+        }
+        const bandH = Math.max(4, Math.round(H * 0.022))
         for (const f of [0.16, 0.3, 0.7, 0.84]) {
           const yy = H * f
-          const g = x.createLinearGradient(0, yy - 6, 0, yy + 6)
+          const g = x.createLinearGradient(0, yy - bandH / 2, 0, yy + bandH / 2)
           g.addColorStop(0, 'rgba(0,0,0,.25)')
           g.addColorStop(0.5, 'rgba(255,230,190,.25)')
           g.addColorStop(1, 'rgba(0,0,0,.3)')
           x.fillStyle = g
-          x.fillRect(0, yy - 6, W, 12)
+          x.fillRect(0, yy - bandH / 2, W, bandH)
         }
       } else {
         const d = hashStr(id) % 4
@@ -763,7 +954,6 @@ export default function LibraryShelf3D({
         if (d === 2) { x.fillStyle = shade(color, 0.12); x.fillRect(0, 0, W, H * 0.12) }
       }
 
-      const foil = style !== 'printed' && lum(color) < 0.35
       const titleCol = foil ? '#d9b25e' : inkOn(color)
       const gold = (yy: number, hh: number) => {
         const g = x.createLinearGradient(0, yy, 0, yy + hh)
@@ -772,10 +962,12 @@ export default function LibraryShelf3D({
         g.addColorStop(1, '#e9c779')
         x.fillStyle = g
         x.fillRect(W * 0.08, yy, W * 0.84, hh)
-        mx.fillStyle = '#fff'
-        mx.fillRect(W * 0.08, yy, W * 0.84, hh)
-        rx.fillStyle = '#4a4a4a'
-        rx.fillRect(W * 0.08, yy, W * 0.84, hh)
+        if (mx && rx) {
+          mx.fillStyle = '#fff'
+          mx.fillRect(W * 0.08, yy, W * 0.84, hh)
+          rx.fillStyle = '#4a4a4a'
+          rx.fillRect(W * 0.08, yy, W * 0.84, hh)
+        }
       }
       if (foil) {
         gold(H * 0.05, H * 0.006)
@@ -787,7 +979,7 @@ export default function LibraryShelf3D({
         const top = H * (foil ? 0.11 : 0.07)
         const bottom = H * (opts.author ? 0.74 : 0.86)
         drawVertical(x, label, W / 2, top, bottom, W * 0.86, titleCol)
-        if (foil) {
+        if (foil && mx && rx) {
           drawVertical(mx, label, W / 2, top, bottom, W * 0.86, '#fff')
           drawVertical(rx, label, W / 2, top, bottom, W * 0.86, '#555')
         }
@@ -819,11 +1011,38 @@ export default function LibraryShelf3D({
       w.addColorStop(1, 'rgba(20,10,4,.35)')
       x.fillStyle = w
       x.fillRect(0, 0, W, H)
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 10; i++) {
         x.fillStyle = `rgba(255,245,230,${0.04 + r() * 0.08})`
-        x.fillRect(r() < 0.5 ? r() * W * 0.15 : W - r() * W * 0.15, r() * H, 1 + r() * 2, 4 + r() * 20)
+        x.fillRect(r() < 0.5 ? r() * W * 0.15 : W - r() * W * 0.15, r() * H, 1 + r() * 1.5, 3 + r() * 14)
       }
-      return { map: toTex(c), metal: toTex(mc, false), rough: toTex(rc, false) }
+      return {
+        map: toTex(c, true, aniso),
+        metal: mc ? toTex(mc, false, 1) : undefined,
+        rough: rc ? toTex(rc, false, 1) : undefined,
+      }
+    }
+
+    const createSpineMaterial = (
+      sp: { map: THREE.CanvasTexture; metal?: THREE.CanvasTexture; rough?: THREE.CanvasTexture },
+      style: BindingStyle,
+    ) => {
+      if (sp.metal && sp.rough) {
+        return new THREE.MeshStandardMaterial({
+          map: sp.map,
+          metalnessMap: sp.metal,
+          metalness: 1,
+          roughnessMap: sp.rough,
+          roughness: 1,
+          envMapIntensity: 0.9,
+        })
+      }
+      const roughness = style === 'leather' ? 0.55 : style === 'cloth' ? 0.88 : 0.77
+      return new THREE.MeshStandardMaterial({
+        map: sp.map,
+        metalness: 0,
+        roughness,
+        envMapIntensity: 0.9,
+      })
     }
 
     const coverTexture = (meta: ShelfBookMeta) => {
@@ -896,14 +1115,15 @@ export default function LibraryShelf3D({
       }
 
       drawFallbackCover()
-      const texture = toTex(c)
+      const texture = toTex(c, true, hiAniso)
+      const ver = buildVersion
 
       // 실제 카카오 표지 URL 이 CORS 를 허용하면 3D 표지에도 바로 덮어 그림
       if (book.coverUrl) {
         const img = new Image()
         img.crossOrigin = 'anonymous'
         img.onload = () => {
-          if (aborted) return
+          if (aborted || ver !== buildVersion) return
           try {
             x.drawImage(img, 0, 0, W, H)
             const g = x.createLinearGradient(0, 0, W * 0.08, 0)
@@ -912,6 +1132,7 @@ export default function LibraryShelf3D({
             x.fillStyle = g
             x.fillRect(0, 0, W * 0.08, H)
             texture.needsUpdate = true
+            scheduleRender()
           } catch {
             // CORS 제한 시 기본 표지 유지
           }
@@ -922,25 +1143,85 @@ export default function LibraryShelf3D({
       return texture
     }
 
-    const createBookMesh = (
+    // 공용 단위 책 지오메트리: 실제 책(3그룹: +X표지, +Z책등, 나머지 페이지), 장식 책(2그룹: +Z책등, 나머지)
+    const realBookGeo = trackGeo(createGroupedBoxGeometry([[0], [4], [1, 2, 3, 5]]))
+    const fillerBookGeo = trackGeo(createGroupedBoxGeometry([[4], [0, 1, 2, 3, 5]]))
+
+    const realSideMats = new Map<string, THREE.MeshStandardMaterial>()
+    const getRealSideMat = (color: string) => {
+      let mat = realSideMats.get(color)
+      if (!mat) {
+        mat = trackMat(new THREE.MeshStandardMaterial({ color: shade(color, -0.05), roughness: 0.75 }))
+        realSideMats.set(color, mat)
+      }
+      return mat
+    }
+
+    // 장식용(필러·적층·기대선) 책 16종 머티리얼 풀 (syncBooks 간 유지)
+    interface FillerPoolItem {
+      spineMat: THREE.MeshStandardMaterial
+      coverMat: THREE.MeshStandardMaterial
+    }
+    const FILLER_POOL_SPECS: readonly { color: string; style: BindingStyle; numeral?: string }[] = [
+      { color: FILL_COLORS[0], style: 'leather', numeral: 'Ⅰ' },
+      { color: FILL_COLORS[0], style: 'leather', numeral: 'Ⅱ' },
+      { color: FILL_COLORS[1], style: 'leather', numeral: 'Ⅲ' },
+      { color: FILL_COLORS[1], style: 'cloth' },
+      { color: FILL_COLORS[2], style: 'leather' },
+      { color: FILL_COLORS[2], style: 'cloth' },
+      { color: FILL_COLORS[3], style: 'cloth' },
+      { color: FILL_COLORS[3], style: 'printed' },
+      { color: FILL_COLORS[4], style: 'leather', numeral: 'Ⅳ' },
+      { color: FILL_COLORS[4], style: 'cloth' },
+      { color: FILL_COLORS[5], style: 'leather', numeral: 'Ⅴ' },
+      { color: FILL_COLORS[6], style: 'cloth' },
+      { color: FILL_COLORS[7], style: 'printed' },
+      { color: FILL_COLORS[8], style: 'leather' },
+      { color: FILL_COLORS[9], style: 'cloth' },
+      { color: FILL_COLORS[5], style: 'printed' },
+    ]
+    const fillerPool = new Map<number, FillerPoolItem>()
+    const getFillerPoolItem = (slot: number): FillerPoolItem => {
+      const idx = ((slot % FILLER_POOL_SPECS.length) + FILLER_POOL_SPECS.length) % FILLER_POOL_SPECS.length
+      let item = fillerPool.get(idx)
+      if (!item) {
+        const spec = FILLER_POOL_SPECS[idx]
+        const sp = spineTextures(`pool-${idx}`, spec.numeral ?? '', spec.color, { t: 0.04, h: 0.29 }, {
+          style: spec.style,
+          title: spec.numeral ? spec.numeral : false,
+          accent: '#c9a24a',
+          ppm: 650,
+          aniso: 1,
+        })
+        const spineMat = trackMat(createSpineMaterial(sp, spec.style))
+        const coverMat = trackMat(new THREE.MeshStandardMaterial({ color: shade(spec.color, -0.06), roughness: 0.8 }))
+        item = { spineMat, coverMat }
+        fillerPool.set(idx, item)
+      }
+      return item
+    }
+
+    const createRealBookMesh = (
       id: string,
       title: string,
       color: string,
       dims: BookDims,
-      opts: { style: BindingStyle; title?: string | false; author?: string; accent: string },
+      opts: { style: BindingStyle; author?: string; accent: string },
     ) => {
-      const sp = spineTextures(id, title, color, dims, opts)
-      const side = new THREE.MeshStandardMaterial({ color: shade(color, -0.05), roughness: 0.75 })
-      const spine = new THREE.MeshStandardMaterial({
-        map: sp.map,
-        metalnessMap: sp.metal,
-        metalness: 1,
-        roughnessMap: sp.rough,
-        roughness: 1,
-        envMapIntensity: 0.9,
-      })
-      const mats = [side, side.clone(), pageMat, pageMat, spine, pageMat]
-      const m = new THREE.Mesh(new THREE.BoxGeometry(dims.t, dims.h, dims.d), mats)
+      const sp = spineTextures(id, title, color, dims, { ...opts, ppm: 1500, aniso: hiAniso })
+      const side = getRealSideMat(color)
+      const spine = createSpineMaterial(sp, opts.style)
+      const mats: THREE.Material[] = [side, spine, pageMat]
+      const m = new THREE.Mesh(realBookGeo, mats)
+      m.scale.set(dims.t, dims.h, dims.d)
+      m.castShadow = m.receiveShadow = true
+      return m
+    }
+
+    const createFillerBookMesh = (slot: number, dims: BookDims) => {
+      const item = getFillerPoolItem(slot)
+      const m = new THREE.Mesh(fillerBookGeo, [item.spineMat, pageMat])
+      m.scale.set(dims.t, dims.h, dims.d)
       m.castShadow = m.receiveShadow = true
       return m
     }
@@ -955,12 +1236,24 @@ export default function LibraryShelf3D({
     shelf.add(booksGroup)
     let realMeshes: THREE.Mesh[] = []
 
+    // 공용 북엔드·소품 지오메트리 및 머티리얼
+    const bookendUpGeo = trackGeo(new THREE.BoxGeometry(0.006, 0.17, 0.11))
+    const bookendBaseGeo = trackGeo(new THREE.BoxGeometry(0.07, 0.004, 0.11))
+    const brassPropMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x6a4a1c, metalness: 0.9, roughness: 0.35 }))
+    const cupGeo = trackGeo(new THREE.CylinderGeometry(0.03, 0.026, 0.06, 16))
+    const cupMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xd9cbb3, roughness: 0.35 }))
+    const leafGeo = trackGeo(new THREE.SphereGeometry(0.012, 8, 6))
+    const leafMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x4f6b3a, roughness: 0.7 }))
+    const candleGeo = trackGeo(new THREE.CylinderGeometry(0.018, 0.018, 0.08, 14))
+    const candleMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf1e6cf, roughness: 0.6 }))
+    const dishGeo = trackGeo(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 16))
+    const dishMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x8a6428, metalness: 0.9, roughness: 0.35 }))
+
     const addBookend = (x: number, c: CellInfo) => {
       const g = new THREE.Group()
-      const mat = new THREE.MeshStandardMaterial({ color: 0x6a4a1c, metalness: 0.9, roughness: 0.35 })
-      const up = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.17, 0.11), mat)
+      const up = new THREE.Mesh(bookendUpGeo, brassPropMat)
       up.position.set(0.003, 0.085, 0)
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.004, 0.11), mat)
+      const base = new THREE.Mesh(bookendBaseGeo, brassPropMat)
       base.position.set(-0.035, 0.002, 0)
       up.castShadow = up.receiveShadow = true
       base.castShadow = base.receiveShadow = true
@@ -977,22 +1270,13 @@ export default function LibraryShelf3D({
         const L = 0.22 + r() * 0.07
         const th = 0.024 + r() * 0.02
         const d = Math.min(S.D - 0.07, L * 0.68)
-        const col = FILL_COLORS[(r() * FILL_COLORS.length) | 0]
-        const sp = spineTextures(`stack${c.i}-${i}`, '', col, { t: th, h: L }, {
-          style: r() < 0.5 ? 'cloth' : 'leather',
-          title: false,
-          accent: '#c9a24a',
-        })
-        sp.map.center.set(0.5, 0.5); sp.map.rotation = Math.PI / 2
-        sp.metal.center.set(0.5, 0.5); sp.metal.rotation = Math.PI / 2
-        sp.rough.center.set(0.5, 0.5); sp.rough.rotation = Math.PI / 2
-        const spine = new THREE.MeshStandardMaterial({
-          map: sp.map, metalnessMap: sp.metal, metalness: 1, roughnessMap: sp.rough, roughness: 1,
-        })
-        const side = new THREE.MeshStandardMaterial({ color: shade(col, -0.06), roughness: 0.8 })
-        const m = new THREE.Mesh(new THREE.BoxGeometry(L, th, d), [pageMat, pageMat, side, side.clone(), spine, pageMat])
+        const poolIdx = (r() * FILLER_POOL_SPECS.length) | 0
+        const item = getFillerPoolItem(poolIdx)
+        const m = new THREE.Mesh(fillerBookGeo, [item.spineMat, item.coverMat])
+        m.scale.set(th, L, d)
         m.position.set(x + L / 2 + (r() - 0.5) * 0.012, y + th / 2, FRONT - 0.03 - d / 2)
-        m.rotation.y = (r() - 0.5) * 0.08
+        m.rotation.order = 'YXZ'
+        m.rotation.set(0, (r() - 0.5) * 0.08, Math.PI / 2)
         m.castShadow = m.receiveShadow = true
         booksGroup.add(m)
         y += th
@@ -1003,16 +1287,12 @@ export default function LibraryShelf3D({
 
     const addProp = (x: number, y: number, r: () => number) => {
       if (r() < 0.5) {
-        const cup = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.03, 0.026, 0.06, 20),
-          new THREE.MeshStandardMaterial({ color: 0xd9cbb3, roughness: 0.35 }),
-        )
+        const cup = new THREE.Mesh(cupGeo, cupMat)
         cup.position.set(x, y + 0.03, FRONT - 0.12)
         cup.castShadow = true
         booksGroup.add(cup)
-        const leafMat = new THREE.MeshStandardMaterial({ color: 0x4f6b3a, roughness: 0.7 })
         for (let i = 0; i < 7; i++) {
-          const l = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), leafMat)
+          const l = new THREE.Mesh(leafGeo, leafMat)
           l.scale.set(1, 0.45, 1.8)
           l.position.set(x + (r() - 0.5) * 0.05, y + 0.07 + r() * 0.05, FRONT - 0.12 + (r() - 0.5) * 0.04)
           l.rotation.set(r() * 3, r() * 3, r() * 3)
@@ -1020,17 +1300,11 @@ export default function LibraryShelf3D({
           booksGroup.add(l)
         }
       } else {
-        const cand = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.018, 0.018, 0.08, 18),
-          new THREE.MeshStandardMaterial({ color: 0xf1e6cf, roughness: 0.6 }),
-        )
+        const cand = new THREE.Mesh(candleGeo, candleMat)
         cand.position.set(x, y + 0.04, FRONT - 0.12)
         cand.castShadow = true
         booksGroup.add(cand)
-        const dish = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.035, 0.035, 0.006, 20),
-          new THREE.MeshStandardMaterial({ color: 0x8a6428, metalness: 0.9, roughness: 0.35 }),
-        )
+        const dish = new THREE.Mesh(dishGeo, dishMat)
         dish.position.set(x, y + 0.003, FRONT - 0.12)
         dish.castShadow = true
         booksGroup.add(dish)
@@ -1088,6 +1362,7 @@ export default function LibraryShelf3D({
       const d = reduced ? 0.01 : dur
       return new Promise<void>((res) => {
         anim = { from: { pos: cam.pos.clone(), tgt: cam.tgt.clone() }, to: v, t: 0, dur: d, done: res }
+        scheduleRender()
       })
     }
 
@@ -1095,6 +1370,7 @@ export default function LibraryShelf3D({
       const d = reduced ? 0.01 : dur
       return new Promise<void>((res) => {
         tweens.push({ t: 0, dur: d, fn, res })
+        scheduleRender()
       })
     }
 
@@ -1138,8 +1414,12 @@ export default function LibraryShelf3D({
       const mats = m.material as THREE.Material[]
       if (!meta.cover) {
         meta.cover = coverTexture(meta)
-        mats[0]?.dispose()
+        const prevFront = mats[0]
+        if (prevFront && !sharedMaterials.has(prevFront)) {
+          disposeMaterial(prevFront)
+        }
         mats[0] = new THREE.MeshStandardMaterial({ map: meta.cover, roughness: 0.55, envMapIntensity: 0.7 })
+        scheduleRender()
       }
       prevMode = curMode
       setShelfMode('book', zoomCell)
@@ -1173,6 +1453,8 @@ export default function LibraryShelf3D({
         dimMat.opacity = 0.62 * e
       })
       if (aborted || openMesh !== m) { busy = false; return }
+      requestShadowUpdate()
+      scheduleRender()
       setCardVisible(true)
       busy = false
     }
@@ -1204,6 +1486,8 @@ export default function LibraryShelf3D({
       setSelectedBook(null)
       busy = false
       setShelfMode(prevMode === 'cell' ? 'cell' : 'over', prevMode === 'cell' ? zoomCell : null)
+      requestShadowUpdate()
+      scheduleRender()
     }
 
     const resetOpenImmediately = () => {
@@ -1211,6 +1495,8 @@ export default function LibraryShelf3D({
         dim.visible = false
         ;(dim.material as THREE.MeshBasicMaterial).opacity = 0
         openMesh = null
+        requestShadowUpdate()
+        scheduleRender()
       }
       busy = false
       setCardVisible(false)
@@ -1220,10 +1506,31 @@ export default function LibraryShelf3D({
       }
     }
 
+    const refreshRealBookSpines = () => {
+      for (const m of realMeshes) {
+        const meta = m.userData as ShelfBookMeta
+        const mats = m.material as THREE.Material[]
+        const sp = spineTextures(
+          meta.book.isbn13 || String(meta.book.id),
+          meta.book.title,
+          meta.color,
+          meta.dims,
+          { style: meta.style, author: meta.book.author, accent: meta.genreDef.color, ppm: 1500, aniso: hiAniso },
+        )
+        const nextSpine = createSpineMaterial(sp, meta.style)
+        const prevSpine = mats[1]
+        mats[1] = nextSpine
+        if (prevSpine && !sharedMaterials.has(prevSpine)) {
+          disposeMaterial(prevSpine)
+        }
+      }
+    }
+
     const buildAllCompartments = (userBooks: UserBook[], hMap: Record<string, string>) => {
+      buildVersion++
       resetOpenImmediately()
-      // 이전 책·소품 정리
-      disposeObjectTree(booksGroup, sharedMaterials)
+      // 이전 책·소품 정리 (공용 지오메트리·머티리얼은 보존)
+      disposeObjectTree(booksGroup, sharedMaterials, sharedGeometries)
       booksGroup.clear()
       realMeshes = []
 
@@ -1266,7 +1573,7 @@ export default function LibraryShelf3D({
           if (x + dims.t > c.x1 - 0.008) return
           const col = spineColorFor(b)
           const style = styleForBook(b)
-          const m = createBookMesh(b.isbn13 || String(b.id), b.title, col, dims, {
+          const m = createRealBookMesh(b.isbn13 || String(b.id), b.title, col, dims, {
             style,
             author: b.author,
             accent: c.color,
@@ -1275,6 +1582,7 @@ export default function LibraryShelf3D({
           const meta: ShelfBookMeta = {
             book: b,
             color: col,
+            style,
             genreDef: c,
             dims,
             cell: c,
@@ -1293,21 +1601,16 @@ export default function LibraryShelf3D({
 
         const target = c.x0 + c.w * (0.68 + r() * 0.08)
         const series = r() < 0.5
-        const sCol = FILL_COLORS[(r() * FILL_COLORS.length) | 0]
+        const seriesBaseSlot = (r() * 3) | 0
         const sH = 0.29 + r() * 0.03
         let n = 1
         while (x < target - 0.05 && n <= 8) {
           const t = 0.03 + r() * 0.018
           if (x + t > c.x1 - 0.02) break
-          const col = series ? sCol : FILL_COLORS[(r() * FILL_COLORS.length) | 0]
           const h = series ? sH : 0.25 + r() * 0.08
           const dims: BookDims = { t, h, d: Math.min(S.D - 0.06, h * 0.7) }
-          const numeral = series ? ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ'][n - 1] || '' : ''
-          const m = createBookMesh(`f${c.i}-${n}`, numeral, col, dims, {
-            style: series ? 'leather' : r() < 0.5 ? 'cloth' : 'printed',
-            title: series ? numeral : false,
-            accent: '#c9a24a',
-          })
+          const slot = series ? seriesBaseSlot * 2 + ((n - 1) % 3) : ((r() * FILLER_POOL_SPECS.length) | 0)
+          const m = createFillerBookMesh(slot, dims)
           placeUpright(m, dims, x, c, r)
           booksGroup.add(m)
           x += t + 0.002
@@ -1321,8 +1624,7 @@ export default function LibraryShelf3D({
         const foot = lt * Math.cos(ang) + lh * Math.sin(ang)
         if (room > foot + 0.01 && r() < 0.75) {
           const dims: BookDims = { t: lt, h: lh, d: Math.min(S.D - 0.06, lh * 0.7) }
-          const col = FILL_COLORS[(r() * FILL_COLORS.length) | 0]
-          const m = createBookMesh(`lean${c.i}`, '', col, dims, { style: 'cloth', title: false, accent: '#c9a24a' })
+          const m = createFillerBookMesh((r() * FILLER_POOL_SPECS.length) | 0, dims)
           const cx = c.x1 - 0.002 - ((lt / 2) * Math.cos(ang) + (lh / 2) * Math.sin(ang))
           const cy = c.y0 + ((lh / 2) * Math.cos(ang) + (lt / 2) * Math.sin(ang))
           m.position.set(cx, cy, FRONT - 0.022 - dims.d / 2)
@@ -1335,15 +1637,26 @@ export default function LibraryShelf3D({
 
         refreshPlate(c)
       }
+
+      requestShadowUpdate()
+      scheduleRender()
     }
 
-    // 입력 (레이캐스팅)
+    // 입력 (레이캐스팅 — canvasRect 캐싱으로 pointermove 레이아웃 리플로우 방지)
     const ray = new THREE.Raycaster()
     const ndc = new THREE.Vector2()
     let down: { x: number; y: number } | null = null
+    let canvasRect: DOMRect | null = null
+
+    const getCanvasRect = () => {
+      if (!canvasRect || canvasRect.width === 0 || canvasRect.height === 0) {
+        canvasRect = canvas.getBoundingClientRect()
+      }
+      return canvasRect
+    }
 
     const setNdcFromEvent = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect()
+      const rect = getCanvasRect()
       ndc.set(
         ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
         -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1,
@@ -1361,9 +1674,14 @@ export default function LibraryShelf3D({
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       const rect = setNdcFromEvent(e)
-      par.tx = THREE.MathUtils.clamp(((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2, -1, 1)
-      par.ty = THREE.MathUtils.clamp(((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2, -1, 1)
-      if (busy) return
+      const nextTx = THREE.MathUtils.clamp(((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2, -1, 1)
+      const nextTy = THREE.MathUtils.clamp(((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2, -1, 1)
+      if (Math.abs(nextTx - par.tx) > 1e-4 || Math.abs(nextTy - par.ty) > 1e-4) {
+        par.tx = nextTx
+        par.ty = nextTy
+        if (!reduced && curMode !== 'book') scheduleRender()
+      }
+      if (busy || anim !== null) return
       ray.setFromCamera(ndc, camera)
       if (curMode === 'book' && openMesh) {
         const hit = ray.intersectObject(openMesh, false)
@@ -1377,8 +1695,13 @@ export default function LibraryShelf3D({
 
     const onDeviceOrientation = (e: DeviceOrientationEvent) => {
       if (e.gamma == null || e.beta == null) return
-      par.tx = THREE.MathUtils.clamp(e.gamma / 25, -1, 1)
-      par.ty = THREE.MathUtils.clamp((e.beta - 45) / 25, -1, 1)
+      const nextTx = THREE.MathUtils.clamp(e.gamma / 25, -1, 1)
+      const nextTy = THREE.MathUtils.clamp((e.beta - 45) / 25, -1, 1)
+      if (Math.abs(nextTx - par.tx) > 1e-4 || Math.abs(nextTy - par.ty) > 1e-4) {
+        par.tx = nextTx
+        par.ty = nextTy
+        if (!reduced && curMode !== 'book') scheduleRender()
+      }
     }
 
     const onPointerDown = (e: PointerEvent) => {
@@ -1444,44 +1767,25 @@ export default function LibraryShelf3D({
       const { w, h } = getSize()
       camera.aspect = w / h
       camera.updateProjectionMatrix()
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompact() ? 1.75 : 2))
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
       renderer.setSize(w, h, false)
+      canvasRect = canvas.getBoundingClientRect()
       if (curMode !== 'book') {
         const v = curMode === 'over' ? overviewView() : cellView(zoomCell || cells[0])
         cam.pos.copy(v.pos)
         cam.tgt.copy(v.tgt)
       }
+      scheduleRender()
     }
 
-    const ro = new ResizeObserver(handleResize)
-    ro.observe(wrap)
-    canvas.addEventListener('pointerdown', onPointerDown)
-    canvas.addEventListener('pointerup', onPointerUp)
-    canvas.addEventListener('pointermove', onPointerMove)
-    window.addEventListener('deviceorientation', onDeviceOrientation)
-    window.addEventListener('keydown', onKeyDown)
+    // 온디맨드 렌더 루프 (정지 상태일 때는 RAF 완전 중단)
+    const renderFrame = (now: number) => {
+      rafId = 0
+      if (aborted || document.hidden) return
+      needsRender = false
+      const dt = lastFrameTime > 0 ? Math.min((now - lastFrameTime) / 1000, 0.05) : 0.016
+      lastFrameTime = now
 
-    sceneApiRef.current = {
-      syncBooks: (nextBooks, nextHeroines) => {
-        buildAllCompartments(nextBooks, nextHeroines)
-      },
-      closeBook,
-      goOverview: () => {
-        if (busy) return
-        setShelfMode('over')
-        void goTo(overviewView())
-      },
-      openBookById: (id: number) => {
-        const target = realMeshes.find((m) => (m.userData as ShelfBookMeta).book.id === id)
-        if (target) void openBook(target)
-      },
-    }
-
-    // 렌더 루프
-    const clock = new THREE.Clock()
-    const renderFrame = () => {
-      if (aborted) return
-      const dt = Math.min(clock.getDelta(), 0.05)
       if (anim) {
         anim.t += dt
         const k = Math.min(1, anim.t / anim.dur)
@@ -1505,52 +1809,129 @@ export default function LibraryShelf3D({
         }
       }
       const amp = curMode === 'book' || reduced ? 0 : curMode === 'over' ? 0.06 : 0.025
-      par.x += (par.tx * amp - par.x) * Math.min(1, dt * 4)
-      par.y += (par.ty * amp - par.y) * Math.min(1, dt * 4)
+      const targetX = par.tx * amp
+      const targetY = par.ty * amp
+      const factor = Math.min(1, dt * 4)
+      par.x += (targetX - par.x) * factor
+      par.y += (targetY - par.y) * factor
+      const parMoving = Math.abs(targetX - par.x) > 1e-4 || Math.abs(targetY - par.y) > 1e-4
+      if (!parMoving) {
+        par.x = targetX
+        par.y = targetY
+      }
+
       camera.position.set(cam.pos.x + par.x, cam.pos.y - par.y * 0.6, cam.pos.z)
       camera.lookAt(cam.tgt)
       renderer.render(scene, camera)
-      rafId = requestAnimationFrame(renderFrame)
+
+      if (anim !== null || tweens.length > 0 || parMoving || needsRender) {
+        if (!rafId) rafId = requestAnimationFrame(renderFrame)
+      } else if (!rafId) {
+        lastFrameTime = 0
+      }
     }
 
-    // 부트
-    const boot = async () => {
-      handleResize()
-      try {
-        await Promise.race([
-          Promise.all([document.fonts.load(`700 40px ${SERIF}`), document.fonts.load(`400 40px ${SERIF}`)]),
-          new Promise((r) => setTimeout(r, 2000)),
-        ])
-      } catch {
-        // 폰트 로드 실패해도 기본 서체로 진행
-      }
+    scheduleRender = () => {
       if (aborted) return
+      needsRender = true
+      if (document.hidden) return
+      if (!rafId) {
+        lastFrameTime = 0
+        rafId = requestAnimationFrame(renderFrame)
+      }
+    }
 
-      buildAllCompartments(booksRef.current, heroineMapRef.current)
-      lastSyncedRef.current = { books: booksRef.current, heroines: heroineMapRef.current }
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId)
+          rafId = 0
+        }
+        lastFrameTime = 0
+      } else {
+        scheduleRender()
+      }
+    }
 
-      // 배경 그림은 비동기로 얹어 초기 렌더링을 막지 않음
+    const ro = new ResizeObserver(handleResize)
+    ro.observe(wrap)
+    canvas.addEventListener('pointerdown', onPointerDown)
+    canvas.addEventListener('pointerup', onPointerUp)
+    canvas.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('deviceorientation', onDeviceOrientation)
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    sceneApiRef.current = {
+      syncBooks: (nextBooks, nextHeroines) => {
+        buildAllCompartments(nextBooks, nextHeroines)
+      },
+      closeBook,
+      goOverview: () => {
+        if (busy) return
+        setShelfMode('over')
+        void goTo(overviewView())
+      },
+      openBookById: (id: number) => {
+        const target = realMeshes.find((m) => (m.userData as ShelfBookMeta).book.id === id)
+        if (target) void openBook(target)
+      },
+    }
+
+    // 즉시 부트 (폰트 2초 대기·100ms 인위 지연 제거)
+    handleResize()
+    buildAllCompartments(booksRef.current, heroineMapRef.current)
+    lastSyncedRef.current = { books: booksRef.current, heroines: heroineMapRef.current }
+
+    if (cachedBackdrop) {
+      addBackdropFromEntry(cachedBackdrop)
+    } else {
       const bgImg = new Image()
       bgImg.src = `${import.meta.env.BASE_URL}shelf-test/library.webp`
       bgImg.decode().then(() => addBackdrop(bgImg)).catch(() => { /* 배경 없어도 단색 배경 유지 */ })
-
-      const v = overviewView()
-      cam.pos.copy(v.pos)
-      cam.tgt.copy(v.tgt)
-      if (!reduced) {
-        cam.pos.z += 0.55
-        void goTo(v, 1.1)
-      }
-      rafId = requestAnimationFrame(renderFrame)
-      setTimeout(() => { if (!aborted) setReady(true) }, 100)
     }
 
-    void boot()
+    const v = overviewView()
+    cam.pos.copy(v.pos)
+    cam.tgt.copy(v.tgt)
+    if (!reduced) {
+      cam.pos.z += 0.55
+      void goTo(v, 1.1)
+    }
+
+    camera.position.copy(cam.pos)
+    camera.lookAt(cam.tgt)
+    renderer.shadowMap.needsUpdate = true
+    needsRender = false
+    renderer.render(scene, camera)
+    setReady(true)
+    if (anim !== null) {
+      scheduleRender()
+    } else if (rafId) {
+      cancelAnimationFrame(rafId)
+      rafId = 0
+    }
+
+    // 웹폰트가 아직 로드 중이면 완료 시점에 1회만 명판·실제 책등 갱신
+    if (document.fonts && (document.fonts.status !== 'loaded' || !document.fonts.check(`700 40px ${SERIF}`))) {
+      Promise.all([
+        document.fonts.load(`700 40px ${SERIF}`).catch(() => undefined),
+        document.fonts.load(`400 40px ${SERIF}`).catch(() => undefined),
+        document.fonts.ready,
+      ])
+        .then(() => {
+          if (aborted) return
+          for (const c of cells) refreshPlate(c)
+          refreshRealBookSpines()
+          scheduleRender()
+        })
+        .catch(() => {})
+    }
 
     return () => {
       aborted = true
       sceneApiRef.current = null
-      cancelAnimationFrame(rafId)
+      if (rafId) cancelAnimationFrame(rafId)
       ro.disconnect()
       canvas.removeEventListener('webglcontextlost', onContextLost)
       canvas.removeEventListener('pointerdown', onPointerDown)
@@ -1558,32 +1939,33 @@ export default function LibraryShelf3D({
       canvas.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('deviceorientation', onDeviceOrientation)
       window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
 
-      disposeObjectTree(scene, new Set())
-      woodMain.map.dispose()
-      woodMain.rough.dispose()
-      woodBack.map.dispose()
-      woodBack.rough.dispose()
+      disposeObjectTree(scene, sharedMaterials, sharedGeometries)
+      for (const g of sharedGeometries) g.dispose()
+      for (const m of sharedMaterials) disposeMaterial(m)
+      woodMainMap.dispose()
+      woodMainRough.dispose()
+      woodMainHMap.dispose()
+      woodMainHRough.dispose()
+      woodBackMap.dispose()
+      woodBackRough.dispose()
       pageTex.dispose()
-      pageMat.dispose()
       aoTex.dispose()
       contactTex.dispose()
-      plateGeo.dispose()
-      plateEdgeMat.dispose()
       envRT.dispose()
-      pmrem.dispose()
       renderer.dispose()
     }
   }, [])
 
-  // 책 목록·부원 목록 변경 시 3D 책장만 갱신
+  // 책 목록·부원 목록 변경 시 3D 책장만 갱신 (로딩 중 빈 배열로 재구축 금지)
   useEffect(() => {
-    if (!ready) return
+    if (!ready || loading) return
     const prev = lastSyncedRef.current
     if (prev && prev.books === books && prev.heroines === heroineByGenre) return
     lastSyncedRef.current = { books, heroines: heroineByGenre }
     sceneApiRef.current?.syncBooks(books, heroineByGenre)
-  }, [books, heroineByGenre, ready])
+  }, [books, heroineByGenre, ready, loading])
 
   const selectedGenre = selectedBook ? genreForBook(selectedBook) : null
   const selectedMember = selectedGenre ? heroineByGenre[selectedGenre.code] : undefined

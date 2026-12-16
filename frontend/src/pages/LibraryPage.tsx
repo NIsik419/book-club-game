@@ -5,8 +5,68 @@ import { bookApi, heroineApi } from '../api/client'
 import type { HeroineState, UserBook, UserBookStatus } from '../api/types'
 import BookCover from '../components/BookCover'
 import PageHeader from '../components/PageHeader'
+import { IS_DEMO } from '../demo/demoMode'
 
 const LibraryShelf3D = lazy(() => import('../components/LibraryShelf3D'))
+
+const EMPTY_BOOKS: UserBook[] = []
+
+interface LibraryCache {
+  books: Partial<Record<UserBookStatus, UserBook[]>>
+  heroines: HeroineState[] | null
+}
+
+/** 데모·실서버 분리 stale-while-revalidate 캐시 (탭 전환·재마운트 시 깜빡임과 중복 재구축 방지) */
+const libraryCache: Record<'demo' | 'live', LibraryCache> = {
+  demo: { books: {}, heroines: null },
+  live: { books: {}, heroines: null },
+}
+
+function getCache(): LibraryCache {
+  return libraryCache[IS_DEMO ? 'demo' : 'live']
+}
+
+function booksEqual(a: UserBook[] | null, b: UserBook[]): boolean {
+  if (!a || a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i]
+    const y = b[i]
+    if (
+      x.id !== y.id ||
+      x.isbn13 !== y.isbn13 ||
+      x.title !== y.title ||
+      x.author !== y.author ||
+      x.coverUrl !== y.coverUrl ||
+      x.genreCode !== y.genreCode ||
+      x.genreName !== y.genreName ||
+      x.status !== y.status ||
+      x.rating !== y.rating ||
+      x.review !== y.review ||
+      x.readAt !== y.readAt ||
+      x.recommendedBy !== y.recommendedBy
+    ) {
+      return false
+    }
+  }
+  return true
+}
+
+function heroinesEqual(a: HeroineState[], b: HeroineState[]): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i]
+    const y = b[i]
+    if (
+      x.code !== y.code ||
+      x.genreCode !== y.genreCode ||
+      x.unlocked !== y.unlocked ||
+      x.name !== y.name
+    ) {
+      return false
+    }
+  }
+  return true
+}
 
 /** WebGL 컨텍스트를 열 수 있는지 빠르게 확인 (실패하면 2D 서재로 대체) */
 function detectWebGL(): boolean {
@@ -48,17 +108,73 @@ export default function LibraryPage() {
   const tab: UserBookStatus = params.get('tab') === 'want' ? 'WANT_TO_READ' : 'READ'
   const force2D = params.get('view') === '2d'
 
-  const [books, setBooks] = useState<UserBook[] | null>(null)
-  const [heroines, setHeroines] = useState<HeroineState[]>([])
+  const cache = getCache()
+  const [booksState, setBooksState] = useState<{ tab: UserBookStatus; list: UserBook[] | null }>(() => ({
+    tab,
+    list: cache.books[tab] ?? null,
+  }))
+  const [heroines, setHeroines] = useState<HeroineState[]>(() => cache.heroines ?? [])
   const [webglFailed, setWebglFailed] = useState(() => !detectWebGL())
 
+  const books: UserBook[] | null = booksState.tab === tab ? booksState.list : (cache.books[tab] ?? null)
+
   useEffect(() => {
-    setBooks(null)
-    bookApi.mine(tab).then(setBooks).catch(() => setBooks([]))
+    let cancelled = false
+    const curCache = getCache()
+    const cached = curCache.books[tab]
+    setBooksState((prev) => {
+      if (cached !== undefined) {
+        if (prev.tab === tab && prev.list === cached) return prev
+        return { tab, list: cached }
+      }
+      if (prev.tab === tab && prev.list === null) return prev
+      return { tab, list: null }
+    })
+
+    bookApi
+      .mine(tab)
+      .then((next) => {
+        if (cancelled) return
+        const prevCached = curCache.books[tab] ?? null
+        const resolved = booksEqual(prevCached, next) && prevCached ? prevCached : next
+        curCache.books[tab] = resolved
+        setBooksState((prev) => {
+          if (prev.tab === tab && booksEqual(prev.list, resolved)) return prev
+          return { tab, list: resolved }
+        })
+      })
+      .catch(() => {
+        if (cancelled) return
+        setBooksState((prev) => {
+          if (prev.tab === tab && prev.list !== null) return prev
+          return { tab, list: EMPTY_BOOKS }
+        })
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [tab])
 
   useEffect(() => {
-    heroineApi.list().then(setHeroines).catch(() => setHeroines([]))
+    let cancelled = false
+    const curCache = getCache()
+    heroineApi
+      .list()
+      .then((next) => {
+        if (cancelled) return
+        const prevCached = curCache.heroines
+        const resolved = prevCached && heroinesEqual(prevCached, next) ? prevCached : next
+        curCache.heroines = resolved
+        setHeroines((prev) => (heroinesEqual(prev, resolved) ? prev : resolved))
+      })
+      .catch(() => {
+        if (cancelled) return
+        setHeroines((prev) => prev)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const heroineByGenre = useMemo(() => {
@@ -112,7 +228,7 @@ export default function LibraryPage() {
     <ShelfErrorBoundary onError={handleWebGLError} fallback={fallback2D}>
       <Suspense fallback={<div className="library-3d"><div className="shelf-load">책장 준비 중</div></div>}>
         <LibraryShelf3D
-          books={books ?? []}
+          books={books ?? EMPTY_BOOKS}
           loading={books === null}
           tab={tab}
           heroineByGenre={heroineByGenre}
