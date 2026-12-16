@@ -5,9 +5,13 @@ import com.bookclub.game.book.client.BookInfo;
 import com.bookclub.game.book.client.BookSearchClient;
 import com.bookclub.game.book.library.LibraryClient;
 import com.bookclub.game.book.library.LibraryClient.LibraryBook;
+import com.bookclub.game.genre.KdcGenreMapper;
 import com.github.benmanes.caffeine.cache.AsyncCache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -39,16 +43,19 @@ class RecommendationSources {
     private final LibraryClient libraryClient;
     private final BookSearchClient bookClient;
     private final ExecutorService executor;
+    private final boolean warmUp;
     private final Clock clock = Clock.systemDefaultZone();
 
     private final AsyncCache<String, List<LibraryBook>> recent = cache(Duration.ofHours(6), 50);
-    private final AsyncCache<String, List<LibraryBook>> pool = cache(Duration.ofHours(24), 50);
+    private final AsyncCache<String, List<LibraryBook>> pool = cache(Duration.ofHours(6), 50);
     private final AsyncCache<String, List<LibraryBook>> mania = cache(Duration.ofHours(24), 2000);
     private final AsyncCache<String, List<BookInfo>> keyword = cache(Duration.ofHours(24), 50);
     private final AsyncCache<String, Optional<BookInfo>> lookup = cache(Duration.ofHours(24), 5000);
 
     RecommendationSources(LibraryClient libraryClient, BookSearchClient bookClient,
-                          @Qualifier("recommendExecutor") ExecutorService recommendExecutor) {
+                          @Qualifier("recommendExecutor") ExecutorService recommendExecutor,
+                          @Value("${recommend.warm-up:true}") boolean warmUp) {
+        this.warmUp = warmUp;
         this.libraryClient = libraryClient;
         this.bookClient = bookClient;
         this.executor = recommendExecutor;
@@ -56,6 +63,15 @@ class RecommendationSources {
 
     private static <V> AsyncCache<String, V> cache(Duration ttl, int maxSize) {
         return Caffeine.newBuilder().expireAfterWrite(ttl).maximumSize(maxSize).buildAsync();
+    }
+
+    /** 서버가 뜨면 전 유저 공용인 인기대출을 뒤에서 미리 받아 둔다 (첫 요청이 덜 기다리게) */
+    @EventListener(ApplicationReadyEvent.class)
+    void warmUp() {
+        if (!warmUp) return;
+        RecommendationService.POOL_KDCS.keySet().stream().map(KdcGenreMapper::popularKdcFor).distinct()
+                .forEach(this::recentPopular);
+        RecommendationService.POOL_KDCS.values().stream().flatMap(List::stream).distinct().forEach(this::genrePool);
     }
 
     /** 최근 30일 인기대출 30권 */

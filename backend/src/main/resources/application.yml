@@ -63,6 +63,8 @@ recommend:
   # 시간 예산: 정보나루·검색 결과는 source-timeout 까지, 응답 전체는 total-timeout 까지만 기다림
   source-timeout: ${RECOMMEND_SOURCE_TIMEOUT:3500ms}
   total-timeout: ${RECOMMEND_TOTAL_TIMEOUT:5s}
+  # 서버 시작 직후 인기대출을 미리 받아 둠
+  warm-up: ${RECOMMEND_WARM_UP:true}
 
 logging:
   level:

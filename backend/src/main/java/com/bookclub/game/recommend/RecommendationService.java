@@ -21,6 +21,9 @@ import com.bookclub.game.recommend.RecommendationDtos.RecommendationResponse;
 import com.bookclub.game.recommend.RecommendationDtos.RecommendedBook;
 import com.bookclub.game.recommend.RecommendationRanker.Scored;
 import com.bookclub.game.recommend.RecommendationRanker.UserTaste;
+import com.github.benmanes.caffeine.cache.AsyncCache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Expiry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -36,6 +39,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 
 /**
  * 책 추천 (LLM 없음, API + 알고리즘).
@@ -59,6 +63,8 @@ public class RecommendationService {
 
     static final int TOTAL = 10;
     static final String HEAD_HEROINE = "seoha";
+    private static final Duration RESULT_TTL = Duration.ofMinutes(10);
+    private static final Duration PARTIAL_RESULT_TTL = Duration.ofSeconds(30);
 
     /** 장르 → 장르 풀을 가져올 KDC 대분류. 받은 책은 class_no 로 다시 장르를 가른다 */
     static final Map<String, List<String>> POOL_KDCS = Map.of(
@@ -84,6 +90,12 @@ public class RecommendationService {
     private final Duration sourceTimeout;
     private final Duration totalTimeout;
     private final Clock clock;
+    /** 10분. 덜 채워진(partial) 결과는 30초만 둬서 곧 다시 시도한다 */
+    private final AsyncCache<ResultKey, RecommendationResponse> results = Caffeine.newBuilder()
+            .maximumSize(2000)
+            .expireAfter(Expiry.creating((ResultKey k, RecommendationResponse r) ->
+                    r.partial() ? PARTIAL_RESULT_TTL : RESULT_TTL))
+            .buildAsync();
 
     public RecommendationService(RecommendationSources sources,
                                  GenreRepository genreRepository, GenreMapper genreMapper,
@@ -120,6 +132,28 @@ public class RecommendationService {
     public RecommendationResponse recommend(Long userId, Random random) {
         Budget budget = new Budget(sourceTimeout, totalTimeout);
         Context ctx = readTx.execute(tx -> context(userId));
+        return cached(ResultKey.of(userId, ctx), () -> compute(ctx, random, budget));
+    }
+
+    /**
+     * 유저별 결과 캐시. 같은 유저의 동시 요청은 한 번만 계산한다 (개발 모드의 이중 호출 포함).
+     */
+    private RecommendationResponse cached(ResultKey key, Supplier<RecommendationResponse> compute) {
+        CompletableFuture<RecommendationResponse> mine = new CompletableFuture<>();
+        CompletableFuture<RecommendationResponse> running = results.asMap().putIfAbsent(key, mine);
+        if (running != null) return running.join();
+        try {
+            RecommendationResponse response = compute.get();
+            mine.complete(response);
+            return response;
+        } catch (RuntimeException e) {
+            results.asMap().remove(key, mine);
+            mine.completeExceptionally(e);
+            throw e;
+        }
+    }
+
+    private RecommendationResponse compute(Context ctx, Random random, Budget budget) {
         int popularSlots = popularMin + (popularMax > popularMin ? random.nextInt(popularMax - popularMin + 1) : 0);
 
         // 1) 요즘 인기 후보 (상위 장르 KDC 의 최근 30일 인기대출). 이 책들은 취향 후보에서 뺀다
@@ -419,6 +453,18 @@ public class RecommendationService {
         return LocalDate.now(clock).getYear();
     }
 
+    /**
+     * 유저 id 와 추천에 영향을 주는 상태 전부. id 가 있어서 남의 결과가 섞이지 않고,
+     * 책을 등록하는 등 상태가 바뀌면 10분을 안 기다리고 새로 계산한다.
+     */
+    private record ResultKey(Long userId, Set<String> shelf, Map<String, Integer> scores,
+                             Map<String, String> unlocked, UserTaste taste, List<String> ratings) {
+        static ResultKey of(Long userId, Context ctx) {
+            return new ResultKey(userId, ctx.shelf, ctx.scores, ctx.unlockedByGenre, ctx.taste,
+                    ctx.read.stream().map(ub -> ub.getBook().getIsbn13() + ":" + ub.getRating()).toList());
+        }
+    }
+
     private record GenreCalls(String seedTitle, CompletableFuture<List<LibraryBook>> mania,
                               List<CompletableFuture<List<LibraryBook>>> pools,
                               CompletableFuture<List<BookInfo>> keyword) {
@@ -465,6 +511,7 @@ public class RecommendationService {
 
     /** 테스트용 */
     void clearCaches() {
+        results.synchronous().invalidateAll();
         sources.clear();
     }
 }

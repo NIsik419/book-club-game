@@ -133,6 +133,28 @@ class RecommendationIntegrationTest {
     }
 
     @Test
+    void 결과는_유저별로_10분_캐시되고_책을_등록하면_다시_계산한다() throws Exception {
+        String first = token;
+        JsonNode a = recommend();
+        assertThat(recommend()).isEqualTo(a); // 무작위 추첨인데도 같으면 캐시
+
+        setUp(); // 다른 유저
+        String isbn = a.get("books").get(0).get("isbn13").asText();
+        register(isbn, 5);
+        assertThat(isbns(recommend())).doesNotContain(isbn); // 남의 캐시를 받지 않음
+
+        token = first;
+        register(isbn, 5);
+        assertThat(isbns(recommend())).doesNotContain(isbn); // 서재가 바뀌면 새로 계산
+    }
+
+    private static List<String> isbns(JsonNode response) {
+        List<String> out = new ArrayList<>();
+        response.get("books").forEach(b -> out.add(b.get("isbn13").asText()));
+        return out;
+    }
+
+    @Test
     void 같은_요청을_또_해도_정보나루는_캐시에서() throws Exception {
         when(libraryClient.popularLoans(any(), any(), nullable(String.class), anyInt())).thenReturn(List.of());
         when(libraryClient.popularLoans(any(), any(), nullable(String.class), anyInt(), anyInt())).thenReturn(List.of());
