@@ -75,7 +75,7 @@ public class ChatService {
     }
 
     /** 히로인 담당 장르에서 아직 서재에 없는 책 하나 (열 번 중 두세 번은 "요즘 인기"). 고르는 건 RecommendationService */
-    @Transactional(readOnly = true)
+    // 트랜잭션 없음: 추천은 바깥 API 를 기다리므로 DB 커넥션을 잡고 있지 않는다
     public Optional<RecommendationCard> recommend(Long userId, String heroineCode) {
         UserHeroine uh = heroineService.requireUnlocked(userId, heroineCode);
         return recommendationService.cardForHeroine(userId, uh.getHeroine());

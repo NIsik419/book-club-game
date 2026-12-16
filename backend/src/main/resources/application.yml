@@ -57,6 +57,14 @@ recommend:
   # 추천 10권 화면에서 "요즘 인기" 칸 수 (이 사이에서 무작위)
   popular-slots-min: ${RECOMMEND_POPULAR_MIN:2}
   popular-slots-max: ${RECOMMEND_POPULAR_MAX:3}
+  # 시간 예산: 정보나루·검색 결과는 source-timeout 까지, 응답 전체는 total-timeout 까지만 기다림
+  source-timeout: ${RECOMMEND_SOURCE_TIMEOUT:3500ms}
+  total-timeout: ${RECOMMEND_TOTAL_TIMEOUT:5s}
+
+logging:
+  level:
+    # 비동기 캐시의 로드 실패를 Caffeine 이 스택트레이스째 또 찍는 것만 끔 (실패 로그는 클라이언트가 이미 남김)
+    com.github.benmanes.caffeine: ERROR
 
 llm:
   # auto: LLM_API_KEY 가 있으면 Gemini, 없으면 stub / gemini: 키 없으면 경고 후 stub / stub: 고정 응답

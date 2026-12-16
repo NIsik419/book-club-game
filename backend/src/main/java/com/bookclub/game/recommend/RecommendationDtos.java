@@ -1,5 +1,7 @@
 package com.bookclub.game.recommend;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.util.List;
 
 public final class RecommendationDtos {
@@ -17,6 +19,8 @@ public final class RecommendationDtos {
                                   String reason) {
     }
 
-    public record RecommendationResponse(List<RecommendedBook> books, int popularCount) {
+    /** @param partial 일부 출처가 늦거나 실패해서 빠진 결과일 때만 true (false 면 JSON 에 안 나감) */
+    public record RecommendationResponse(List<RecommendedBook> books, int popularCount,
+                                         @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean partial) {
     }
 }
