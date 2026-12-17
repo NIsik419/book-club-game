@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -39,5 +40,29 @@ class CorsTest {
                         .header("Origin", "https://evil.example.com")
                         .header("Access-Control-Request-Method", "GET"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void 헬스체크는_허용된_주소의_GET_만_CORS_허용() throws Exception {
+        for (String origin : new String[]{"https://book-club-game.pages.dev", "https://abc123.book-club-game.pages.dev"}) {
+            mvc.perform(get("/actuator/health").header("Origin", origin))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", origin));
+        }
+
+        // 허용되지 않은 Origin 은 거절
+        mvc.perform(get("/actuator/health").header("Origin", "https://evil.example.com"))
+                .andExpect(status().isForbidden());
+
+        // GET 이외 메서드는 CORS 거절
+        mvc.perform(options("/actuator/health")
+                        .header("Origin", "https://book-club-game.pages.dev")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden());
+
+        // 다른 actuator 경로는 CORS 헤더도 없고 인증/접근 거부
+        mvc.perform(get("/actuator/info").header("Origin", "https://book-club-game.pages.dev"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"))
+                .andExpect(status().is4xxClientError());
     }
 }
