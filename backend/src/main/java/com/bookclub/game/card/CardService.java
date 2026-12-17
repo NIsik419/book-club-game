@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -34,10 +35,16 @@ public class CardService {
     /** 호감도가 바뀐 뒤 부름. 새로 받은 카드만 돌려줌 (낮은 단계부터) */
     @Transactional
     public List<CardDefinition> grantUpTo(Long userId, String heroineCode, int affection) {
+        Set<String> owned = userCardRepository.findAllByUserIdAndHeroineCode(userId, heroineCode).stream()
+                .map(UserCard::getCardCode).collect(Collectors.toSet());
+        return grant(userId, heroineCode, affection, owned);
+    }
+
+    private List<CardDefinition> grant(Long userId, String heroineCode, int affection, Set<String> owned) {
         int stage = AffectionStage.of(affection).number();
         List<CardDefinition> granted = new ArrayList<>();
         for (CardDefinition card : catalog.upTo(heroineCode, stage)) {
-            if (!userCardRepository.existsByUserIdAndCardCode(userId, card.code())) {
+            if (!owned.contains(card.code())) {
                 userCardRepository.save(new UserCard(userId, card));
                 granted.add(card);
             }
@@ -107,8 +114,9 @@ public class CardService {
 
     private List<UserHeroine> syncAll(Long userId) {
         List<UserHeroine> heroines = userHeroineRepository.findAllByUserId(userId);
+        Set<String> owned = ownedByCode(userId).keySet(); // 부원·단계마다 exists 를 부르지 않게 한 번에
         for (UserHeroine uh : heroines) {
-            if (uh.isUnlocked()) grantUpTo(userId, uh.getHeroine().getCode(), uh.getAffection());
+            if (uh.isUnlocked()) grant(userId, uh.getHeroine().getCode(), uh.getAffection(), owned);
         }
         return heroines;
     }

@@ -2,14 +2,18 @@ package com.bookclub.game.chat.llm;
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -30,10 +34,13 @@ public class GeminiApi {
     private static final Pattern ERROR_STATUS = Pattern.compile("\"status\"\\s*:\\s*\"([A-Z_]+)\"");
     private static final Pattern RETRY_DELAY = Pattern.compile("\"retryDelay\"\\s*:\\s*\"([0-9.]+)s\"");
     private static final int ERROR_BODY_LIMIT = 8 * 1024;
+    /** 응답 헤더가 온 뒤 본문(스트림 포함)을 다 읽기까지의 상한. HttpRequest.timeout 은 헤더까지만 본다 */
+    private static final Duration BODY_TIMEOUT = Duration.ofSeconds(120);
 
     private final LlmProperties props;
     private final MinIntervalGate gate;
     private final LongConsumer sleeperMs;
+    Duration bodyTimeout = BODY_TIMEOUT; // 테스트에서 줄임
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     public GeminiApi(LlmProperties props) {
@@ -74,8 +81,8 @@ public class GeminiApi {
             try {
                 HttpResponse<InputStream> res = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
                 int status = res.statusCode();
-                if (status == 200) return res.body();
-                String body = readLimited(res.body());
+                if (status == 200) return new DeadlineInputStream(res.body(), bodyTimeout);
+                String body = readLimited(new DeadlineInputStream(res.body(), bodyTimeout));
                 if (status == 429) {
                     if (body.contains("PerDay")) {
                         throw new LlmException("Gemini 일일 무료 한도 소진 (HTTP 429)", 429, true);
@@ -103,6 +110,48 @@ public class GeminiApi {
             }
             log.warn("Gemini {} → {}초 뒤 재시도 ({}/{})", reason, waitMs / 1000, attempt + 1, props.maxRetries());
             sleeperMs.accept(waitMs);
+        }
+    }
+
+    /** limit 이 지나면 스트림을 닫아 읽던 쪽을 깨우고 IOException 으로 끝낸다 */
+    private static final class DeadlineInputStream extends FilterInputStream {
+        private volatile boolean expired;
+        private final CompletableFuture<Void> killer;
+
+        DeadlineInputStream(InputStream in, Duration limit) {
+            super(in);
+            this.killer = new CompletableFuture<>();
+            killer.completeOnTimeout(null, limit.toMillis(), TimeUnit.MILLISECONDS).thenRun(() -> {
+                if (killer.isCancelled()) return;
+                expired = true;
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                    // 닫는 중 오류는 읽는 쪽에서 드러남
+                }
+            });
+        }
+
+        @Override
+        public int read() throws IOException {
+            return check(super.read());
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            return check(super.read(b, off, len));
+        }
+
+        /** 닫힌 스트림이 EOF 처럼 보이면 잘린 답을 정상으로 착각하니까 예외로 바꾼다 */
+        private int check(int result) throws IOException {
+            if (expired) throw new HttpTimeoutException("Gemini 본문 읽기 시간 초과");
+            return result;
+        }
+
+        @Override
+        public void close() throws IOException {
+            killer.cancel(false);
+            super.close();
         }
     }
 

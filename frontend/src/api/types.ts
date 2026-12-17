@@ -143,6 +143,8 @@ export interface RecommendedBook {
 export interface RecommendationResponse {
   books: RecommendedBook[]
   popularCount: number
+  /** 일부 출처(정보나루 등)가 늦거나 실패해서 빠진 결과일 때만 true */
+  partial?: boolean
 }
 
 // ---- 카드 (호감도 단계마다 1장)
