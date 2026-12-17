@@ -108,6 +108,52 @@ export function useHeroineArt(code: string, pose = 'standing'): string | null {
   return resolvedArtCache.get(standingKey) ?? null
 }
 
+/** 배경 키 → 로드 성공한 .webp 주소 (StoryPlayer 공용 캐시) */
+const resolvedBgCache = new Map<string, string>()
+
+/**
+ * 스토리 배경 그림 주소(`/assets/backgrounds/<name>.webp`)를 오프스크린으로 확인.
+ * 파일이 없으면 null 을 유지해 기존 CSS 그라디언트 배경을 그대로 폴백으로 쓴다 (재시도·콘솔 스팸 없음).
+ */
+export function useBackgroundArt(name?: string | null): string | null {
+  const key = name && name !== 'default' ? name : null
+  const url = key ? `${import.meta.env.BASE_URL}assets/backgrounds/${key}.webp` : null
+  const [src, setSrc] = useState<string | null>(() => (key ? resolvedBgCache.get(key) ?? null : null))
+
+  useEffect(() => {
+    if (!key || !url) {
+      setSrc(null)
+      return
+    }
+    const cached = resolvedBgCache.get(key)
+    if (cached) {
+      setSrc(cached)
+      return
+    }
+    if (failedArtUrls.has(url)) {
+      setSrc(null)
+      return
+    }
+    setSrc(null)
+    let alive = true
+    const img = new Image()
+    img.onload = () => {
+      resolvedBgCache.set(key, url)
+      if (alive) setSrc(url)
+    }
+    img.onerror = () => {
+      failedArtUrls.add(url)
+    }
+    img.src = url
+    return () => {
+      alive = false
+    }
+  }, [key, url])
+
+  if (!key) return null
+  return resolvedBgCache.get(key) ?? src
+}
+
 interface Props {
   code: string
   pose?: string

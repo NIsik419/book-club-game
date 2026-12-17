@@ -132,6 +132,7 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .story.bg-clubroom_day { background: linear-gradient(#f3e6cf, #d8bf98); }
 .story.bg-clubroom_evening { background: linear-gradient(#e8b98c, #9a6a52 70%, #6f4a3c); }
 .story.bg-stacks { background: repeating-linear-gradient(90deg, rgba(74,50,38,.18) 0 34px, rgba(74,50,38,.05) 34px 38px), linear-gradient(#d9c4a3, #a98a66); }
+.story.has-bg-art { background-size: cover; background-position: center; background-repeat: no-repeat; }
 .story-box.is-player { border-color: var(--accent); }
 .story-box.is-player .story-speaker { background: var(--accent); }
 .story-box.is-narration { background: rgba(43,29,21,0.82); border-color: transparent; color: #fff6e8; }
