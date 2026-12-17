@@ -31,6 +31,8 @@ export default function HoloCard({ card, tilt = false, idle = false, back = fals
 
   return (
     <div ref={ref} className={cls} style={style} onClick={onClick}
+         tabIndex={onClick ? 0 : undefined}
+         onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}
          role={onClick ? 'button' : undefined} aria-label={locked ? `잠긴 카드, 호감도 ${card.threshold}` : card.title ?? ''}>
       <div className="holo-flip">
       <div className="holo-rot">

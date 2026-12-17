@@ -114,7 +114,7 @@ export default function ChatRoomPage() {
 
   return (
     <div className="page chat-room">
-      <PageHeader title={heroine?.name ?? '대화'} back />
+      <PageHeader title={heroine?.name ?? '대화'} back fallback="/chat" />
       <div className="chat-art"><HeroineImage code={code} expr={chatExpr} alt={heroine?.name ?? ''} /></div>
       {loadError && <p className="error center-text">{loadError}</p>}
       {shelfError && <p className="error center-text">{shelfError}</p>}

@@ -54,7 +54,7 @@ export default function SettingsPage() {
 
   return (
     <div className={`page settings-page${IS_DEMO ? ' is-demo' : ''}`}>
-      <PageHeader title="설정" back />
+      <PageHeader title="설정" back fallback="/lobby" />
 
       <div className="settings-grid">
         <section className="settings-card">

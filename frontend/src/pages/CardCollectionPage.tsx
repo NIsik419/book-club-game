@@ -17,7 +17,7 @@ export default function CardCollectionPage() {
 
   return (
     <div className="page">
-      <PageHeader title="카드 도감" back />
+      <PageHeader title="카드 도감" back fallback="/members" />
       {error && <p className="error">{error}</p>}
       {data && <CardCollection data={data} initial={params.get('h') ?? undefined} />}
     </div>
