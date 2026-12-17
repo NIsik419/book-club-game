@@ -68,6 +68,7 @@ public class ReflectionService {
     private final TransactionTemplate tx;
     private final com.bookclub.game.heroine.BookReceiverPicker receiverPicker;
     private final ObjectMapper objectMapper;
+    private final com.bookclub.game.ratelimit.LlmGuard llmGuard;
 
     /**
      * LLM 호출(호출 간격 5초 + 429 재시도로 몇 초~1분)이 DB 트랜잭션·커넥션을 붙잡지 않게 세 단계로 나눈다:
@@ -80,21 +81,15 @@ public class ReflectionService {
         }
         Draft draft = tx.execute(s -> prepare(userId, userBookId, text));
 
-        ReflectionPrompt prompt = draft.prompt();
-        if (llmClient.usesBookCard()) {
-            BookCard card = bookCardSource.find(prompt.bookTitle(), prompt.bookAuthor()).orElse(null);
-            prompt = new ReflectionPrompt(prompt.heroineCode(), prompt.heroineName(), prompt.genreName(), prompt.nickname(),
-                    prompt.bookTitle(), prompt.bookAuthor(), prompt.rating(), prompt.reflectionText(),
-                    prompt.affectionLevel(), prompt.tones(), card, prompt.bookDescription());
-        }
         ReflectionStatus status = ReflectionStatus.ANSWERED;
         ReflectionReply reply;
         try {
-            reply = llmClient.reflect(prompt);
+            llmGuard.acquire(userId);
+            reply = llmClient.reflect(withBookCard(draft.prompt()));
             validate(reply, draft.tones());
         } catch (RuntimeException e) {
             log.warn("reflection LLM failed, using fallback ({})", e.getClass().getSimpleName());
-            reply = fallbackReply(draft.tones());
+            reply = isRateLimited(e) ? busyReply(draft.prompt().bookTitle(), draft.tones()) : fallbackReply(draft.tones());
             status = ReflectionStatus.FALLBACK;
         }
 
@@ -120,6 +115,25 @@ public class ReflectionService {
         } catch (DataIntegrityViolationException e) { // 답장을 기다리는 사이 같은 독후감이 먼저 저장됨 (unique user_book_id)
             throw ApiException.conflict("REFLECTION_EXISTS", "이 책의 독후감은 이미 보냈어요.");
         }
+    }
+
+    private ReflectionPrompt withBookCard(ReflectionPrompt prompt) {
+        if (!llmClient.usesBookCard()) return prompt;
+        BookCard card = bookCardSource.find(prompt.bookTitle(), prompt.bookAuthor()).orElse(null);
+        return new ReflectionPrompt(prompt.heroineCode(), prompt.heroineName(), prompt.genreName(), prompt.nickname(),
+                prompt.bookTitle(), prompt.bookAuthor(), prompt.rating(), prompt.reflectionText(),
+                prompt.affectionLevel(), prompt.tones(), card, prompt.bookDescription());
+    }
+
+    private static boolean isRateLimited(RuntimeException e) {
+        return e instanceof com.bookclub.game.ratelimit.RateLimitedException
+                || e instanceof com.bookclub.game.chat.llm.LlmException l && l.status() == 429;
+    }
+
+    /** LLM 한도로 답장을 못 받았을 때: "그 책 어땠어?" 기본 선택지. 독후감은 썼으니 점수는 고정 답장과 같은 중간값 */
+    static ReflectionReply busyReply(String bookTitle, List<Tone> tones) {
+        ReflectionReply base = skipReply(bookTitle, tones);
+        return new ReflectionReply(base.lines(), base.choices(), new ReflectionReply.Quality(1, 1));
     }
 
     /**

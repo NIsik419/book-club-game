@@ -14,7 +14,8 @@ import org.springframework.context.annotation.Configuration;
 public class LlmConfig {
 
     @Bean
-    public LlmClient llmClient(LlmProperties props, PromptBuilder promptBuilder, ObjectMapper objectMapper) {
+    public LlmClient llmClient(LlmProperties props, PromptBuilder promptBuilder, ObjectMapper objectMapper,
+                               com.bookclub.game.ratelimit.LlmGuard guard) {
         switch (props.provider()) {
             case "stub" -> {
                 log.info("LLM: stub");
@@ -30,7 +31,9 @@ public class LlmConfig {
                     return new StubLlmClient();
                 }
                 log.info("LLM: Gemini {} (키 있음, 호출 간격 {}초 이상)", props.model(), props.minIntervalMs() / 1000);
-                return new GeminiLlmClient(new GeminiApi(props), promptBuilder, objectMapper);
+                GeminiApi api = new GeminiApi(props);
+                api.beforeRetry = guard::acquireRetry;
+                return new GeminiLlmClient(api, promptBuilder, objectMapper);
             }
             default -> throw new IllegalStateException("알 수 없는 llm.provider: " + props.provider() + " (auto|gemini|stub)");
         }

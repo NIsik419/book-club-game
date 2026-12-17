@@ -46,6 +46,12 @@ public class ChatService {
         return recent.stream().map(ChatMessageResponse::from).toList();
     }
 
+    /** 메시지를 저장하거나 LLM 한도를 쓰기 전에, 말 걸 수 있는 부원인지 먼저 본다 */
+    @Transactional(readOnly = true)
+    public void requireChattable(Long userId, String heroineCode) {
+        heroineService.requireUnlocked(userId, heroineCode);
+    }
+
     @Transactional
     public PreparedChat prepare(Long userId, String heroineCode, String content) {
         UserHeroine uh = heroineService.requireUnlocked(userId, heroineCode);

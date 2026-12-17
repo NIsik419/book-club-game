@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * Gemini REST 호출의 바깥쪽: 키 헤더, 호출 간격(5초 이상), 429·5xx 재시도.
  * <ul>
  *   <li>키는 URL 이 아니라 x-goog-api-key 헤더로만 보낸다 → URL 이 로그·예외에 찍혀도 키는 안 나옴.</li>
- *   <li>429 는 응답의 retryDelay 만큼(없으면 지수 백오프) 기다렸다 재시도. 일일 한도(PerDay)면 바로 포기.</li>
+ *   <li>429 는 기다리지 않고 바로 포기 (응답의 retryDelay 는 예외에 담아 올림). 5xx·연결 오류만 재시도.</li>
  *   <li>예외·로그에는 상태 코드만 남기고 요청/응답 본문은 넣지 않는다.</li>
  * </ul>
  */
@@ -41,6 +41,8 @@ public class GeminiApi {
     private final MinIntervalGate gate;
     private final LongConsumer sleeperMs;
     Duration bodyTimeout = BODY_TIMEOUT; // 테스트에서 줄임
+    /** 재시도 직전에 부름. 서버 전체 호출 한도가 찼으면 여기서 예외 */
+    Runnable beforeRetry = () -> { };
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     public GeminiApi(LlmProperties props) {
@@ -85,10 +87,9 @@ public class GeminiApi {
                 String body = readLimited(new DeadlineInputStream(res.body(), bodyTimeout));
                 if (status == 429) {
                     if (body.contains("PerDay")) {
-                        throw new LlmException("Gemini 일일 무료 한도 소진 (HTTP 429)", 429, true);
+                        throw new LlmException("Gemini 일일 무료 한도 소진 (HTTP 429)", 429, true, 3600);
                     }
-                    waitMs = retryDelayMs(body, attempt);
-                    reason = "HTTP 429" + statusOf(body);
+                    throw new LlmException("Gemini 분당 한도 초과 (HTTP 429)", 429, false, retryAfterSec(body));
                 } else if (status == 500 || status == 502 || status == 503 || status == 504) {
                     waitMs = backoffMs(attempt);
                     reason = "HTTP " + status + statusOf(body);
@@ -110,6 +111,7 @@ public class GeminiApi {
             }
             log.warn("Gemini {} → {}초 뒤 재시도 ({}/{})", reason, waitMs / 1000, attempt + 1, props.maxRetries());
             sleeperMs.accept(waitMs);
+            beforeRetry.run();
         }
     }
 
@@ -165,13 +167,10 @@ public class GeminiApi {
         return Math.min(MAX_WAIT_MS, BACKOFF_BASE_MS << Math.min(attempt, 5));
     }
 
-    /** 429 본문의 retryDelay("34s")에 1초 여유. 없으면 백오프 */
-    static long retryDelayMs(String body, int attempt) {
+    /** 429 본문의 retryDelay("34s")에 1초 여유. 없으면 60초 */
+    static long retryAfterSec(String body) {
         Matcher m = RETRY_DELAY.matcher(body);
-        if (m.find()) {
-            return (long) Math.ceil(Double.parseDouble(m.group(1)) * 1000) + 1_000;
-        }
-        return backoffMs(attempt);
+        return m.find() ? (long) Math.ceil(Double.parseDouble(m.group(1))) + 1 : 60;
     }
 
     private static String readLimited(InputStream in) throws IOException {

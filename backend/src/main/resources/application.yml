@@ -104,8 +104,18 @@ llm:
   base-url: ${LLM_BASE_URL:}
   # 무료 티어 분당 15회 → 호출 시작 간격 5초 이상 (5초 밑으로는 설정해도 5초로 올라감)
   min-interval-ms: ${LLM_MIN_INTERVAL_MS:5000}
-  # 429(한도)·5xx 면 응답의 retryDelay 만큼 기다렸다 재시도할 횟수
+  # 5xx·연결 오류일 때 재시도 횟수. 429(한도)는 재시도하지 않고 바로 LLM_BUSY
   max-retries: ${LLM_MAX_RETRIES:3}
+  # 넘으면 기다리지 않고 거절 (무료 티어 분당 15회에 여유를 둠)
+  global-rpm: ${LLM_GLOBAL_RPM:12}
+  user-rpm: ${LLM_USER_RPM:3}
+  user-daily: ${LLM_USER_DAILY:60}
+
+rate-limit:
+  # 로그인+회원가입 합쳐 IP당 분당 횟수
+  auth-rpm: ${AUTH_RPM:10}
+  # 진짜 클라이언트 IP 가 들어오는 헤더. Render·cloudflared 는 Cloudflare 뒤라 CF-Connecting-IP. 없으면 접속 IP
+  client-ip-header: ${CLIENT_IP_HEADER:CF-Connecting-IP}
 
 book-card:
   # wikipedia: 한국어 위키백과에서 줄거리·인물 발췌 / none: 카드 없음. 다른 소스는 BookCardSource 구현체를 추가

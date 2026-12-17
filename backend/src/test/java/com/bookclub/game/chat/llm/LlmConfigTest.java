@@ -11,7 +11,8 @@ class LlmConfigTest {
     final LlmConfig config = new LlmConfig();
 
     LlmClient pick(String provider, String key) {
-        return config.llmClient(new LlmProperties(provider, key, "", "", 5000, 3), new PromptBuilder(), new ObjectMapper());
+        return config.llmClient(new LlmProperties(provider, key, "", "", 5000, 3), new PromptBuilder(), new ObjectMapper(),
+                new com.bookclub.game.ratelimit.LlmGuard(new com.bookclub.game.ratelimit.RateLimitClock(), 12, 3, 60));
     }
 
     @Test

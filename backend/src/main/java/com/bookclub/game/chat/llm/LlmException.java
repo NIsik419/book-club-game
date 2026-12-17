@@ -5,11 +5,17 @@ public class LlmException extends RuntimeException {
 
     private final int status;
     private final boolean quotaExhausted;
+    private final long retryAfterSec;
 
     public LlmException(String message, int status, boolean quotaExhausted) {
+        this(message, status, quotaExhausted, 0);
+    }
+
+    public LlmException(String message, int status, boolean quotaExhausted, long retryAfterSec) {
         super(message);
         this.status = status;
         this.quotaExhausted = quotaExhausted;
+        this.retryAfterSec = retryAfterSec;
     }
 
     public LlmException(String message) {
@@ -20,6 +26,12 @@ public class LlmException extends RuntimeException {
         super(message, cause);
         this.status = 0;
         this.quotaExhausted = false;
+        this.retryAfterSec = 0;
+    }
+
+    /** 429 일 때 다시 시도해도 되기까지 남은 초 */
+    public long retryAfterSec() {
+        return retryAfterSec;
     }
 
     public int status() {

@@ -39,6 +39,22 @@ Docker 이미지는 `prod` 프로필이 기본으로 켜져 있어. 값은 호�
 | `DB_POOL_SIZE` | | DB 연결 수, 기본 5 |
 | `TZ` | | 이미지 기본 `Asia/Seoul`. **바꾸지 마** (하루 제한·독서 기록 날짜가 이걸 따름) |
 
+### 호출 제한
+
+기본값 그대로 쓰면 되고, 바꾸고 싶을 때만 환경변수로 넣어. 전부 서버 메모리에 세기 때문에 **재시작하면 (Render 가 잠들었다 깨도) 0 부터** 다시 세.
+
+| 환경변수 | 설정 키 | 기본 | 뜻 | 넘치면 |
+|---|---|---|---|---|
+| `LLM_GLOBAL_RPM` | `llm.global-rpm` | 12 | 서버 전체 LLM 호출, 분당 (Gemini 무료 한도 15) | 429 `LLM_BUSY` |
+| `LLM_USER_RPM` | `llm.user-rpm` | 3 | 1인 LLM 호출(대화 + 독후감 답장 합산), 분당 | 429 `RATE_LIMITED` |
+| `LLM_USER_DAILY` | `llm.user-daily` | 60 | 1인 LLM 호출, 하루 (한국 시간 자정에 초기화) | 429 `RATE_LIMITED` |
+| `AUTH_RPM` | `rate-limit.auth-rpm` | 10 | 로그인 + 회원가입 합산, IP당 분당 | 429 `RATE_LIMITED` |
+| `CLIENT_IP_HEADER` | `rate-limit.client-ip-header` | `CF-Connecting-IP` | 클라이언트 IP 를 읽는 헤더. 없으면 접속 IP | |
+
+- 429 본문: `{"code":"LLM_BUSY","retryAfterSec":24,"message":"..."}`. Gemini 가 429 를 줘도 같은 `LLM_BUSY`.
+- **독후감은 거절되지 않아.** LLM 한도에 걸리면 독후감은 저장되고 답장만 "그 책 어땠어?" 기본 선택지로 나감.
+- `CLIENT_IP_HEADER` 는 Render 와 cloudflared 터널(둘 다 Cloudflare 뒤)에선 그대로 두면 돼. **Cloudflare 를 안 거치는 서버(예: Oracle + Caddy)에선 이 헤더를 누구나 지어낼 수 있으니** 프록시가 덮어쓰는 헤더 이름으로 바꿔.
+
 헬스체크 주소는 어디든 `/actuator/health`. 프로세스가 응답하는지만 보고 DB·카카오·정보나루·LLM 은 안 봐.
 
 **인스턴스는 1대로.** LLM 호출 5초 간격 제한이 메모리에 있어서 2대면 무료 한도를 두 배 속도로 써.

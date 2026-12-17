@@ -38,6 +38,7 @@ public class ChatController {
     private final ChatService chatService;
     private final LlmClient llmClient;
     private final ExecutorService chatStreamExecutor;
+    private final com.bookclub.game.ratelimit.LlmGuard llmGuard;
 
     @GetMapping("/{heroineCode}/messages")
     public List<ChatMessageResponse> history(@AuthenticationPrincipal AuthUser authUser,
@@ -50,6 +51,8 @@ public class ChatController {
                            @PathVariable String heroineCode,
                            @Valid @RequestBody SendMessageRequest request) {
         // 잠긴 히로인 등은 여기서 예외 → 일반 JSON 에러로 나감
+        chatService.requireChattable(authUser.id(), heroineCode);
+        llmGuard.acquire(authUser.id()); // 거절이면 메시지를 저장하기 전에 429
         PreparedChat prepared = chatService.prepare(authUser.id(), heroineCode, request.content());
 
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MILLIS);
@@ -63,6 +66,13 @@ public class ChatController {
                 send(emitter, "done", chatService.complete(prepared, reply));
                 emitter.complete();
             } catch (Exception e) {
+                com.bookclub.game.ratelimit.RateLimitedException limited = asRateLimited(e);
+                if (limited != null) {
+                    // Gemini 429 는 첫 조각 전에 온다. 아직 아무것도 안 보냈으니 HTTP 429 로 끝낼 수 있음
+                    log.warn("chat rejected: {}", limited.code());
+                    emitter.completeWithError(limited);
+                    return;
+                }
                 log.warn("chat stream failed", e);
                 try {
                     emitter.send(SseEmitter.event().name("error").data(Map.of("message", "답장을 못 받았어요. 다시 보내 줄래?")));
@@ -73,6 +83,14 @@ public class ChatController {
             }
         });
         return emitter;
+    }
+
+    private static com.bookclub.game.ratelimit.RateLimitedException asRateLimited(Exception e) {
+        if (e instanceof com.bookclub.game.ratelimit.RateLimitedException r) return r;
+        if (e instanceof com.bookclub.game.chat.llm.LlmException l && l.status() == 429) {
+            return com.bookclub.game.ratelimit.RateLimitedException.llmBusy(l.retryAfterSec());
+        }
+        return null;
     }
 
     private static void send(SseEmitter emitter, String name, Object data) {
