@@ -22,7 +22,7 @@
     "lobby.character": { "left": "84%", "top": "104%", "anchor": [0.5, 1], "height": "80%" },
     "lobby.bubble": { "left": "71%", "top": "11%", "anchor": [0, 0], "maxWidth": "176px" },
     "lobby.bottomNav": { "left": "50%", "top": "calc(100% - 8px)", "anchor": [0.5, 1], "width": "366px", "height": "58px" },
-    "lobby.membersDock": { "left": "12px", "top": "66px", "anchor": [0, 0], "maxWidth": "190px" },
+    "lobby.membersDock": { "left": "12px", "top": "calc(100% - 80px)", "anchor": [0, 1], "maxWidth": "220px" },
     "story.character": { "left": "50%", "top": "98%", "anchor": [0.5, 1], "height": "84%" },
     "story.dialogue": { "left": "50%", "top": "98%", "anchor": [0.5, 1], "width": "94%" }
   }

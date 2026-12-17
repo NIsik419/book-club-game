@@ -56,14 +56,13 @@ Jimin 이 "로비가 이상해 보인다"고 해서 원인 3가지를 순서대�
 2. 메뉴: 하단 탭·상단 바의 OS 이모지를 SVG(`components/NavIcons.tsx`)로 교체. 로비와 3D 서재의 상·하단 바를 다크 우드+골드 톤으로 통일. 말풍선은 양피지 톤.
 3. 색감: 메인 스탠딩에 노을빛 보정(sepia/brightness/drop-shadow).
 4. 확대 화면(`HeroineFocus`)이 열리면 뒤쪽 메인 캐릭터·말풍선·독을 숨김.
-- 바뀐 파일: `LobbyPage.tsx`, `BottomNav.tsx`, `NavIcons.tsx`(신규), `layout/layout.json`, `styles/global.css`.
-- `npm run build` 통과. **브라우저 확인은 아직 안 함.**
+- 바뀐 파일: `LobbyPage.tsx`, `BottomNav.tsx`, `NavIcons.tsx`(신규), `layout/layout.json`, `styles/global.css`, `lib/lobbySlots.ts`(미사용 삭제).
+- 검증 완료: `origin/main`(PR #5) 병합 → `npm run build` 통과(`809ms`, precache 466 KiB) → `/demo/lobby`, `/demo/library`, `/demo/members` 브라우저 확인 완료(`1280×800`, `844×390`, `390×844`, 콘솔 에러 0건, 404 0건).
+  - 브라우저 확인 중 잡은 2건 수정 완료: 세로(`390×844`) `lobby.membersDock` 말풍선 겹침(왼쪽 하단 `calc(100% - 80px)` 이동), 데스크탑(`1280×800`) 채린 클릭 시 상단바 32px 포커스 스크롤 밀림(`overflow: clip` 적용).
 
 ## 남은 일
-- 로비 개편 브라우저 확인(844x390, 1280x800, 390x844 + `/demo`): 독이 말풍선·상단 바·하단 바와 안 겹치는지, 줄인 하단 바에 탭 5개가 들어가는지, 다른 화면 하단 바가 기존 라이트 톤인지, 핀 얼굴 크롭, 부원 2명 이상일 때 독 레이아웃.
-- 로비 개편 확인 후 main 병합 여부는 Jimin 이 정함.
-- 안 쓰게 된 `lib/lobbySlots.ts` 의 `SEAT_Z` 와 `.lobby-member.seat` CSS 정리.
-- 추천 화면이 느리거나 안 뜨는 건 백엔드 API 확인 필요 (Claude 담당).
+- 로비 개편(`antigravity/lobby-redesign`) main 병합 여부는 Jimin 이 정함.
+- 추천 화면이 느리거나 안 뜨는 건 PR #5(`claude2/backend-perf`)에서 백엔드 개선됨(실환경에서 확인 필요).
 - `backend CardCatalog.java` 가 아직 `.png` 카드 경로를 줌. 백엔드에서 `.webp` 로 바꾸면 프론트의 경로 변환 코드를 지울 수 있음.
 
 ## Jimin 이 직접 만들거나 고쳐볼 그림·화풍
