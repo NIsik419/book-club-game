@@ -15,6 +15,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(e.getStatus()).body(new ErrorResponse(e.getCode(), e.getMessage()));
     }
 
+    /** 호출 제한. SSE 엔드포인트에서도 JSON 으로 나가게 Content-Type 을 못 박는다 */
+    @ExceptionHandler(com.bookclub.game.ratelimit.RateLimitedException.class)
+    public ResponseEntity<com.bookclub.game.ratelimit.RateLimitResponse> handleRateLimited(
+            com.bookclub.game.ratelimit.RateLimitedException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .header("Retry-After", String.valueOf(e.retryAfterSec()))
+                .body(new com.bookclub.game.ratelimit.RateLimitResponse(e.code(), e.retryAfterSec(), e.getMessage()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e) {
         String message = e.getBindingResult().getFieldErrors().stream()

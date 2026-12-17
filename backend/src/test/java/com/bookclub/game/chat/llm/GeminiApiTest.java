@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** 로컬 가짜 서버로 429 재시도·호출 간격·키 헤더를 확인. 실제 Gemini 는 부르지 않는다 */
+/** 로컬 가짜 서버로 429 즉시 거절·5xx 재시도·호출 간격·키 헤더를 확인. 실제 Gemini 는 부르지 않는다 */
 class GeminiApiTest {
 
     static final String KEY = "test-key-should-never-leak";
@@ -99,13 +99,27 @@ class GeminiApiTest {
     }
 
     @Test
-    void 한도초과면_retryDelay만큼_기다렸다_재시도() {
-        respond(n -> n == 1
-                ? new Object[]{429, "{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"retryDelay\":\"23s\"}]}}"}
-                : new Object[]{200, "{\"ok\":true}"});
-        assertThat(api(3).generate("{}")).contains("ok");
-        assertThat(calls.get()).isEqualTo(2);
-        assertThat(sleeps).contains(24_000L); // 23초 + 여유 1초
+    void 한도초과면_기다리지_않고_retryDelay를_담아_포기() {
+        respond(n -> new Object[]{429, "{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"retryDelay\":\"23s\"}]}}"});
+        assertThatThrownBy(() -> api(3).generate("{}"))
+                .isInstanceOfSatisfying(LlmException.class, e -> {
+                    assertThat(e.status()).isEqualTo(429);
+                    assertThat(e.retryAfterSec()).isEqualTo(24); // 23초 + 여유 1초
+                });
+        assertThat(calls.get()).isEqualTo(1);
+        assertThat(sleeps).isEmpty();
+    }
+
+    @Test
+    void 전체_한도가_차면_5xx도_재시도하지_않는다() {
+        respond(n -> new Object[]{503, "{}"});
+        GeminiApi api = api(3);
+        api.beforeRetry = () -> {
+            throw com.bookclub.game.ratelimit.RateLimitedException.llmBusy(10);
+        };
+        assertThatThrownBy(() -> api.generate("{}"))
+                .isInstanceOf(com.bookclub.game.ratelimit.RateLimitedException.class);
+        assertThat(calls.get()).isEqualTo(1);
     }
 
     @Test
