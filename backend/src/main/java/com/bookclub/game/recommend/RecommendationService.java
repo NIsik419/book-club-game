@@ -339,7 +339,8 @@ public class RecommendationService {
             Optional<BookInfo> info = lookup(c.isbn13(), budget);
             if (info.isEmpty() || allowed(info.get())) {
                 return Optional.of(new RecommendationCard(c.isbn13(), c.title(), c.author(),
-                        info.map(BookInfo::cover).orElse(null), genre.getName(), heroine.getCode()));
+                        info.map(BookInfo::cover).orElse(null), genre.getName(), heroine.getCode(),
+                        info.map(BookInfo::description).orElse(null)));
             }
         }
         return budget.source(calls.keyword(), List.<BookInfo>of(), "카카오 검색").stream()
@@ -354,7 +355,8 @@ public class RecommendationService {
     }
 
     private static RecommendationCard card(BookInfo b, Genre genre, String heroineCode) {
-        return new RecommendationCard(b.isbn13(), b.title(), b.author(), b.cover(), genre.getName(), heroineCode);
+        return new RecommendationCard(b.isbn13(), b.title(), b.author(), b.cover(), genre.getName(), heroineCode,
+                b.description());
     }
 
     // ---- 후보 모으기 ----
