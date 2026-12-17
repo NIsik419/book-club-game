@@ -5,6 +5,7 @@ import type { ChatMessage, HeroineState, RecommendationCard } from '../api/types
 import BookCover from '../components/BookCover'
 import HeroineImage from '../components/HeroineImage'
 import PageHeader from '../components/PageHeader'
+import { useCooldown } from '../components/RateLimitToast'
 
 interface Item {
   key: string
@@ -22,6 +23,7 @@ export default function ChatRoomPage() {
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [added, setAdded] = useState<Set<string>>(new Set())
+  const { cooldown, startCooldown } = useCooldown()
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export default function ChatRoomPage() {
   const send = async (e: FormEvent) => {
     e.preventDefault()
     const text = input.trim()
-    if (!text || streaming) return
+    if (!text || streaming || cooldown > 0) return
     setInput('')
     setStreaming(true)
     const replyKey = `r${Date.now()}`
@@ -49,6 +51,10 @@ export default function ChatRoomPage() {
       onChunk: (chunk) => patch((it) => ({ ...it, content: it.content + chunk })),
       onRecommendation: (card) => patch((it) => ({ ...it, card })),
       onDone: (msg) => patch((it) => ({ ...it, content: msg.content, expr: msg.expr ?? it.expr })),
+      onRateLimit: (sec, msg) => {
+        startCooldown(sec)
+        patch((it) => ({ ...it, content: `(${msg})` }))
+      },
       onError: (msg) => patch((it) => ({ ...it, content: `(${msg})` })),
     }).catch(() => patch((it) => ({ ...it, content: '(연결이 끊겼어요)' })))
     setStreaming(false)
@@ -96,7 +102,9 @@ export default function ChatRoomPage() {
       </div>
       <form className="chat-input" onSubmit={send}>
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder='"추천해줘"라고 해 봐요' maxLength={500} />
-        <button disabled={streaming}>보내기</button>
+        <button disabled={streaming || cooldown > 0}>
+          {cooldown > 0 ? `${cooldown}초` : '보내기'}
+        </button>
       </form>
     </div>
   )

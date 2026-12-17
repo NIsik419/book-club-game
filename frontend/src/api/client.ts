@@ -35,8 +35,39 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
+export interface RateLimitEvent {
+  code: string
+  retryAfterSec: number
+  message: string
+}
+
+const rateLimitListeners = new Set<(evt: RateLimitEvent) => void>()
+
+export function subscribeRateLimit(listener: (evt: RateLimitEvent) => void): () => void {
+  rateLimitListeners.add(listener)
+  return () => { rateLimitListeners.delete(listener) }
+}
+
+function emitRateLimit(evt: RateLimitEvent) {
+  rateLimitListeners.forEach((fn) => fn(evt))
+}
+
+function parseRetryAfter(res: Response, bodyRetry?: unknown): number {
+  if (typeof bodyRetry === 'number' && Number.isFinite(bodyRetry) && bodyRetry > 0) {
+    return Math.ceil(bodyRetry)
+  }
+  const hdr = Number(res.headers.get('Retry-After'))
+  if (Number.isFinite(hdr) && hdr > 0) return Math.ceil(hdr)
+  return 10
+}
+
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public retryAfterSec?: number,
+  ) {
     super(message)
   }
 }
@@ -82,6 +113,14 @@ async function request<T>(
     tokenStore.clear()
     throw new ApiError(401, 'UNAUTHORIZED', '다시 로그인해 주세요.')
   }
+  if (res.status === 429) {
+    const err = await res.json().catch(() => ({})) as { code?: string; retryAfterSec?: number; message?: string }
+    const retryAfterSec = parseRetryAfter(res, err.retryAfterSec)
+    const code = err.code === 'LLM_BUSY' ? 'LLM_BUSY' : 'RATE_LIMITED'
+    const message = err.message || '요청이 조금 몰렸어요. 잠시 뒤 다시 시도해 줘요.'
+    emitRateLimit({ code, retryAfterSec, message })
+    throw new ApiError(429, code, message, retryAfterSec)
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ code: 'UNKNOWN', message: '문제가 생겼어요.' }))
     throw new ApiError(res.status, err.code, err.message)
@@ -98,6 +137,7 @@ export const authApi = {
     request<TokenResponse>('POST', '/auth/login', { email, password }, { timeoutMs: WAKE_TIMEOUT_MS }),
   me: () => request<Me>('GET', '/me', undefined, { timeoutMs: WAKE_TIMEOUT_MS }),
   progress: (p: { prologueSeen?: boolean; tutorialDone?: boolean }) => request<Me>('PATCH', '/me/progress', p),
+  updateNickname: (nickname: string) => request<Me>('PATCH', '/me/nickname', { nickname }),
 }
 
 // ---- 책 검색 / 등록 / 서재
@@ -166,6 +206,7 @@ export interface ChatStreamHandlers {
   onRecommendation?: (card: RecommendationCard) => void
   onDone: (message: ChatMessage) => void
   onError: (message: string) => void
+  onRateLimit?: (retryAfterSec: number, message: string) => void
 }
 
 export const chatApi = {
@@ -179,6 +220,16 @@ export const chatApi = {
       body: JSON.stringify({ content }),
       signal,
     })
+    if (res.status === 429) {
+      const err = await res.json().catch(() => ({})) as { code?: string; retryAfterSec?: number; message?: string }
+      const retryAfterSec = parseRetryAfter(res, err.retryAfterSec)
+      const errCode = err.code === 'LLM_BUSY' ? 'LLM_BUSY' : 'RATE_LIMITED'
+      const message = err.message || '지금 부원들이 바빠요. 잠시 뒤 다시 말해 줘요.'
+      emitRateLimit({ code: errCode, retryAfterSec, message })
+      if (h.onRateLimit) h.onRateLimit(retryAfterSec, message)
+      else h.onError(message)
+      return
+    }
     if (!res.ok || !res.body) {
       const err = await res.json().catch(() => ({ message: '답장을 못 받았어요.' }))
       h.onError(err.message)

@@ -31,7 +31,7 @@ function AuthWait({ loading, connectionError, onRetry }: {
 /** 로그인 필요 + 하단 탭이 있는 메인 화면들 */
 export default function AppShell() {
   const { me, loading, connectionError, refresh } = useAuth()
-  if (loading || (connectionError && !me)) {
+  if (!me && (loading || connectionError)) {
     return <AuthWait loading={loading} connectionError={connectionError} onRetry={() => void refresh()} />
   }
   if (!me) return <Navigate to="/login" replace />
@@ -50,7 +50,7 @@ export default function AppShell() {
 /** 로그인은 필요하지만 하단 탭 없는 화면 (프롤로그, 튜토리얼) */
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { me, loading, connectionError, refresh } = useAuth()
-  if (loading || (connectionError && !me)) {
+  if (!me && (loading || connectionError)) {
     return <AuthWait loading={loading} connectionError={connectionError} onRetry={() => void refresh()} />
   }
   if (!me) return <Navigate to="/login" replace />

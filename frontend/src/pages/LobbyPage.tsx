@@ -47,7 +47,6 @@ export default function LobbyPage() {
   const [heroines, setHeroines] = useState<HeroineState[]>([])
   const [scores, setScores] = useState<GenreScore[]>([])
   const [bookOpen, setBookOpen] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
   const [mainEl, setMainEl] = useState<HTMLButtonElement | null>(null)
   const [liveReady, setLiveReady] = useState<Record<string, boolean>>({})
   const [focus, setFocus] = useState<string | null>(null)
@@ -71,11 +70,6 @@ export default function LobbyPage() {
   const sparkle = heroines.some((h) => h.nearUnlock)
   const mainLive = !!main && hasRig(main.code) && canUseWebGL()
   const focused = focus ? heroines.find((h) => h.code === focus) : undefined
-
-  const showToast = (msg: string) => {
-    setToast(msg)
-    setTimeout(() => setToast(null), 1500)
-  }
 
   return (
     <div className={`lobby${focus ? ' is-focused' : ''}`}>
@@ -151,7 +145,7 @@ export default function LobbyPage() {
             <b>{me.bookmarks}</b>
           </button>
         )}
-        <button className="icon-btn top-settings" onClick={() => showToast('설정은 MVP 이후에!')} aria-label="설정">
+        <button className="icon-btn top-settings" onClick={() => navigate('/settings')} aria-label="설정">
           <SettingsIcon />
         </button>
       </div>
@@ -168,7 +162,6 @@ export default function LobbyPage() {
                         onChat={() => navigate(`/chat/${focused.code}`)} onClose={() => setFocus(null)} />
         </Suspense>
       )}
-      {toast && <div className="toast">{toast}</div>}
     </div>
   )
 }
