@@ -66,6 +66,7 @@ kakao:
 
 library:
   # stub: 키 없이 샘플 / data4library: 도서관 정보나루 (LIBRARY_API_KEY 필요). 매뉴얼 기준 http 만 확인됨
+  # db: --library.import=true 로 미리 받아 둔 데이터를 DB 에서 읽음 (배포 서버용)
   provider: ${LIBRARY_PROVIDER:stub}
   api-key: ${LIBRARY_API_KEY:}
   base-url: ${LIBRARY_BASE_URL:http://data4library.kr/api}

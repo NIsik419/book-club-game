@@ -6,7 +6,8 @@ import java.util.Optional;
 
 /**
  * 도서관 정보나루 추상화 (추천 후보·인기·장르 판별용). 키는 LIBRARY_API_KEY.
- * library.provider=stub (기본) → {@link StubLibraryClient}, library.provider=data4library → {@link HttpLibraryClient}
+ * library.provider=stub (기본) → {@link StubLibraryClient}, library.provider=data4library → {@link HttpLibraryClient},
+ * library.provider=db → 미리 받아 둔 데이터를 DB 에서 읽음 (db 패키지)
  * <p>
  * 이용 조건: 정보나루 bookImageURL 은 비영리 서비스 화면 표시만 허용되고 저장·재배포·AI 입력이 금지라서
  * 이 인터페이스의 어떤 레코드에도 이미지 URL 을 싣지 않는다. 표지는 카카오 thumbnail 을 쓴다.

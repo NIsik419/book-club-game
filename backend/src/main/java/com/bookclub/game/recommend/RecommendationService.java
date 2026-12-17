@@ -71,7 +71,7 @@ public class RecommendationService {
     private static final int SPARES = 3;
 
     /** 장르 → 장르 풀을 가져올 KDC 대분류. 받은 책은 class_no 로 다시 장르를 가른다 */
-    static final Map<String, List<String>> POOL_KDCS = Map.of(
+    public static final Map<String, List<String>> POOL_KDCS = Map.of(
             "LITERATURE", List.of("8"),
             "MYSTERY", List.of("8"),
             "SF_FANTASY", List.of("8"),
