@@ -94,6 +94,7 @@ export default function HeroineFocus({ code, name, title, greeting, expr, onChat
     if (!line) return
     const chars = [...line]
     let i = 0
+    let stopTimer: number | undefined
     actorRef.current?.setTalking(true)
     const id = window.setInterval(() => {
       i += 1
@@ -106,11 +107,12 @@ export default function HeroineFocus({ code, name, title, greeting, expr, onChat
       else a?.setMouthShape(undefined)
       if (i >= chars.length) {
         window.clearInterval(id)
-        window.setTimeout(() => actorRef.current?.setTalking(false), 320)
+        stopTimer = window.setTimeout(() => actorRef.current?.setTalking(false), 320)
       }
     }, 95)
     return () => {
       window.clearInterval(id)
+      if (stopTimer !== undefined) window.clearTimeout(stopTimer)
       actorRef.current?.setTalking(false)
     }
   }, [line, ready])

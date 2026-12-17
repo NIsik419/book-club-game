@@ -25,6 +25,10 @@ export default function LoginPage() {
         : await authApi.signup(email, password, nickname)
       tokenStore.set(res.accessToken)
       const me = await refresh()
+      if (!me) {
+        setError('서버에 연결하지 못했어요. 다시 시도해 줘요.')
+        return
+      }
       navigate(nextRouteFor(me), { replace: true })
     } catch (err) {
       setError((err as Error).message)
@@ -36,11 +40,21 @@ export default function LoginPage() {
   // 데모: 입력 없이 바로 시작 (가짜 서버라 아무 값이나 통과)
   const quickStart = async () => {
     setBusy(true)
-    const res = await authApi.signup('demo@example.com', 'demo-password', nickname.trim() || '신입')
-    tokenStore.set(res.accessToken)
-    const me = await refresh()
-    setBusy(false)
-    navigate(nextRouteFor(me), { replace: true })
+    setError(null)
+    try {
+      const res = await authApi.signup('demo@example.com', 'demo-password', nickname.trim() || '신입')
+      tokenStore.set(res.accessToken)
+      const me = await refresh()
+      if (!me) {
+        setError('데모를 시작하지 못했어요. 다시 시도해 줘요.')
+        return
+      }
+      navigate(nextRouteFor(me), { replace: true })
+    } catch (err) {
+      setError((err as Error).message || '데모를 시작하지 못했어요.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   if (IS_DEMO) {
@@ -48,7 +62,8 @@ export default function LoginPage() {
       <div className="login">
         <h1>책 동아리</h1>
         <div className="login-form">
-          <input placeholder="닉네임 (비워 두면 신입)" value={nickname} maxLength={30} onChange={(e) => setNickname(e.target.value)} />
+          <input placeholder="닉네임 (비워 두면 신입)" value={nickname} maxLength={12} onChange={(e) => setNickname(e.target.value)} />
+          {error && <p className="error">{error}</p>}
           <button className="primary" disabled={busy} onClick={quickStart}>데모로 바로 시작</button>
         </div>
         <p className="muted">서버 없이 이 폰 안에서만 돌아가요</p>
@@ -64,7 +79,7 @@ export default function LoginPage() {
         <input type="password" placeholder="비밀번호 (8자 이상)" value={password} minLength={8}
                onChange={(e) => setPassword(e.target.value)} required />
         {mode === 'signup' && (
-          <input placeholder="닉네임" value={nickname} maxLength={30} onChange={(e) => setNickname(e.target.value)} required />
+          <input placeholder="닉네임" value={nickname} maxLength={12} onChange={(e) => setNickname(e.target.value)} required />
         )}
         {error && <p className="error">{error}</p>}
         <button className="primary" disabled={busy}>{mode === 'login' ? '로그인' : '가입하고 동아리 들어가기'}</button>

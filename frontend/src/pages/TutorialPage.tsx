@@ -27,11 +27,22 @@ export default function TutorialPage() {
   const { refresh } = useAuth()
   const [ending, setEnding] = useState<'done' | 'skip' | null>(null)
   const [step, setStep] = useState<Step>('search')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const finish = async () => {
-    await authApi.progress({ tutorialDone: true })
-    await refresh()
-    navigate('/lobby', { replace: true })
+    if (saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      await authApi.progress({ tutorialDone: true })
+      await refresh()
+      navigate('/lobby', { replace: true })
+    } catch (err) {
+      setError((err as Error).message || '진행을 저장하지 못했어요. 다시 시도해 줘요.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   if (ending) {
@@ -39,9 +50,12 @@ export default function TutorialPage() {
       <div className="page tutorial">
         <PageHeader title="첫 책 등록하기" />
         <div className="guide-bubble"><strong>서하</strong> {say(ending)}</div>
+        {error && <p className="error center-text">{error}</p>}
         <div className="row">
-          {ending === 'skip' && <button className="ghost" onClick={() => setEnding(null)}>지금 할게요</button>}
-          <button className="primary" onClick={finish}>동아리방으로</button>
+          {ending === 'skip' && <button className="ghost" disabled={saving} onClick={() => setEnding(null)}>지금 할게요</button>}
+          <button className="primary" disabled={saving} onClick={() => void finish()}>
+            {saving ? '들어가는 중…' : '동아리방으로'}
+          </button>
         </div>
       </div>
     )

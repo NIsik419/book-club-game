@@ -35,7 +35,10 @@ export default function BookshelfBook({ heroines, scores, onClose }: Props) {
           <li
             key={h.code}
             className={`roster-item ${h.unlocked ? '' : 'locked'}`}
-            onClick={(e) => { if (h.unlocked) { e.stopPropagation(); navigate(`/members/${h.code}`) } }}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (h.unlocked) navigate(`/members/${h.code}`)
+            }}
           >
             <div className={`roster-thumb ${h.nearUnlock ? 'near' : ''}`}>
               <HeroineImage code={h.code} pose={h.code === 'otaku' ? 'standing_tired' : 'standing'} locked={!h.unlocked} />
@@ -72,6 +75,11 @@ export default function BookshelfBook({ heroines, scores, onClose }: Props) {
     if (flip) return
     if (dir === 'next' && index >= spreads - 1) return
     if (dir === 'prev' && index <= 0) return
+    // prefers-reduced-motion 에서는 CSS animation 이 꺼져 onAnimationEnd 가 오지 않으므로 즉시 전환
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setIndex((i) => (dir === 'next' ? i + 1 : i - 1))
+      return
+    }
     setFlip(dir)
   }
 

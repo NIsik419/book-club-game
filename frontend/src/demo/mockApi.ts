@@ -545,7 +545,7 @@ function search(q: string, rawPage = 1): BookSearchResponse {
     return {
       isbn13: b.isbn13, title: b.title, author: b.author, publisher: '샘플출판사', coverUrl: null, categoryName: b.category,
       genreCode: gc, genreName: gc ? genreOf(gc).name : null,
-      alreadyRead: state.shelf.some((r) => r.isbn13 === b.isbn13 && r.status === 'READ'),
+      alreadyRead: state.shelf.some((r) => r.isbn13 === b.isbn13),
     }
   })
   const from = (page - 1) * DEMO_SEARCH_PAGE_SIZE

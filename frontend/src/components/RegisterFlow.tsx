@@ -50,7 +50,8 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
   const [review, setReview] = useState('')
   const [result, setResult] = useState<RegisterBookResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [savingAction, setSavingAction] = useState<'read' | 'want' | null>(null)
+  const saving = savingAction !== null
 
   const runSearch = async (q: string, nextPage: number, append: boolean) => {
     const seq = ++searchSeqRef.current
@@ -99,8 +100,8 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
   }
 
   const submit = async () => {
-    if (!book) return
-    setSaving(true)
+    if (!book || saving) return
+    setSavingAction('read')
     setError(null)
     try {
       const res = await bookApi.register(book.isbn13, rating, review.trim() || undefined)
@@ -109,13 +110,13 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
     } catch (err) {
       setError((err as Error).message)
     } finally {
-      setSaving(false)
+      setSavingAction(null)
     }
   }
 
   const saveAsReading = async () => {
-    if (!book || !onWantToRead) return
-    setSaving(true)
+    if (!book || !onWantToRead || saving) return
+    setSavingAction('want')
     setError(null)
     try {
       const saved = await bookApi.wantToRead(book.isbn13)
@@ -123,7 +124,7 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
     } catch (err) {
       setError((err as Error).message)
     } finally {
-      setSaving(false)
+      setSavingAction(null)
     }
   }
 
@@ -185,9 +186,13 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
             <div className="row">
               {!initialBook && <button className="ghost" disabled={saving} onClick={() => setStep('search')}>다시 고르기</button>}
               {!initialBook && onWantToRead && (
-                <button disabled={saving} onClick={saveAsReading}>읽는 중 담기</button>
+                <button disabled={saving} onClick={saveAsReading}>
+                  {savingAction === 'want' ? '담는 중…' : '읽는 중 담기'}
+                </button>
               )}
-              <button className="primary" disabled={saving} onClick={submit}>{saving ? '등록 중…' : '다 읽었어요!'}</button>
+              <button className="primary" disabled={saving} onClick={submit}>
+                {savingAction === 'read' ? '등록 중…' : '다 읽었어요!'}
+              </button>
             </div>
             <ServerWakeNotice active={saving} compact />
           </div>

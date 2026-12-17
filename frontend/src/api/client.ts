@@ -221,6 +221,11 @@ export const chatApi = {
       body: JSON.stringify({ content }),
       signal,
     })
+    if (res.status === 401) {
+      tokenStore.clear()
+      h.onError('다시 로그인해 주세요.')
+      return
+    }
     if (res.status === 429) {
       const err = await res.json().catch(() => ({})) as { code?: string; retryAfterSec?: number; message?: string }
       const retryAfterSec = parseRetryAfter(res, err.retryAfterSec)
@@ -249,37 +254,42 @@ export const chatApi = {
       const { value, done } = await reader.read()
       if (done) break
       buffer += value
-      let idx: number
-      while ((idx = buffer.indexOf('\n\n')) >= 0) {
-        const raw = buffer.slice(0, idx)
-        buffer = buffer.slice(idx + 2)
+      const sepRe = /\r?\n\r?\n/
+      let m: RegExpExecArray | null
+      while ((m = sepRe.exec(buffer)) !== null) {
+        const raw = buffer.slice(0, m.index)
+        buffer = buffer.slice(m.index + m[0].length)
         dispatch(raw, handlers)
       }
     }
-    if (!finished) h.onError('답장이 중간에 끊겼어요. 다시 보내 줄래?')
+    if (!finished && !signal?.aborted) h.onError('답장이 중간에 끊겼어요. 다시 보내 줄래?')
   },
 }
 
 function dispatch(raw: string, h: ChatStreamHandlers) {
   let event = 'message'
   const data: string[] = []
-  for (const line of raw.split('\n')) {
+  for (const line of raw.split(/\r?\n/)) {
     if (line.startsWith('event:')) event = line.slice(6).trim()
     else if (line.startsWith('data:')) data.push(line.slice(5))
   }
   const payload = data.join('\n')
-  switch (event) {
-    case 'chunk':
-      h.onChunk(payload)
-      break
-    case 'recommendation':
-      h.onRecommendation?.(JSON.parse(payload))
-      break
-    case 'done':
-      h.onDone(JSON.parse(payload))
-      break
-    case 'error':
-      h.onError(JSON.parse(payload).message)
-      break
+  try {
+    switch (event) {
+      case 'chunk':
+        h.onChunk(payload)
+        break
+      case 'recommendation':
+        h.onRecommendation?.(JSON.parse(payload))
+        break
+      case 'done':
+        h.onDone(JSON.parse(payload))
+        break
+      case 'error':
+        h.onError(JSON.parse(payload).message ?? '답장을 못 받았어요.')
+        break
+    }
+  } catch {
+    h.onError('답장을 읽는 중 문제가 생겼어요.')
   }
 }

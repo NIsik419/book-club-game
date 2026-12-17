@@ -21,17 +21,17 @@
 
 ## P0 — 기능 버그 · 크래시 · 예외 처리 누락 (배포 전 필수 수정)
 
-| # | 상태 | 위치 | 현상 및 원인 | 권장 수정 |
+| # | 상태 | 위치 | 현상 및 원인 | 처리 내역 |
 |---|---|---|---|---|
-| 1 | 미수정 | `frontend/src/components/BookshelfBook.tsx:71-100`, `frontend/src/styles/global.css:283` | `prefers-reduced-motion: reduce` 환경에서 `animation: none !important` 때문에 `onAnimationEnd`가 영원히 호출되지 않아 페이지 넘김 상태(`flip`)가 멈춤. 또한 잠긴 부원 탭 시 `stopPropagation()` 누락으로 왼쪽 페이지가 뒤로 넘어감. | reduced-motion 감지 시 즉시 페이지 전환 + 잠긴 부원 클릭에 `stopPropagation()` 추가. |
-| 2 | 미수정 | `frontend/src/pages/ChatRoomPage.tsx:29-69` | ① 초기 `detail`/`history`에 `.catch()`·언마운트 가드 없음. ② `chatApi.send`에 `AbortController`를 안 넘겨 방 이동/언마운트 후에도 스트림이 상태를 갱신함. ③ `addToShelf`가 `finally` 안에서 `setAdded`를 호출해 API 실패 시에도 `"읽을 책에 담음"`으로 잘못 표시됨. | `AbortController` 취소, `.catch()` 에러 표시, `setAdded`는 `try` 성공 분기(또는 `ALREADY_ON_SHELF` 409)에서만 처리. |
-| 3 | 미수정 | `frontend/src/api/client.ts:217-285` | `chatApi.send`가 `401` 시 `tokenStore.clear()`를 누락, `JSON.parse(payload)`에 `try/catch` 없음, SSE 구분자를 `\n\n`만 처리해 프록시가 `\r\n\r\n`을 보내면 파싱 실패 가능. | `401` 처리 추가, `try/catch` 보호, `/\r?\n\r?\n/` 정규식 분할. |
-| 4 | 미수정 | `frontend/src/pages/HeroineProfilePage.tsx:17-61` | 잠긴 부원 URL(`/members/chaerin`) 직접 진입 시 `"대화하기"`, `"로비에 세우기"` 버튼이 노출되어 400(`HEROINE_LOCKED`) 발생. 로딩/404 상태가 빈 화면으로 남고 `setMain`에 중복 클릭 방지·`.catch()` 없음. | `state.unlocked`일 때만 액션 버튼 노출, 로딩·에러 UI 추가, `busy` 가드. |
-| 5 | 미수정 | `frontend/src/pages/ProloguePage.tsx:14-18`, `TutorialPage.tsx:31-35`, `LobbyPage.tsx:56-65` | `authApi.progress(...)` 및 로비 초기 `load()`에 `try/catch` 없음. 네트워크 오류 시 마지막 화면에 갇히거나 unhandled rejection 발생. | 에러 안내 + 재시도 버튼 및 `saving` 중복 방지. |
-| 6 | 미수정 | `frontend/src/pages/BookDetailPage.tsx:22-120` | 로딩 중·404 시 빈 헤더만 노출. `ReadingLogBox.submit`에 `if (busy) return` 누락 및 후속 `readingLogs()` 실패 시 기록 성공인데도 에러 문구 노출. | 로딩/404 상태 분리, `busy` 가드, 후속 조회 실패는 조용히 무시. |
-| 7 | 미수정 | `frontend/src/components/RegisterFlow.tsx:140-150`, `frontend/src/demo/mockApi.ts` | `"읽는 중 담기"` 클릭 시 클릭한 버튼이 아니라 옆의 `"다 읽었어요!"` 버튼이 `"등록 중…"`으로 바뀜. 또한 추천에서 담은 `WANT_TO_READ` 책이 `/demo` 검색에서 `"이미 서재에 있어요"`로 표시되지 않음(백엔드 `BookService`는 전체 서재 ISBN 기준). | `savingAction: 'read' \| 'want' \| null`로 분리, `mockApi.ts`도 백엔드와 동일하게 전체 서재 ISBN 기준으로 통일. |
-| 8 | 미수정 | `frontend/src/pages/LoginPage.tsx:27-67` | 로그인 후 `refresh()`가 실패(`null`)하면 에러 없이 `/login`에 머무름. `quickStart` `try/catch` 누락. 닉네임 `maxLength={30}`이 설정 화면·백엔드(`2~12자`)와 불일치. | `maxLength={12}` 통일, `refresh()` 실패 시 연결 에러 표시, `quickStart` 예외 처리. |
-| 9 | 미수정 | `frontend/src/components/HeroineFocus.tsx:109`, `frontend/src/components/BookCover.tsx:4-10` | `HeroineFocus` 320ms `setTimeout`이 cleanup에서 해제되지 않아 빠른 포즈 전환 시 입 움직임이 끊길 수 있음. `BookCover`는 `coverUrl` prop이 바뀌어도 `broken` state가 리셋되지 않음. | `clearTimeout` 정리, `BookCover`에 `useEffect(() => setBroken(false), [coverUrl])`. |
+| 1 | 수정 완료 | `frontend/src/components/BookshelfBook.tsx`, `frontend/src/styles/global.css` | `prefers-reduced-motion: reduce` 환경에서 `onAnimationEnd`가 호출되지 않아 페이지 넘김(`flip`)이 멈춤. 잠긴 부원 탭 시 `stopPropagation()` 누락으로 왼쪽 페이지가 뒤로 넘어감. | reduced-motion 감지 시 즉시 페이지 전환하도록 분기하고, `.roster-item` 클릭에 무조건 `stopPropagation()` 추가. |
+| 2 | 수정 완료 | `frontend/src/pages/ChatRoomPage.tsx` | 초기 `detail`/`history`에 `.catch()`·언마운트 가드 없음, `chatApi.send`에 `AbortController` 미전달, `addToShelf`가 `finally`에서 `setAdded` 호출해 실패 시에도 담김으로 표시. | `alive`·`AbortController` 취소 및 초기/담기 에러 표시 추가, `setAdded`를 성공 분기 및 `ALREADY_ON_SHELF` 409에서만 처리. |
+| 3 | 수정 완료 | `frontend/src/api/client.ts` | `chatApi.send`가 `401` 시 `tokenStore.clear()` 누락, `JSON.parse`에 `try/catch` 없음, SSE 구분자 `\r\n\r\n` 미처리. | `401` 토큰 삭제 처리, `dispatch()` `JSON.parse` `try/catch` 보호, `/\r?\n\r?\n/` 및 `/\r?\n/` 분할과 abort 가드 추가. |
+| 4 | 수정 완료 | `frontend/src/pages/HeroineProfilePage.tsx` | 잠긴 부원 URL 직접 진입 시 액션 버튼 노출로 400 발생, 로딩/404 빈 화면, `setMain` 중복 클릭 방지·예외 처리 누락. | `loading`/`error`(재시도)/`busyMain` 상태 추가, `s.unlocked`일 때만 액션 버튼 노출하고 잠긴 부원은 실루엣과 힌트만 표시. |
+| 5 | 수정 완료 | `frontend/src/pages/ProloguePage.tsx`, `TutorialPage.tsx`, `LobbyPage.tsx` | `authApi.progress(...)` 및 로비 초기 `load()`에 `try/catch` 없음. 네트워크 오류 시 마지막 화면에 갇히거나 unhandled rejection 발생. | `ProloguePage`·`TutorialPage`에 `saving` 중복 방지 및 에러/재시도 UI 추가, `LobbyPage.load()`를 `try/catch`로 보호. |
+| 6 | 수정 완료 | `frontend/src/pages/BookDetailPage.tsx` | 로딩 중·404 시 빈 헤더만 노출, `ReadingLogBox.submit`에 `if (busy) return` 누락 및 후속 `readingLogs()` 실패 시 에러 문구 노출. | `loading`/`error` 상태 분리 및 재시도 버튼 추가, `submit`에 `busy` 가드와 후속 조회 실패 무시(`.catch(() => null)`) 적용. |
+| 7 | 수정 완료 | `frontend/src/components/RegisterFlow.tsx`, `frontend/src/demo/mockApi.ts` | `"읽는 중 담기"` 클릭 시 `"다 읽었어요!"`가 `"등록 중…"`으로 바뀜. `/demo` 검색에서 `WANT_TO_READ` 책이 `"이미 서재에 있어요"`로 표시되지 않음. | `savingAction: 'read' \| 'want' \| null`로 버튼 로딩 상태 분리, `mockApi.ts` `alreadyRead`를 백엔드와 동일하게 전체 서재 ISBN 기준으로 통일. |
+| 8 | 수정 완료 | `frontend/src/pages/LoginPage.tsx` | 로그인 후 `refresh()` 실패 시 에러 없이 `/login`에 머무름, `quickStart` 예외 처리 누락, 닉네임 `maxLength={30}` 불일치. | `maxLength={12}`로 통일, `refresh()` 실패 시 연결 에러 표시, `quickStart`에 `try/catch/finally` 추가. |
+| 9 | 수정 완료 | `frontend/src/components/HeroineFocus.tsx`, `frontend/src/components/BookCover.tsx` | `HeroineFocus` 320ms `setTimeout` cleanup 누락, `BookCover` `coverUrl` 변경 시 `broken` 리셋 누락. | `HeroineFocus` `stopTimer` `clearTimeout` 정리, `BookCover`에 `useEffect(() => setBroken(false), [coverUrl])` 추가. |
 
 ---
 

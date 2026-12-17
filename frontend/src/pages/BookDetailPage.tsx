@@ -12,6 +12,9 @@ export default function BookDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [book, setBook] = useState<UserBook | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [retryTick, setRetryTick] = useState(0)
   /** undefined: 불러오는 중 / null: 아직 독후감 없음 */
   const [reflection, setReflection] = useState<ReflectionDetail | null | undefined>(undefined)
   const [writing, setWriting] = useState(false)
@@ -20,13 +23,45 @@ export default function BookDetailPage() {
     reflectionApi.get(userBookId).then(setReflection).catch(() => setReflection(null))
 
   useEffect(() => {
+    let alive = true
+    setLoading(true)
+    setError(null)
+    setBook(null)
+    setReflection(undefined)
     bookApi.myBook(Number(id)).then((b) => {
+      if (!alive) return
       setBook(b)
+      setLoading(false)
       if (b.status === 'READ') void loadReflection(b.id)
-    }).catch(() => setBook(null))
-  }, [id])
+    }).catch((err) => {
+      if (!alive) return
+      setBook(null)
+      setError((err as Error).message || '책 정보를 불러오지 못했어요.')
+      setLoading(false)
+    })
+    return () => { alive = false }
+  }, [id, retryTick])
 
-  if (!book) return <div className="page"><PageHeader title="책" back /></div>
+  if (loading) {
+    return (
+      <div className="page">
+        <PageHeader title="책" back />
+        <p className="muted center-text">불러오는 중…</p>
+      </div>
+    )
+  }
+
+  if (error || !book) {
+    return (
+      <div className="page">
+        <PageHeader title="책" back />
+        <p className="error center-text">{error ?? '서재에 없는 책이에요.'}</p>
+        <div className="row" style={{ justifyContent: 'center' }}>
+          <button className="ghost" onClick={() => setRetryTick((n) => n + 1)}>다시 시도</button>
+        </div>
+      </div>
+    )
+  }
 
   const registerThis = () => {
     const initial: BookSearchItem = {
@@ -104,13 +139,15 @@ function ReadingLogBox({ userBookId }: { userBookId: number }) {
   }, [userBookId])
 
   const submit = async () => {
+    if (busy) return
     setBusy(true)
     setError(null)
     try {
       const r = await bookApi.logReading(userBookId, memo.trim() || undefined)
       setResult(r)
       setMemo('')
-      setSummary(await bookApi.readingLogs(userBookId))
+      const next = await bookApi.readingLogs(userBookId).catch(() => null)
+      if (next) setSummary(next)
       void refresh()
     } catch (err) {
       setError((err as Error).message)
