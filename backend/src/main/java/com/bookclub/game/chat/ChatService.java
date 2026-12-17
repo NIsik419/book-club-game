@@ -23,8 +23,9 @@ import java.util.Optional;
 
 /**
  * 대화의 DB 부분. 스트리밍 자체는 ChatController 가 가상 스레드에서 돌림.
- * 흐름: prepare(유저 메시지 저장 + 프롬프트) → LLM 스트림 → complete(히로인 메시지 저장)
+ * 흐름: prepare(유저 메시지 저장 + 프롬프트) → withRecommendation(추천이면 책 고르기) → LLM 스트림 → complete(히로인 메시지 저장)
  */
+@lombok.extern.slf4j.Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChatService {
@@ -68,7 +69,7 @@ public class ChatService {
         messageRepository.save(new ChatMessage(user, heroine, ChatRole.USER, content));
         String system = promptBuilder.systemPrompt(heroine, user.getNickname(), uh.getAffection());
         return new PreparedChat(userId, heroineCode, new LlmRequest(system, history, content),
-                wantsRecommendation(content));
+                wantsRecommendation(content), null);
     }
 
     @Transactional
@@ -87,10 +88,30 @@ public class ChatService {
         return recommendationService.cardForHeroine(userId, uh.getHeroine());
     }
 
+    /**
+     * 추천을 부탁한 메시지면 책을 먼저 고르고 그 책을 프롬프트에 넣는다. 못 고르면 책 제목을 지어내지 말라고 넣는다.
+     * 추천이 아니면 그대로. {@link #recommend} 와 같은 이유로 트랜잭션 없음.
+     */
+    public PreparedChat withRecommendation(PreparedChat prepared) {
+        if (!prepared.wantsRecommendation()) return prepared;
+        RecommendationCard card = null;
+        try {
+            card = recommend(prepared.userId(), prepared.heroineCode()).orElse(null);
+        } catch (RuntimeException e) {
+            log.warn("chat recommendation failed, replying without a book ({})", e.getClass().getSimpleName());
+        }
+        String rules = card == null ? promptBuilder.noRecommendationRules()
+                : promptBuilder.recommendationRules(card.title(), card.author(), card.genreName(), card.description());
+        LlmRequest base = prepared.llmRequest();
+        return new PreparedChat(prepared.userId(), prepared.heroineCode(),
+                new LlmRequest(base.systemPrompt() + rules, base.history(), base.userMessage()), true, card);
+    }
+
     static boolean wantsRecommendation(String content) {
         return content != null && content.contains("추천");
     }
 
-    public record PreparedChat(Long userId, String heroineCode, LlmRequest llmRequest, boolean wantsRecommendation) {
+    public record PreparedChat(Long userId, String heroineCode, LlmRequest llmRequest, boolean wantsRecommendation,
+                               RecommendationCard card) {
     }
 }

@@ -237,6 +237,13 @@ export const chatApi = {
     }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
     let buffer = ''
+    // done 도 error 도 없이 연결이 끝나면 반쪽 문장이 완성된 답처럼 남으므로 따로 알린다
+    let finished = false
+    const handlers: ChatStreamHandlers = {
+      ...h,
+      onDone: (m) => { finished = true; h.onDone(m) },
+      onError: (m) => { finished = true; h.onError(m) },
+    }
     for (;;) {
       const { value, done } = await reader.read()
       if (done) break
@@ -245,9 +252,10 @@ export const chatApi = {
       while ((idx = buffer.indexOf('\n\n')) >= 0) {
         const raw = buffer.slice(0, idx)
         buffer = buffer.slice(idx + 2)
-        dispatch(raw, h)
+        dispatch(raw, handlers)
       }
     }
+    if (!finished) h.onError('답장이 중간에 끊겼어요. 다시 보내 줄래?')
   },
 }
 

@@ -55,6 +55,10 @@ class GeminiLlmClientTest {
         return "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":" + quote(text) + "}]}}]}";
     }
 
+    static String wrap(String text, String finishReason) {
+        return "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":" + quote(text) + "}]},\"finishReason\":\"" + finishReason + "\"}]}";
+    }
+
     static String quote(String s) {
         try {
             return new ObjectMapper().writeValueAsString(s);
@@ -103,7 +107,7 @@ class GeminiLlmClientTest {
     @Test
     void 채팅은_SSE_조각을_onChunk로_흘리고_전체를_돌려준다() throws IOException {
         contentType = "text/event-stream";
-        responseBody = "data: " + wrap("안녕, ") + "\n\n" + "data: " + wrap("신입.") + "\n\n";
+        responseBody = "data: " + wrap("안녕, ") + "\n\n" + "data: " + wrap("신입.", "STOP") + "\n\n";
         List<String> chunks = new ArrayList<>();
         LlmRequest req = new LlmRequest("SYSTEM", List.of(new LlmMessage("assistant", "먼저 한 말"), new LlmMessage("user", "이전"),
                 new LlmMessage("assistant", "대답")), "지금 질문");
@@ -118,6 +122,37 @@ class GeminiLlmClientTest {
         assertThat(body.at("/contents/0/role").asText()).isEqualTo("user");   // 맨 앞 assistant 턴은 뺌
         assertThat(body.at("/contents/1/role").asText()).isEqualTo("model");
         assertThat(body.at("/contents/2/parts/0/text").asText()).isEqualTo("지금 질문");
+    }
+
+    private String streamOf(String... events) {
+        contentType = "text/event-stream";
+        StringBuilder sb = new StringBuilder();
+        for (String e : events) sb.append("data: ").append(e).append("\n\n");
+        responseBody = sb.toString();
+        return client().stream(new LlmRequest("S", List.of(), "q"), c -> {});
+    }
+
+    @Test
+    void SAFETY로_문장_중간에_끝나면_완성된_답으로_치지_않는다() {
+        assertThatThrownBy(() -> streamOf(wrap("야야, 답답해서 "), wrap("못 살겠", "SAFETY")))
+                .isInstanceOf(LlmException.class).hasMessageContaining("SAFETY");
+    }
+
+    @Test
+    void finishReason_없이_스트림이_끝나면_완성된_답으로_치지_않는다() {
+        assertThatThrownBy(() -> streamOf(wrap("있잖아, 넌 평소에")))
+                .isInstanceOf(LlmException.class);
+    }
+
+    @Test
+    void MAX_TOKENS면_끝난_문장까지만_돌려준다() {
+        assertThat(streamOf(wrap("나는 이 책이 좋더라. 있잖아, "), wrap("넌 평소에", "MAX_TOKENS")))
+                .isEqualTo("나는 이 책이 좋더라.");
+    }
+
+    @Test
+    void STOP이면_문장부호가_없어도_그대로() {
+        assertThat(streamOf(wrap("그건 나도 좋아 ㅋㅋ", "STOP"))).isEqualTo("그건 나도 좋아 ㅋㅋ");
     }
 
     @Test
