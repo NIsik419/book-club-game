@@ -129,7 +129,8 @@ export const reflectionApi = {
 
 // ---- 책 추천 (10권: 요즘 인기 2~3권 + 취향 7~8권)
 export const recommendApi = {
-  list: () => request<RecommendationResponse>('GET', '/recommendations'),
+  // 막 깨어난 서버는 느리고 정보나루까지 기다려야 해서 기본 30초로는 잘릴 수 있음
+  list: () => request<RecommendationResponse>('GET', '/recommendations', undefined, { timeoutMs: WAKE_TIMEOUT_MS }),
 }
 
 // ---- 장르 점수
