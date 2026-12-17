@@ -164,6 +164,59 @@ Render 는 `sync: false` 칸을 **처음 만들 때만** 물어봐. 나중에 �
 모르는 것: 500건을 넘겼을 때 정확히 어떤 응답이 오는지, Render 무료 인스턴스의 나가는 IP 를 3개 안에 등록할 수 있는지 (무료 인스턴스는 전용 고정 IP 가 아님).
 이 게임이 하루 500건 밑이면 등록 없이 써도 되고, 막히면 서버가 카카오로만 추천해.
 
+## 정보나루 데이터 채우기 (배포 서버용)
+
+Render 싱가포르에서는 `data4library.kr` 이 타임아웃 나. 그래서 정보나루는 **한국 PC 에서 주 1회** 부르고, 서버는 Neon DB 에 저장된 것만 읽어.
+
+```text
+한국 PC  scripts/library-import.ps1  →  정보나루 호출  →  Neon (library_* 테이블)
+Render   LIBRARY_PROVIDER=db         →  Neon 에서 읽기만. 없으면 카카오·키워드 fallback
+```
+
+### 1. `backend/.env.import` 만들기
+
+스크립트를 돌릴 폴더의 `backend/` 안에. `.gitignore` 의 `.env.*` 에 걸려서 커밋되지 않아. DB 세 줄은 Render 에 넣은 값과 같아.
+
+```properties
+DB_URL=jdbc:postgresql://<Neon 호스트>/<DB 이름>?sslmode=require
+DB_USERNAME=<Neon 사용자>
+DB_PASSWORD=<Neon 비밀번호>
+LIBRARY_API_KEY=<정보나루 키>
+```
+
+### 2. 한 번 직접 돌려 보기
+
+저장소 최상위에서:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\library-import.ps1
+```
+
+- 게임 서버는 안 뜨고, `library_` 로 시작하는 테이블만 만들고 채운 뒤 요약을 찍고 끝나. 출력은 `backend\build\library-import.log` 에도 남아.
+- 받는 것: 인기대출 23회(최근 30일 KDC 5개 + 1년 KDC 6개 × 3쪽), 서재에 있는 책 중 아직 없는 상세·키워드(권당 2회), 누구든 4점 이상 준 책의 마니아 추천(권당 1회).
+- 호출은 1초 간격, **하루(한국 시간) 450회에서 멈춰.** 횟수는 DB 에 세니까 같은 날 다시 돌려도 이어서 셈. 다른 곳(로컬 서버 등)에서 같은 키로 부른 건 안 세져.
+- 실패한 호출은 건너뛰고(10번 연속이면 중단) 요약에 나와. 인기대출은 KDC 묶음을 다 받았을 때만 갈아끼워서, 실패해도 지난주 데이터가 남아.
+- 종료 코드: `0` 전부 성공, `1` 일부 실패하거나 중간에 멈춤, `2` 시작 못 함.
+
+### 3. Render 환경변수 바꾸기
+
+1. [dashboard.render.com](https://dashboard.render.com) → `book-club-backend` → **Environment**.
+2. `LIBRARY_PROVIDER` 를 `data4library` → `db` → **Save, rebuild, and deploy**. 이 코드가 main 에 들어간 뒤에 (이전 코드는 `db` 를 몰라서 안 떠).
+3. `render.yaml` 에도 `db` 로 적혀 있어서 Blueprint sync 때 되돌아가지 않아.
+4. `LIBRARY_API_KEY` 는 서버에 더 필요 없어서 지워도 돼.
+
+### 4. Windows 작업 스케줄러로 주 1회
+
+PowerShell 에 한 줄. 월요일 오전 10시, 경로는 main 폴더 기준이라 다르면 바꿔:
+
+```powershell
+schtasks /Create /TN "BookClubLibraryImport" /SC WEEKLY /D MON /ST 10:00 /TR "powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\<이름>\Downloads\book-club-game\book-club-game\book-club-game\scripts\library-import.ps1"
+```
+
+- 지금 바로 시험: `schtasks /Run /TN "BookClubLibraryImport"` 후 `backend\build\library-import.log` 확인.
+- 지우기: `schtasks /Delete /TN "BookClubLibraryImport"`.
+- 그 시각에 PC 가 켜져 있고 로그인돼 있어야 돌아. 놓친 주는 따로 따라잡지 않으니까 그때는 2번처럼 직접.
+
 ## 프론트 연결 (API 주소 바꾸는 곳)
 
 API 주소는 `VITE_API_BASE` 하나야. 읽는 곳은 `frontend/src/api/client.ts`, **빌드할 때** 박혀.

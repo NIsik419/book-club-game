@@ -15,7 +15,7 @@ services:
       - key: BOOK_PROVIDER
         value: kakao
       - key: LIBRARY_PROVIDER
-        value: data4library
+        value: db # 싱가포르에서 정보나루가 안 닿음. 데이터는 한국 PC 에서 채움 (docs/deploy.md)
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
