@@ -7,9 +7,9 @@
     "lobby.membersDock": { "left": "14px", "top": "calc(100% - 64px)", "anchor": [0, 1], "maxWidth": "340px" },
     "story.character": { "left": "50%", "top": "97%", "anchor": [0.5, 1], "height": "94%" },
     "story.dialogue": { "left": "50%", "top": "97%", "anchor": [0.5, 1], "width": "96%" },
-    "shop.header": { "left": "50%", "top": "8px", "anchor": [0.5, 0], "width": "96%", "height": "66px" },
-    "shop.items": { "left": "2%", "top": "82px", "anchor": [0, 0], "width": "47%", "height": "72%" },
-    "shop.history": { "left": "51%", "top": "82px", "anchor": [0, 0], "width": "47%", "height": "72%" }
+    "shop.header": { "left": "50%", "top": "6px", "anchor": [0.5, 0], "width": "96%", "height": "54px" },
+    "shop.items": { "left": "2%", "top": "66px", "anchor": [0, 0], "width": "47%", "height": "calc(100% - 72px)" },
+    "shop.history": { "left": "51%", "top": "66px", "anchor": [0, 0], "width": "47%", "height": "calc(100% - 72px)" }
   },
   "desktop": {
     "lobby.topBar": { "left": "50%", "top": "12px", "anchor": [0.5, 0], "width": "620px", "height": "48px" },

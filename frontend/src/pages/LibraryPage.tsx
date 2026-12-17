@@ -212,12 +212,29 @@ export default function LibraryPage() {
     navigate('/recommendations')
   }, [navigate])
 
+  const handleToggle2D = useCallback(
+    (use2D: boolean) => {
+      const nextParams: Record<string, string> = {}
+      if (tab === 'WANT_TO_READ') nextParams.tab = 'want'
+      if (use2D) nextParams.view = '2d'
+      setParams(nextParams)
+    },
+    [tab, setParams],
+  )
+
   const handleWebGLError = useCallback(() => {
     setWebglFailed(true)
   }, [])
 
   const fallback2D = (
-    <Library2DView books={books} tab={tab} onTabChange={handleTabChange} onOpenRecommendations={handleOpenRecommendations} />
+    <Library2DView
+      books={books}
+      tab={tab}
+      canUse3D={!webglFailed}
+      onTabChange={handleTabChange}
+      onOpenRecommendations={handleOpenRecommendations}
+      onSwitchTo3D={() => handleToggle2D(false)}
+    />
   )
 
   if (webglFailed || force2D) {
@@ -235,6 +252,7 @@ export default function LibraryPage() {
           onTabChange={handleTabChange}
           onOpenBook={handleOpenBook}
           onOpenRecommendations={handleOpenRecommendations}
+          onSwitchTo2D={() => handleToggle2D(true)}
           onEmptyAction={handleEmptyAction}
           onWebGLError={handleWebGLError}
         />
@@ -243,23 +261,32 @@ export default function LibraryPage() {
   )
 }
 
-/** 기존 2D 책꽂이 화면 (WebGL 미지원/실패 시 대체 화면) */
+/** 기존 2D 책꽂이 화면 (WebGL 미지원/실패 또는 목록 보기 선택 시) */
 function Library2DView({
   books,
   tab,
+  canUse3D,
   onTabChange,
   onOpenRecommendations,
+  onSwitchTo3D,
 }: {
   books: UserBook[] | null
   tab: UserBookStatus
+  canUse3D: boolean
   onTabChange: (tab: UserBookStatus) => void
   onOpenRecommendations: () => void
+  onSwitchTo3D: () => void
 }) {
   return (
     <div className="page">
       <div className="library-2d-head">
         <PageHeader title="서재" />
-        <button className="library-rec-btn" onClick={onOpenRecommendations}>추천 받기</button>
+        <div className="library-2d-actions">
+          {canUse3D && (
+            <button type="button" className="ghost" onClick={onSwitchTo3D}>3D 책장</button>
+          )}
+          <button type="button" className="library-rec-btn" onClick={onOpenRecommendations}>추천 받기</button>
+        </div>
       </div>
       <div className="tabs">
         <button className={tab === 'READ' ? 'active' : ''} onClick={() => onTabChange('READ')}>읽은 책</button>

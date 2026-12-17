@@ -12,6 +12,7 @@ export interface LibraryShelf3DProps {
   onTabChange: (tab: UserBookStatus) => void
   onOpenBook: (bookId: number) => void
   onOpenRecommendations: () => void
+  onSwitchTo2D?: () => void
   onEmptyAction: () => void
   onWebGLError: () => void
 }
@@ -479,6 +480,7 @@ export default function LibraryShelf3D({
   onTabChange,
   onOpenBook,
   onOpenRecommendations,
+  onSwitchTo2D,
   onEmptyAction,
   onWebGLError,
 }: LibraryShelf3DProps) {
@@ -2008,6 +2010,17 @@ export default function LibraryShelf3D({
         <button className="shelf-rec-btn" onClick={onOpenRecommendations}>
           추천 받기
         </button>
+
+        {onSwitchTo2D && (
+          <button
+            type="button"
+            className="shelf-2d-btn"
+            onClick={onSwitchTo2D}
+            aria-label="2D 목록 보기로 전환"
+          >
+            목록 보기
+          </button>
+        )}
 
         <button
           className={`shelf-back ${mode !== 'over' ? 'on' : ''}`}

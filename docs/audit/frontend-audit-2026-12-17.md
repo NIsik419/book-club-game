@@ -37,10 +37,23 @@
 
 ## P1 — 반응형 · 레이아웃 · UX 결함 (`844×390` / `1280×800` / `390×844`)
 
-1. **폰 가로(`844×390`) 화면 잘림 · 모달 오프스크린**: `CardDetail` 가로 미디어쿼리 누락(`"폰 기울이기 켜기"`/`"닫기"` 잘림), `BookshelfBook` 2행 잘림 및 세로 390px 좁은 칼럼 줄바꿈, 로비 `.scene-shelf` 핫스팟 오프스크린.
-2. **내부 화면 `430px` 좁은 기둥 고정 & 하단 탭바 가림**: `RegisterFlow`(검색/점수/독후감), `BookDetailPage`, `HeroineProfilePage`, `CardCollectionPage`, `ChatListPage`, `ChatRoomPage`, `MembersPage`의 가로 폭 불일치 및 `844×390` 세로 오버플로.
-3. **플로팅 UI 겹침**: `.demo-badge`가 8개 화면 좌상단 헤더/뒤로 버튼과 겹침, `.rate-toast`가 `ChatRoomPage` 상단 헤더를 가림, `/bookmarks` `844×390` 4번째 항목 미세 스크롤 및 `"보기"` 피드백 약함.
-4. **접근성 · 키보드 조작 · 딥링크**: 3D 서재 키보드/2D 전환 링크 부재, 클릭 가능 `<li>`의 `<button>` 부재, `PageHeader` 뒤로 버튼 `aria-label` 누락, `Escape` 닫기 누락, `navigate(-1)` 딥링크 이탈.
+| # | 상태 | 항목 | 처리 내역 |
+|---|---|---|---|
+| 1 | 수정 완료 | **폰 가로(`844×390`) 화면 잘림 · 모달 오프스크린** (`CardDetail`, `BookshelfBook`, 로비 `.scene-shelf`) | `CardDetail` 가로 2단 미디어쿼리 추가, `BookshelfBook` 가로 높이·오버레이(`position: fixed` + 하단 탭바 숨김) 및 세로 `390px` 1열 행 레이아웃 적용, `.scene-shelf` 좌표를 3개 해상도 모두 뷰포트 내부로 클램핑. |
+| 2 | 수정 완료 | **내부 화면 `430px` 좁은 기둥 고정 & 하단 탭바 가림** (`RegisterFlow`, `BookDetailPage`, `HeroineProfilePage`, `CardCollectionPage`, `ChatListPage`, `ChatRoomPage`, `MembersPage`) | `.app-frame`(`1280px`) + `.page`(`920px`, 하단 패딩 확보) 공용 폭 규칙으로 통일, `.shell-main` 음수 마진 제거, 가로·데스크탑 2단/다열 그리드 배치로 `844×390` 오버플로 해소. |
+| 3 | 수정 완료 | **플로팅 UI 겹침** (`.demo-badge`, `.rate-toast`, `/bookmarks`) | `.demo-badge`를 가로/데스크탑 우하단(`ChatRoomPage`는 우상단)·세로 우상단(로비는 상단바 아래)으로 이동, `.rate-toast`를 헤더 아래로 내리고 `pointer-events: none` 적용, `/bookmarks` `layout.json`·패널 간격 조정 및 `"보기"` 클릭 시 안내 문구·하이라이트 피드백 강화. |
+| 4 | 수정 완료 | **접근성 · 키보드 조작 · 딥링크 · 2D 서재 전환** | 클릭 가능 `<li>`(`MembersPage`, `ChatListPage`, `RegisterFlow`, `BookshelfBook`)를 `<button>`으로 교체하고 `HoloCard` 키보드 지원 추가, `PageHeader`·`BookmarkShopPage` 뒤로 버튼 `aria-label` 및 히스토리 없을 때 fallback 경로 추가, `Escape`로 모달 닫기(`BookshelfBook`, `CardDetail`, `DemoBadge`), 3D 서재 상단 `"목록 보기"` ↔ 2D `"3D 책장"` 전환 버튼 추가. |
+
+### P1 수정 후 검증 스크린샷
+
+| 화면 | 스크린샷 |
+|---|---|
+| 카드 상세 모달 가로 2단 (`844×390`) | ![카드 상세 모달 가로 2단 844x390](./img/p1-card-detail-844x390.webp) |
+| 동아리방 책장 두쪽 책 (`844×390`) | ![동아리방 책장 두쪽 책 844x390](./img/p1-bookshelf-844x390.webp) |
+| 동아리방 책장 세로 1열 (`390×844`) | ![동아리방 책장 세로 1열 390x844](./img/p1-bookshelf-390x844.webp) |
+| 책갈피 화면 & "보기" 피드백 (`844×390`) | ![책갈피 화면 844x390](./img/p1-bookmarks-844x390.webp) |
+| 3D 서재 "목록 보기" 전환 버튼 (`844×390`) | ![3D 서재 목록 보기 버튼 844x390](./img/p1-library-3d-844x390.webp) |
+| 부원 화면 공용 920px 4열 (`1280×800`) | ![부원 화면 1280x800](./img/p1-members-1280x800.webp) |
 
 ---
 

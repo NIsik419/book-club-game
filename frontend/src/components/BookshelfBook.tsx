@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { GenreScore, HeroineState } from '../api/types'
 import HeroineImage from './HeroineImage'
@@ -25,6 +25,14 @@ export default function BookshelfBook({ heroines, scores, onClose }: Props) {
   const [index, setIndex] = useState(0)
   const [flip, setFlip] = useState<Flip>(null)
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   const group = (i: number) => heroines.slice(i * PER_PAGE, (i + 1) * PER_PAGE)
 
   const renderLeft = (i: number) => (
@@ -32,19 +40,35 @@ export default function BookshelfBook({ heroines, scores, onClose }: Props) {
       <h3 className="book-page-title">부원 명부<small>{i + 1} / {spreads}</small></h3>
       <ul className="roster">
         {group(i).map((h) => (
-          <li
-            key={h.code}
-            className={`roster-item ${h.unlocked ? '' : 'locked'}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              if (h.unlocked) navigate(`/members/${h.code}`)
-            }}
-          >
-            <div className={`roster-thumb ${h.nearUnlock ? 'near' : ''}`}>
-              <HeroineImage code={h.code} pose={h.code === 'otaku' ? 'standing_tired' : 'standing'} locked={!h.unlocked} />
-            </div>
-            <b>{h.unlocked ? h.name : '???'}</b>
-            <small>{h.unlocked ? `${h.title ? h.title + ' · ' : ''}${h.genreName}` : h.genreHint}</small>
+          <li key={h.code} className={`roster-item ${h.unlocked ? '' : 'locked'}`} onClick={(e) => e.stopPropagation()}>
+            {h.unlocked ? (
+              <button
+                type="button"
+                className="roster-btn"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  navigate(`/members/${h.code}`)
+                }}
+              >
+                <div className={`roster-thumb ${h.nearUnlock ? 'near' : ''}`}>
+                  <HeroineImage code={h.code} pose={h.code === 'otaku' ? 'standing_tired' : 'standing'} locked={false} />
+                </div>
+                <div className="roster-info">
+                  <b>{h.name}</b>
+                  <small>{`${h.title ? h.title + ' · ' : ''}${h.genreName}`}</small>
+                </div>
+              </button>
+            ) : (
+              <div className="roster-btn">
+                <div className={`roster-thumb ${h.nearUnlock ? 'near' : ''}`}>
+                  <HeroineImage code={h.code} pose={h.code === 'otaku' ? 'standing_tired' : 'standing'} locked />
+                </div>
+                <div className="roster-info">
+                  <b>???</b>
+                  <small>{h.genreHint}</small>
+                </div>
+              </div>
+            )}
           </li>
         ))}
       </ul>

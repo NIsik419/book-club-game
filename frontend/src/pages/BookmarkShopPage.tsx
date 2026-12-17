@@ -27,6 +27,19 @@ export default function BookmarkShopPage() {
   const [notice, setNotice] = useState<string | null>(null)
   const [highlightHistory, setHighlightHistory] = useState(false)
   const historyRef = useRef<HTMLElement>(null)
+  const noticeTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current)
+    }
+  }, [])
+
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx
+    if (typeof idx === 'number' && idx > 0) navigate(-1)
+    else navigate('/lobby', { replace: true })
+  }
 
   const load = useCallback(async () => {
     setError(null)
@@ -45,8 +58,15 @@ export default function BookmarkShopPage() {
     if (!item.enabled || busyId) return
     if (item.id === 'history-log') {
       setHighlightHistory(true)
+      const count = data?.history.length ?? 0
+      setNotice(count > 0 ? `기록장 ${count}건을 보고 있어요` : '아직 쌓인 기록이 없어요')
       historyRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
-      window.setTimeout(() => setHighlightHistory(false), 900)
+      historyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current)
+      noticeTimerRef.current = window.setTimeout(() => {
+        setHighlightHistory(false)
+        setNotice(null)
+      }, 2200)
       return
     }
     setBusyId(item.id)
@@ -66,7 +86,7 @@ export default function BookmarkShopPage() {
     <div className={`shop-page${IS_DEMO ? ' is-demo' : ''}`}>
       <header className="shop-header" {...place('shop.header')}>
         <div className="shop-header-top">
-          <button className="icon-btn shop-back" onClick={() => navigate(-1)} aria-label="뒤로">←</button>
+          <button type="button" className="icon-btn shop-back" onClick={goBack} aria-label="뒤로 가기">←</button>
           <h1>책갈피</h1>
           <div className="shop-count-pill" aria-label={`보유 책갈피 ${data?.bookmarks ?? 0}개`}>
             <BookmarkIcon />

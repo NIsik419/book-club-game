@@ -144,15 +144,21 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
           <ServerWakeNotice active={searching || loadingMore} compact />
           <ul className="search-results">
             {results.map((b) => (
-              <li key={b.isbn13} className={b.alreadyRead ? 'disabled' : ''}
-                  onClick={() => { if (!b.alreadyRead) { setBook(b); setStep('rate') } }}>
-                <BookCover title={b.title} coverUrl={b.coverUrl} small />
-                <div>
-                  <strong>{b.title}</strong>
-                  <span className="muted">{b.author}</span>
-                  <span className="genre-chip">{b.genreName ?? '장르 없음 (점수 없음)'}</span>
-                  {b.alreadyRead && <span className="muted">이미 서재에 있어요</span>}
-                </div>
+              <li key={b.isbn13} className={b.alreadyRead ? 'disabled' : ''}>
+                <button
+                  type="button"
+                  className="search-result-btn"
+                  disabled={b.alreadyRead}
+                  onClick={() => { setBook(b); setStep('rate') }}
+                >
+                  <BookCover title={b.title} coverUrl={b.coverUrl} small />
+                  <div className="search-result-info">
+                    <strong>{b.title}</strong>
+                    <span className="muted">{b.author}</span>
+                    <span className="genre-chip">{b.genreName ?? '장르 없음 (점수 없음)'}</span>
+                    {b.alreadyRead && <span className="muted">이미 서재에 있어요</span>}
+                  </div>
+                </button>
               </li>
             ))}
           </ul>
@@ -201,20 +207,24 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
 
       {step === 'result' && result && (
         <div className="result">
-          <BookCover title={result.userBook.title} coverUrl={result.userBook.coverUrl} />
-          {result.genreCode ? (
-            <>
-              <p className="points-pop">+{result.pointsAdded}</p>
-              <ScoreBar label={result.genreName ?? ''} color="var(--accent)" from={result.scoreBefore}
-                        score={result.scoreAfter} threshold={result.threshold} />
-            </>
-          ) : (
-            <p className="muted">이 책은 아직 담당 부원이 없는 장르라 점수가 없어요.</p>
-          )}
-          <button className="primary" onClick={() =>
-            setStep(result.unlockedHeroines.length > 0 ? 'unlock' : 'reflect')}>
-            {result.unlockedHeroines.length > 0 ? '어? 누가 온다…' : '다음'}
-          </button>
+          <div className="result-cover">
+            <BookCover title={result.userBook.title} coverUrl={result.userBook.coverUrl} />
+          </div>
+          <div className="result-body">
+            {result.genreCode ? (
+              <>
+                <p className="points-pop">+{result.pointsAdded}</p>
+                <ScoreBar label={result.genreName ?? ''} color="var(--accent)" from={result.scoreBefore}
+                          score={result.scoreAfter} threshold={result.threshold} />
+              </>
+            ) : (
+              <p className="muted">이 책은 아직 담당 부원이 없는 장르라 점수가 없어요.</p>
+            )}
+            <button className="primary" onClick={() =>
+              setStep(result.unlockedHeroines.length > 0 ? 'unlock' : 'reflect')}>
+              {result.unlockedHeroines.length > 0 ? '어? 누가 온다…' : '다음'}
+            </button>
+          </div>
         </div>
       )}
 

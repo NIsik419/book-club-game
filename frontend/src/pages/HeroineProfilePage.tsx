@@ -50,7 +50,7 @@ export default function HeroineProfilePage() {
   if (loading && !detail) {
     return (
       <div className="page">
-        <PageHeader title="부원" back />
+        <PageHeader title="부원" back fallback="/members" />
         <p className="muted center-text">불러오는 중…</p>
       </div>
     )
@@ -58,7 +58,7 @@ export default function HeroineProfilePage() {
   if (!detail) {
     return (
       <div className="page center-text">
-        <PageHeader title="부원" back />
+        <PageHeader title="부원" back fallback="/members" />
         <p className="error">{error ?? '부원 정보를 찾을 수 없어요.'}</p>
         <button className="ghost" onClick={() => void load()}>다시 불러오기</button>
       </div>
@@ -89,32 +89,38 @@ export default function HeroineProfilePage() {
 
   return (
     <div className="page profile">
-      <PageHeader title={s.name ?? '???'} back />
-      <HeroineImage code={code} pose={code === 'otaku' ? 'standing_excited' : 'standing'} locked={!s.unlocked} className="profile-art" />
-      <h2>{s.unlocked ? s.name : '???'} {s.unlocked && s.title && <small>{s.title}</small>}</h2>
-      <p className="genre-chip">{s.genreName}</p>
-      {s.unlocked ? (
-        <p className="muted">
-          호감도 {s.affection} · {s.stage}단계 {s.stageName}
-          {s.nextStageAt != null && ` (다음 ${s.nextStageAt})`}
-        </p>
-      ) : (
-        <p className="muted">{s.genreHint}</p>
-      )}
-      {error && <p className="error">{error}</p>}
-      {detail.personality && <p className="description">{detail.personality}</p>}
-      {s.unlocked && (
-        <div className="row">
-          <button className="primary" onClick={() => navigate(`/chat/${code}`)}>대화하기</button>
-          <button disabled={s.main || busyMain} onClick={() => void handleSetMain()}>
-            {s.main ? '로비에 있음' : busyMain ? '변경 중…' : '로비에 세우기'}
-          </button>
+      <PageHeader title={s.name ?? '???'} back fallback="/members" />
+      <div className="profile-layout">
+        <HeroineImage code={code} pose={code === 'otaku' ? 'standing_excited' : 'standing'} locked={!s.unlocked} className="profile-art" />
+        <div className="profile-info">
+          <h2>{s.unlocked ? s.name : '???'} {s.unlocked && s.title && <small>{s.title}</small>}</h2>
+          <p className="genre-chip">{s.genreName}</p>
+          {s.unlocked ? (
+            <p className="muted">
+              호감도 {s.affection} · {s.stage}단계 {s.stageName}
+              {s.nextStageAt != null && ` (다음 ${s.nextStageAt})`}
+            </p>
+          ) : (
+            <p className="muted">{s.genreHint}</p>
+          )}
+          {error && <p className="error">{error}</p>}
+          {detail.personality && <p className="description">{detail.personality}</p>}
+          {s.unlocked && (
+            <div className="row">
+              <button className="primary" onClick={() => navigate(`/chat/${code}`)}>대화하기</button>
+              <button disabled={s.main || busyMain} onClick={() => void handleSetMain()}>
+                {s.main ? '로비에 있음' : busyMain ? '변경 중…' : '로비에 세우기'}
+              </button>
+            </div>
+          )}
+          <div className="profile-links">
+            {s.unlocked && <button className="link" onClick={() => navigate(`/cards?h=${code}`)}>카드 보기</button>}
+            {s.unlocked && scene && (
+              <button className="link" onClick={startReplay}>첫 만남 다시 보기</button>
+            )}
+          </div>
         </div>
-      )}
-      {s.unlocked && <button className="link" onClick={() => navigate(`/cards?h=${code}`)}>카드 보기</button>}
-      {s.unlocked && scene && (
-        <button className="link" onClick={startReplay}>첫 만남 다시 보기</button>
-      )}
+      </div>
     </div>
   )
 }

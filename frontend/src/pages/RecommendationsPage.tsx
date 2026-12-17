@@ -76,7 +76,7 @@ export default function RecommendationsPage() {
 
   return (
     <div className={`page recommendations ${IS_DEMO ? 'is-demo' : ''}`}>
-      <PageHeader title="책 추천" back />
+      <PageHeader title="책 추천" back fallback="/library" />
       {error && (
         <div className="rec-error">
           <p className="error">{error}</p>

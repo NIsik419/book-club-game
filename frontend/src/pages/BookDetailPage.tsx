@@ -45,7 +45,7 @@ export default function BookDetailPage() {
   if (loading) {
     return (
       <div className="page">
-        <PageHeader title="책" back />
+        <PageHeader title="책" back fallback="/library" />
         <p className="muted center-text">불러오는 중…</p>
       </div>
     )
@@ -54,7 +54,7 @@ export default function BookDetailPage() {
   if (error || !book) {
     return (
       <div className="page">
-        <PageHeader title="책" back />
+        <PageHeader title="책" back fallback="/library" />
         <p className="error center-text">{error ?? '서재에 없는 책이에요.'}</p>
         <div className="row" style={{ justifyContent: 'center' }}>
           <button className="ghost" onClick={() => setRetryTick((n) => n + 1)}>다시 시도</button>
@@ -73,36 +73,42 @@ export default function BookDetailPage() {
 
   return (
     <div className="page book-detail">
-      <PageHeader title={book.title} back />
-      <BookCover title={book.title} coverUrl={book.coverUrl} />
-      <h2>{book.title}</h2>
-      <p className="muted">{book.author} · {book.publisher}</p>
-      <span className="genre-chip">{book.genreName ?? '장르 없음'}</span>
-      {book.status === 'READ' ? (
-        <>
-          <Stars value={book.rating ?? 0} />
-          {book.review && <blockquote>{book.review}</blockquote>}
-          <p className="muted">+{book.pointsEarned}점 · {book.readAt?.slice(0, 10)}</p>
-          {writing || (reflection && reflection.status !== 'CHOSEN') ? (
-            <ReflectionStep
-              userBookId={book.id} bookTitle={book.title} genreCode={book.genreCode}
-              resume={reflection && reflection.status !== 'CHOSEN' ? reflection : undefined}
-              onDone={() => { setWriting(false); void loadReflection(book.id) }}
-            />
-          ) : reflection ? (
-            <ReflectionSummary r={reflection} />
-          ) : reflection === null ? (
-            <button className="primary" onClick={() => setWriting(true)}>독후감 쓰기</button>
-          ) : null}
-        </>
-      ) : (
-        <>
-          {book.recommendedBy && <p className="muted">{book.recommendedBy} 추천</p>}
-          <ReadingLogBox userBookId={book.id} />
-          <button className="primary" onClick={registerThis}>다 읽었어요 → 등록</button>
-        </>
-      )}
-      {book.description && <p className="description">{book.description}</p>}
+      <PageHeader title={book.title} back fallback="/library" />
+      <div className="book-detail-layout">
+        <div className="book-detail-side">
+          <BookCover title={book.title} coverUrl={book.coverUrl} />
+          <h2>{book.title}</h2>
+          <p className="muted">{book.author} · {book.publisher}</p>
+          <span className="genre-chip">{book.genreName ?? '장르 없음'}</span>
+        </div>
+        <div className="book-detail-main">
+          {book.status === 'READ' ? (
+            <>
+              <Stars value={book.rating ?? 0} />
+              {book.review && <blockquote>{book.review}</blockquote>}
+              <p className="muted">+{book.pointsEarned}점 · {book.readAt?.slice(0, 10)}</p>
+              {writing || (reflection && reflection.status !== 'CHOSEN') ? (
+                <ReflectionStep
+                  userBookId={book.id} bookTitle={book.title} genreCode={book.genreCode}
+                  resume={reflection && reflection.status !== 'CHOSEN' ? reflection : undefined}
+                  onDone={() => { setWriting(false); void loadReflection(book.id) }}
+                />
+              ) : reflection ? (
+                <ReflectionSummary r={reflection} />
+              ) : reflection === null ? (
+                <button className="primary" onClick={() => setWriting(true)}>독후감 쓰기</button>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {book.recommendedBy && <p className="muted">{book.recommendedBy} 추천</p>}
+              <ReadingLogBox userBookId={book.id} />
+              <button className="primary" onClick={registerThis}>다 읽었어요 → 등록</button>
+            </>
+          )}
+          {book.description && <p className="description">{book.description}</p>}
+        </div>
+      </div>
     </div>
   )
 }
