@@ -11,10 +11,24 @@ export default function HeroineProfilePage() {
   const { code = '' } = useParams()
   const navigate = useNavigate()
   const [detail, setDetail] = useState<HeroineDetail | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [busyMain, setBusyMain] = useState(false)
   const [replay, setReplay] = useState(false)
   const [unlockBook, setUnlockBook] = useState<string | null>(null)
 
-  const load = () => heroineApi.detail(code).then(setDetail)
+  const load = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      setDetail(await heroineApi.detail(code))
+    } catch (err) {
+      setDetail(null)
+      setError((err as Error).message || '부원 정보를 불러오지 못했어요.')
+    } finally {
+      setLoading(false)
+    }
+  }
   useEffect(() => {
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -33,7 +47,23 @@ export default function HeroineProfilePage() {
     setReplay(true)
   }
 
-  if (!detail) return <div className="page"><PageHeader title="부원" back /></div>
+  if (loading && !detail) {
+    return (
+      <div className="page">
+        <PageHeader title="부원" back />
+        <p className="muted center-text">불러오는 중…</p>
+      </div>
+    )
+  }
+  if (!detail) {
+    return (
+      <div className="page center-text">
+        <PageHeader title="부원" back />
+        <p className="error">{error ?? '부원 정보를 찾을 수 없어요.'}</p>
+        <button className="ghost" onClick={() => void load()}>다시 불러오기</button>
+      </div>
+    )
+  }
   const s = detail.state
 
   if (replay && scene) {
@@ -43,24 +73,45 @@ export default function HeroineProfilePage() {
     )
   }
 
+  const handleSetMain = async () => {
+    if (busyMain || s.main || !s.unlocked) return
+    setBusyMain(true)
+    setError(null)
+    try {
+      await heroineApi.setMain(code)
+      await load()
+    } catch (err) {
+      setError((err as Error).message || '로비 부원을 바꾸지 못했어요.')
+    } finally {
+      setBusyMain(false)
+    }
+  }
+
   return (
     <div className="page profile">
       <PageHeader title={s.name ?? '???'} back />
-      <HeroineImage code={code} pose={code === 'otaku' ? 'standing_excited' : 'standing'} className="profile-art" />
-      <h2>{s.name} {s.title && <small>{s.title}</small>}</h2>
+      <HeroineImage code={code} pose={code === 'otaku' ? 'standing_excited' : 'standing'} locked={!s.unlocked} className="profile-art" />
+      <h2>{s.unlocked ? s.name : '???'} {s.unlocked && s.title && <small>{s.title}</small>}</h2>
       <p className="genre-chip">{s.genreName}</p>
-      <p className="muted">
-        호감도 {s.affection} · {s.stage}단계 {s.stageName}
-        {s.nextStageAt != null && ` (다음 ${s.nextStageAt})`}
-      </p>
+      {s.unlocked ? (
+        <p className="muted">
+          호감도 {s.affection} · {s.stage}단계 {s.stageName}
+          {s.nextStageAt != null && ` (다음 ${s.nextStageAt})`}
+        </p>
+      ) : (
+        <p className="muted">{s.genreHint}</p>
+      )}
+      {error && <p className="error">{error}</p>}
       {detail.personality && <p className="description">{detail.personality}</p>}
-      <div className="row">
-        <button className="primary" onClick={() => navigate(`/chat/${code}`)}>대화하기</button>
-        <button disabled={s.main} onClick={async () => { await heroineApi.setMain(code); await load() }}>
-          {s.main ? '로비에 있음' : '로비에 세우기'}
-        </button>
-      </div>
-      <button className="link" onClick={() => navigate(`/cards?h=${code}`)}>카드 보기</button>
+      {s.unlocked && (
+        <div className="row">
+          <button className="primary" onClick={() => navigate(`/chat/${code}`)}>대화하기</button>
+          <button disabled={s.main || busyMain} onClick={() => void handleSetMain()}>
+            {s.main ? '로비에 있음' : busyMain ? '변경 중…' : '로비에 세우기'}
+          </button>
+        </div>
+      )}
+      {s.unlocked && <button className="link" onClick={() => navigate(`/cards?h=${code}`)}>카드 보기</button>}
       {s.unlocked && scene && (
         <button className="link" onClick={startReplay}>첫 만남 다시 보기</button>
       )}

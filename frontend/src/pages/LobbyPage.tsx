@@ -54,9 +54,13 @@ export default function LobbyPage() {
   const openBook = useCallback(() => setBookOpen(true), [])
 
   const load = useCallback(async () => {
-    const [h, s] = await Promise.all([heroineApi.list(), genreApi.scores()])
-    setHeroines(h)
-    setScores(s)
+    try {
+      const [h, s] = await Promise.all([heroineApi.list(), genreApi.scores()])
+      setHeroines(h)
+      setScores(s)
+    } catch {
+      // 네트워크 오류 시 빈 상태로 남기되 unhandled rejection 방지
+    }
   }, [])
 
   useEffect(() => {
