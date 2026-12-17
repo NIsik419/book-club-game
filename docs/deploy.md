@@ -32,7 +32,7 @@ Docker 이미지는 `prod` 프로필이 기본으로 켜져 있어. 값은 호�
 | `BOOK_PROVIDER` | | `stub`(기본) 또는 `kakao` |
 | `KAKAO_REST_KEY` | kakao 일 때 | 카카오 REST 키. `kakao` 인데 비어 있으면 서버가 안 뜸 |
 | `LIBRARY_PROVIDER` | | `stub`(기본) 또는 `data4library` |
-| `LIBRARY_API_KEY` | data4library 일 때 | 정보나루 키. 정보나루에 서버 IP 등록이 필요한지 확인 |
+| `LIBRARY_API_KEY` | data4library 일 때 | 정보나루 키. 하루 500건 이상 부르려면 서버 IP 등록 필요 ([아래](#정보나루-서버-ip-등록)) |
 | `LLM_API_KEY` | | Gemini 무료 티어 키. 없으면 고정 답장(stub) |
 | `PORT` | | 기본 8080. Render 는 알아서 넣어 줌 |
 | `JAVA_TOOL_OPTIONS` | | 기본 `-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError`. **512MB 짜리에선 75 를 60 으로** 낮추는 걸 추천 (힙 밖 메모리 자리) |
@@ -76,6 +76,77 @@ Docker 이미지는 `prod` 프로필이 기본으로 켜져 있어. 값은 호�
 7. 아래 "프론트 연결".
 
 PC 에 쌓인 데이터를 가져가려면 어느 조합이든 첫 배포 전에 로컬 DB 를 `pg_dump` 해서 새 DB 에 넣으면 돼.
+
+## Render Blueprint로 올리기
+
+위 A 를 저장소의 `render.yaml` 로 하는 방법. 서비스 종류·리전·헬스체크는 파일에 다 있어서 값만 넣으면 돼.
+`render.yaml` 이 **main 에 있어야** Render 가 기본 설정으로 찾아.
+
+### 1. Neon DB 만들고 연결 문자열 바꾸기
+
+[neon.com](https://neon.com) → New Project → Region **AWS Asia Pacific (Singapore)** → Connect. Connection pooling 은 끄고 복사해.
+
+Neon 이 주는 문자열을 세 칸으로 나눠 (아래는 가짜 값):
+
+```text
+Neon 이 주는 것
+postgresql://neondb_owner:npg_EXAMPLE@ep-cool-name-123456.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+             └─ 사용자 ─┘ └─ 비번 ──┘ └──────────────── 호스트 ────────────────────────┘ └DB┘
+
+Render 에 넣는 것
+DB_URL      = jdbc:postgresql://ep-cool-name-123456.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DB_USERNAME = neondb_owner
+DB_PASSWORD = npg_EXAMPLE
+```
+
+- 앞에 `jdbc:` 를 붙이고, `사용자:비번@` 는 URL 에서 빼.
+- `?sslmode=require` 는 남기고 `&channel_binding=require` 는 지워 (JDBC 드라이버는 이 이름을 안 씀).
+
+### 2. Blueprint 만들기
+
+1. [dashboard.render.com](https://dashboard.render.com) → **New** → **Blueprint** → 이 GitHub 저장소 연결.
+2. Render 가 `render.yaml` 을 읽고 빈 칸을 물어봐:
+
+| 칸 | 넣을 값 |
+|---|---|
+| `DB_URL` `DB_USERNAME` `DB_PASSWORD` | 1번에서 나눈 값 |
+| `JWT_SECRET` | 새 랜덤 값. PowerShell: `$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)` |
+| `CORS_ALLOWED_ORIGINS` | 지금 게임을 여는 프론트 주소. `https://...` 까지, 뒤에 경로 없이 |
+| `KAKAO_REST_KEY` | 카카오 REST 키. **비우면 서버가 안 떠** (`BOOK_PROVIDER=kakao` 라서) |
+| `LIBRARY_API_KEY` | 정보나루 키. 비워도 뜨고, 추천이 카카오로만 돎 |
+| `LLM_API_KEY` | Gemini 무료 티어 키. 비워도 뜨고, 대화가 고정 답장이 됨 |
+
+3. **Deploy Blueprint**. 무료 인스턴스라 첫 빌드와 시작은 몇 분 걸릴 수 있어.
+
+Render 는 `sync: false` 칸을 **처음 만들 때만** 물어봐. 나중에 고치려면 서비스 → Environment 에서 직접.
+연결된 뒤에는 main 에 push 될 때 백엔드도 Render 가 다시 배포해.
+
+### 3. 프론트를 Render 주소로 돌리기
+
+1. Render 서비스 페이지 위쪽의 주소를 복사 (`https://book-club-backend.onrender.com` 꼴. 이름이 겹치면 뒤에 글자가 붙음).
+2. Cloudflare 대시보드 → **Workers & Pages** → `book-club-game` → **Settings** → **Build** → **Variables and secrets** → `VITE_API_BASE` 를 그 주소로. (Worker 런타임용 Variables 칸이 아님)
+3. **Deployments** 에서 최근 빌드를 다시 돌리거나 main 에 push. `VITE_API_BASE` 는 빌드할 때 박혀서 **재배포해야 바뀜**.
+
+### 4. 배포 후 확인할 것
+
+- [ ] **health**: `https://<Render 주소>/actuator/health` → `{"status":"UP"}`
+- [ ] **로그인**: 게임에서 회원가입 → 로그아웃 → 로그인. (새 DB 라 PC 에서 쓰던 계정은 없음.) 연결이 안 되면 `CORS_ALLOWED_ORIGINS` 와 `VITE_API_BASE` 부터
+- [ ] **책 검색**: 아무 제목이나 검색해서 실제 책과 표지가 나오는지 (카카오 키)
+- [ ] **추천**: 추천 10권이 뜨는지. Render Logs 에 정보나루 실패가 반복되는지도 봐 (화면은 카카오로 대신 채워서 멀쩡해 보일 수 있음)
+- [ ] **채린 카드 그림**: 채린 1·2·5단계 카드를 가진 계정으로 도감을 열어 그림이 나오는지. 새 계정이면 먼저 파일만: `https://<프론트 주소>/assets/heroines/chaerin/standing.webp`, `.../unlock.webp`
+- [ ] **잠들었다 깨기**: 15분 넘게 두었다가 다시 열어서 1분 안팎 뒤에 들어가지는지
+
+### 정보나루 서버 IP 등록
+
+2026-12-17 에 공식 페이지에서 확인한 것:
+
+- **하루 500건 이상 부르면 서버 IP 등록이 필요해.** [회원가입 페이지](https://data4library.kr/joinPage): "1일 500건 이상 API 호출시에는 서버의 IP 등록이 필요합니다." IP 는 세미콜론으로 구분해 최대 3개.
+- [2017-03-29 공지](https://data4library.kr/noticeV?cn=88): IP 가 등록되지 않은 1일 500건 이상 호출은 제한.
+- [2023-11-10 공지](https://www.data4library.kr/noticeV?cn=194): IP 를 등록해도 2023-11-20 부터 1일 30,000건 제한.
+- [API 매뉴얼 PDF](https://www.data4library.kr/downloadApiManual) 에는 IP 얘기가 없어.
+
+모르는 것: 500건을 넘겼을 때 정확히 어떤 응답이 오는지, Render 무료 인스턴스의 나가는 IP 를 3개 안에 등록할 수 있는지 (무료 인스턴스는 전용 고정 IP 가 아님).
+이 게임이 하루 500건 밑이면 등록 없이 써도 되고, 막히면 서버가 카카오로만 추천해.
 
 ## 프론트 연결 (API 주소 바꾸는 곳)
 
