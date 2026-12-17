@@ -1,5 +1,7 @@
 package com.bookclub.game.chat.llm;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import com.bookclub.game.affection.Tone;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,6 +25,8 @@ import java.util.function.Consumer;
  * 호출 간격·429 재시도는 {@link GeminiApi} 가 맡는다. 키는 LlmProperties 안에만 있고 여기서는 찍지 않는다.
  */
 public class GeminiLlmClient implements LlmClient {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GeminiLlmClient.class);
 
     private static final Set<String> EXPRESSIONS = Set.of("normal", "smile", "surprised", "shy", "serious");
     private static final double REFLECT_TEMPERATURE = 0.8;
@@ -57,6 +61,7 @@ public class GeminiLlmClient implements LlmClient {
         gen.put("maxOutputTokens", MAX_OUTPUT_TOKENS);
 
         StringBuilder all = new StringBuilder();
+        String finishReason = "";
         try (InputStream in = api.stream(write(body));
              BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
@@ -64,7 +69,10 @@ public class GeminiLlmClient implements LlmClient {
                 if (!line.startsWith("data:")) continue;
                 String data = line.substring(5).strip();
                 if (data.isEmpty()) continue;
-                String text = textOf(om.readTree(data));
+                JsonNode event = om.readTree(data);
+                String reason = event.path("candidates").path(0).path("finishReason").asText("");
+                if (!reason.isEmpty()) finishReason = reason;
+                String text = textOf(event);
                 if (!text.isEmpty()) {
                     all.append(text);
                     onChunk.accept(text);
@@ -74,7 +82,25 @@ public class GeminiLlmClient implements LlmClient {
             throw new LlmException("Gemini 스트림을 읽지 못함", e);
         }
         if (all.toString().isBlank()) throw new LlmException("Gemini 가 빈 답을 줌");
-        return all.toString();
+        if (finishReason.equals("STOP")) return all.toString();
+
+        // MAX_TOKENS·SAFETY 등이거나 finishReason 없이 연결이 끝남 = 문장 중간일 수 있음.
+        // 끝난 문장이 있으면 거기까지만 쓰고(done 이벤트가 화면의 글을 바꿔 줌), 없으면 실패로 알린다
+        String reason = finishReason.isEmpty() ? "finishReason 없음" : finishReason;
+        String complete = upToLastSentence(all.toString());
+        log.warn("Gemini 답장이 끝까지 오지 않음 ({}, {}자 중 {}자 사용)", reason, all.length(), complete.length());
+        if (complete.isBlank()) throw new LlmException("Gemini 답장이 문장 중간에 끊김 (" + reason + ")");
+        return complete;
+    }
+
+    private static final Pattern SENTENCE_END = Pattern.compile("[.?!…。？！][\"'”’」』)]*(?=\\s|$)");
+
+    /** 마지막으로 끝난 문장까지. 끝난 문장이 하나도 없으면 빈 문자열 */
+    static String upToLastSentence(String text) {
+        Matcher m = SENTENCE_END.matcher(text);
+        int end = 0;
+        while (m.find()) end = m.end();
+        return text.substring(0, end).strip();
     }
 
     @Override

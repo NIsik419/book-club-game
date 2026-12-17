@@ -20,7 +20,9 @@ public final class ChatDtos {
     }
 
     /** 대화 중 히로인이 건네는 추천 카드 → "읽을 책"에 담기 */
+    /** description 은 LLM 프롬프트용이라 응답 JSON 에는 안 나간다 */
     public record RecommendationCard(String isbn13, String title, String author, String coverUrl,
-                                     String genreName, String recommendedBy) {
+                                     String genreName, String recommendedBy,
+                                     @com.fasterxml.jackson.annotation.JsonIgnore String description) {
     }
 }
