@@ -66,6 +66,23 @@ cd frontend && npm run build
 - 로비 배경: `frontend/public/assets/backgrounds/library.png` 를 넣으면 CSS 로 그린 방(시안 A 나무 도서관) 대신 그 그림이 깔려. 오른쪽 책장 자리는 그대로 눌리는 영역으로 남음.
 - 이름 정해지면: 백엔드 `seed/DataSeeder.java` 의 이름·성격·로비 대사 수정 (프롤로그·튜토리얼·첫 만남 대사는 `frontend/src/scripts/` JSON). 코드(`history` 등)는 이미지 폴더 이름이라 바꾸려면 둘 다 바꿔야 해. 시드는 장르 테이블이 비어 있을 때만 들어가니까, 수정 후엔 DB 를 비우고(`docker compose down -v`) 다시 띄우기.
 
+### PNG → WebP 일괄 변환 (`npm run art`)
+
+새 히로인 일러스트나 스토리 배경 PNG를 폴더에 모아 두고 아래처럼 실행하면 WebP(알파 유지, quality 85)로 변환해서 알맞은 폴더에 넣어 줘:
+
+```bash
+cd frontend
+npm run art -- <PNG_폴더_경로>
+# 이미 있는 파일을 덮어쓸 때
+npm run art -- <PNG_폴더_경로> --force
+```
+
+- **파일 이름 규칙**:
+  - 히로인 그림: `<heroineId>_<name>.png` (예: `seoha_standing_shy.png`, `ara_cg_unlock.png`) → `frontend/public/assets/heroines/<heroineId>/<name>.webp`
+  - 스토리/로비 배경: `bg_<name>.png` (예: `bg_clubroom_day.png`) → `frontend/public/assets/backgrounds/<name>.webp`
+  - 허용 `heroineId`: `seoha`, `chaerin`, `ara`, `jiwoo`, `soeun`, `history`, `otaku`, `business` (그 외 ID는 거부)
+- 기존 파일이 있으면 `--force` 없이 덮어쓰지 않아. 브라우저는 아트 파일을 하루(`max-age=86400`) 캐시하므로 교체한 그림은 폰에서 최대 하루 뒤에 보일 수 있어.
+
 ## API 키 넣는 곳
 
 전부 환경변수. 안 넣으면 스텁으로 돌아가서 키 없이도 전체 흐름 확인 가능.

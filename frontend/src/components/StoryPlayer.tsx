@@ -6,7 +6,7 @@ import {
   fillText, isChoice, poseFor, shortName,
   type Scene, type ScriptChoice, type ScriptLine, type ScriptSay, type ScriptVars,
 } from '../lib/script'
-import { useHeroineArt } from './HeroineImage'
+import { useBackgroundArt, useHeroineArt } from './HeroineImage'
 
 interface Props {
   scene: Scene
@@ -63,6 +63,7 @@ export default function StoryPlayer({ scene, vars, names, showHook = true, onFin
     return { artCode, expr }
   }, [seq, index, scene.heroine])
   const artSrc = useHeroineArt(artCode, poseFor(expr))
+  const bgSrc = useBackgroundArt(scene.background)
 
   useEffect(() => {
     setShown(0)
@@ -104,7 +105,11 @@ export default function StoryPlayer({ scene, vars, names, showHook = true, onFin
     .filter(Boolean).join(' ')
 
   return (
-    <div className={`story bg-${scene.background ?? 'default'}`} onClick={advance}>
+    <div
+      className={`story bg-${scene.background ?? 'default'}${bgSrc ? ' has-bg-art' : ''}`}
+      style={bgSrc ? { backgroundImage: `url("${bgSrc}")` } : undefined}
+      onClick={advance}
+    >
       {artSrc && <img className="heroine-img story-art" src={artSrc} alt="" draggable={false} decoding="async" {...place('story.character')} />}
 
       {phase === 'lines' && choice && (
