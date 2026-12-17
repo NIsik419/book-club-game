@@ -1,0 +1,46 @@
+# 운영 프로필 (Docker 이미지는 기본으로 켜짐). 값은 전부 환경변수로 받는다. 목록은 docs/deploy.md
+spring:
+  datasource:
+    # 기본값 없음: localhost DB 로 잘못 붙지 않게
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      # 무료 Postgres 의 연결 수와 작은 메모리에 맞춤
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+  jpa:
+    show-sql: false
+    hibernate:
+      # 나중에 Flyway 로 교체 (README 참고)
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: false
+  h2:
+    console:
+      enabled: false
+
+jwt:
+  # 기본값 없음: 없으면 JwtTokenProvider 가 시작을 막음
+  secret: ${JWT_SECRET}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
+book:
+  provider: ${BOOK_PROVIDER:stub}
+
+kakao:
+  rest-key: ${KAKAO_REST_KEY:}
+
+library:
+  provider: ${LIBRARY_PROVIDER:stub}
+  api-key: ${LIBRARY_API_KEY:}
+
+llm:
+  api-key: ${LLM_API_KEY:}
+
+logging:
+  level:
+    org.hibernate.SQL: "OFF"
+    org.hibernate.orm.jdbc.bind: "OFF"

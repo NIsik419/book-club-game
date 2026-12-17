@@ -1,3 +1,29 @@
+# claude2/deploy-prep (2026-12-17) — 무료 호스팅 배포 준비
+
+실제 배포는 안 함. 호스팅 비교·순서는 `docs/deploy.md`.
+
+## 바뀐 것
+- `backend/Dockerfile`: 의존성 캐시 레이어 고침, gradlew CRLF/실행 권한 처리, 비루트(uid 10001), `MaxRAMPercentage=75`, `TZ=Asia/Seoul`(날짜 로직이 `LocalDate.now()`), `prod` 프로필 기본.
+- `application.yml`: `port: ${PORT:8080}`, actuator 는 health 만 + 체크 항목은 ping 만(DB·외부 API 없음). `SecurityConfig` 에서 나머지 `/actuator/**` 차단.
+- `application-prod.yml` 추가. `JWT_SECRET` 이 없으면 시작 실패 (`JwtTokenProvider` 에서 검사).
+- `CardCatalog` 그림 경로 `.webp`, `cardData.ts` 의 변환 코드 삭제. 경로의 파일이 실제로 있는지 보는 테스트 추가.
+- README: Flyway 전환 메모, deploy.md 링크.
+
+## 확인한 것
+- `LANG=C.UTF-8 ./gradlew test`: 144개 전부 통과. 프론트 `npm run build` 통과.
+- `docker build` 성공 (Windows, Docker 28.4). `src` 만 고친 재빌드에서 의존성 레이어 CACHED, 23초.
+- 이미지를 512MB 제한 + `PORT=10000` + 진짜 Postgres 16 으로 실행: health UP, 메모리 292MB(기동 직후), uid 10001, KST, SQL 로그 0줄, DB 를 꺼도 health UP, `/actuator/env` 401, 다른 origin CORS 403.
+- `JWT_SECRET` 없이 실행: 안내 메시지와 함께 exit 1.
+
+## 못 한 것
+- Render/Fly/Oracle 에 실제로 올려 본 것 없음. ARM(Oracle) 빌드, 0.1 CPU 기동 시간, 부하 시 메모리는 미확인.
+- deploy.md 의 속도는 추정치. 무료 한도는 2026-12-17 검색 기준.
+
+## main 에 합칠 때 주의
+- main push = 프론트 즉시 배포인데 PC 백엔드는 자동으로 안 바뀜. **옛 백엔드는 아직 `.png` 를 주고 새 프론트는 변환을 안 하므로, PC 백엔드를 새 코드로 재시작하기 전까지 채린 카드 그림(1·2·5단계)이 깨짐.** 합치면 바로 백엔드도 재시작할 것.
+
+---
+
 # NOTES (Claude 2) — claude2/backend-perf
 
 ## Cloudflare 정적 자산 캐시 (`frontend/public/_headers`)
