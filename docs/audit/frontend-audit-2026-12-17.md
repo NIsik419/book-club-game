@@ -59,7 +59,19 @@
 
 ## P2 — 디자인 통일성 & 비주얼 폴리시
 
-1. **남은 OS 이모지 → SVG 아이콘 통일**: `MembersPage`(`🃏`), `BookDetailPage`(`🔖`), `HoloCard`(`📖`), `CardReveal`(`🔓`) 및 뒤로가기 아이콘(`‹` vs `←`) 통일.
-2. **한글 줄바꿈(`word-break: keep-all`) & 개발자 용어 제거**: `RegisterFlow`의 `"스텁 모드라면…"` 문구 제거 및 주요 안내 문구 `word-break: keep-all` 적용.
-3. **대비 · 상태 구분 · 스크롤바 개선**: 라이트 하단 탭바 비활성 아이콘 대비 강화, 3D 서재 금색 명판 글자색 강화, 추천 화면 `"읽을 책에 담음"` 스타일 분리, 커스텀 스크롤바 및 로딩 깜빡임 제거.
-4. **스토리 배경 이미지 준비**: `bg_clubroom_day.png`, `bg_clubroom_evening.png`, `bg_stacks.png` → `npm run art`로 투입.
+| # | 상태 | 항목 | 처리 내역 |
+|---|---|---|---|
+| 1 | 수정 완료 | **남은 OS 이모지 → SVG 아이콘 통일 & 뒤로가기 화살표 통일** | `NavIcons.tsx`에 `BackIcon`, `CardsIcon`, `UnlockIcon`을 추가해 `MembersPage`(`🃏`), `BookDetailPage`(`🔖`), `HoloCard`(`📖`), `CardReveal`(`🔓`)를 SVG로 교체하고, `PageHeader`·`BookmarkShopPage`의 `‹`/`←`를 `BackIcon`으로 통일(히로인 대사 미변경). |
+| 2 | 수정 완료 | **한글 줄바꿈(`word-break: keep-all`) & 개발자 용어 제거** | `RegisterFlow`의 `"스텁 모드라면…"` 문구를 자연스러운 안내로 교체하고, 주요 안내·설명·말풍선·모달 텍스트에 `word-break: keep-all` 적용. |
+| 3 | 수정 완료 | **대비 · 상태 구분 · 스크롤바 · 로딩 깜빡임 개선** | 라이트 하단 탭바 비활성 색을 `#664937`로 강화, 3D 서재 황동 명판 그라데이션·글자색(`#1e1004`)·`metalness(0.42)` 조정, 추천 화면 `"✓ 읽을 책에 담음"` 전용 확인 필(`.is-added`) 적용, 얇은 커스텀 스크롤바 및 `useDelayedLoading`(180ms) 도입. |
+| 4 | 보류 (스킵) | **스토리 배경 이미지 준비** (`bg_clubroom_day.png`, `bg_clubroom_evening.png`, `bg_stacks.png`) | 사용자가 추후 직접 아트 제작 후 `npm run art`로 투입 예정. |
+
+### P2 수정 후 검증 스크린샷
+
+| 화면 | 스크린샷 |
+|---|---|
+| 부원 화면 SVG 아이콘 & 라이트 탭바 대비 (`844×390`) | ![부원 화면 SVG 아이콘 및 탭바 대비 844x390](./img/p2-members-844x390.webp) |
+| 카드 도감 BackIcon & OpenBookIcon (`844×390`) | ![카드 도감 SVG 아이콘 844x390](./img/p2-cards-844x390.webp) |
+| 추천 화면 "✓ 읽을 책에 담음" 상태 구분 (`844×390`) | ![추천 화면 담음 상태 844x390](./img/p2-recommendations-844x390.webp) |
+| 3D 서재 황동 명판 대비 (`1280×800`) | ![3D 서재 황동 명판 1280x800](./img/p2-library-3d-1280x800.webp) |
+| 책 등록 안내 문구 & keep-all 줄바꿈 (`390×844`) | ![책 등록 안내 문구 390x844](./img/p2-register-390x844.webp) |

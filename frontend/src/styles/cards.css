@@ -116,8 +116,9 @@
     linear-gradient(160deg, color-mix(in srgb, var(--genre) 35%, #24163a), #110918); }
 .holo-back::after { content: ''; position: absolute; inset: 6px; border-radius: 8px; border: 1.5px solid color-mix(in srgb, var(--genre) 60%, white 20%); opacity: .7; }
 .holo-back-emblem { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-align: center; }
-.holo-back-emblem span { font-size: 34px; filter: drop-shadow(0 0 10px var(--genre)); }
-.holo-sm .holo-back-emblem span { font-size: 22px; }
+.holo-emblem-wrap { display: inline-grid; place-items: center; color: #fff; filter: drop-shadow(0 0 10px var(--genre)); }
+.holo-emblem-ic { width: 34px; height: 34px; }
+.holo-sm .holo-emblem-ic { width: 22px; height: 22px; }
 .holo-back-emblem b { font-size: 13px; }
 .holo-sm .holo-back-emblem b { font-size: 10px; }
 .holo-back-emblem small { font-size: 10px; opacity: .75; }
@@ -152,6 +153,7 @@
 .card-detail-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; color: #fff; text-align: center; max-width: 340px; }
 .card-detail-side { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
 .card-detail-side .row { margin: 4px 0 0; flex-wrap: wrap; }
+.card-detail-text { word-break: keep-all; overflow-wrap: break-word; }
 .card-detail-text h2 { margin: 4px 0; font-size: 20px; }
 .card-detail-text .quote { font-family: 'Gowun Batang', serif; line-height: 1.6; }
 .card-detail-text .muted { color: rgba(255, 255, 255, .65); }
@@ -204,7 +206,7 @@
 @keyframes card-pop { from { transform: scale(.7); } to { transform: none; } }
 .reveal-card .holo-lg { width: min(250px, 64vw, calc(50dvh * 5 / 7)); }
 
-.reveal-text { position: relative; z-index: 2; text-align: center; color: #fff; opacity: 0; transform: translateY(10px); transition: all .45s .1s; max-width: 320px; }
+.reveal-text { position: relative; z-index: 2; text-align: center; color: #fff; opacity: 0; transform: translateY(10px); transition: all .45s .1s; max-width: 320px; word-break: keep-all; overflow-wrap: break-word; }
 .phase-show .reveal-text { opacity: 1; transform: none; }
 .reveal-text h2 { margin: 4px 0; font-size: 22px; }
 .reveal-text p { margin: 0; font-size: 14px; }
@@ -212,7 +214,7 @@
 .reveal-rarity { display: inline-block; font-size: 11px; letter-spacing: .08em; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; }
 .reveal-sar .reveal-rarity, .card-detail .rarity-sar + .card-detail-text .reveal-rarity { background: linear-gradient(120deg, #fff2a8, #e2a83b); color: #3a2200; }
 .reveal-unlocks { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.reveal-unlocks li { font-size: 12px; background: rgba(255, 255, 255, .12); padding: 4px 10px; border-radius: 999px; }
+.reveal-unlocks li { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; background: rgba(255, 255, 255, .12); padding: 4px 10px; border-radius: 999px; }
 .reveal-next { display: block; margin-top: 12px; font-size: 11px; opacity: .6; animation: float 1.4s infinite; }
 
 /* 가로로 낮은 화면(폰 가로, 로비): 카드 왼쪽, 글자 오른쪽 */
@@ -230,7 +232,7 @@
   .card-detail-text p { margin: 4px 0; font-size: 13.5px; }
 }
 
-.cards-entry { width: 100%; margin-bottom: 12px; background: linear-gradient(120deg, #3a2550, #6b3f8f); color: #fff; border: none; }
+.cards-entry { width: 100%; margin-bottom: 12px; background: linear-gradient(120deg, #3a2550, #6b3f8f); color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .demo-panel { background: var(--paper); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; text-align: center; }
 .demo-panel p { margin: 4px 0; }
 .demo-panel .row { flex-wrap: wrap; align-items: center; margin: 8px 0; }

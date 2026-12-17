@@ -785,21 +785,21 @@ export default function LibraryShelf3D({
     const plateTexture = (c: CellInfo) => {
       const [cv, x] = mkCanvas(512, 80)
       const g = x.createLinearGradient(0, 0, 0, 80)
-      g.addColorStop(0, '#f1d48f')
-      g.addColorStop(0.45, '#b88a3a')
-      g.addColorStop(0.55, '#a77a2e')
-      g.addColorStop(1, '#e2bf72')
+      g.addColorStop(0, '#f9e3a8')
+      g.addColorStop(0.45, '#d9ae58')
+      g.addColorStop(0.55, '#ca9b43')
+      g.addColorStop(1, '#f0d387')
       x.fillStyle = g
       x.fillRect(0, 0, 512, 80)
-      x.strokeStyle = 'rgba(60,35,10,.55)'
+      x.strokeStyle = 'rgba(46,24,6,.68)'
       x.lineWidth = 3
       x.strokeRect(6, 6, 500, 68)
       for (const sx of [22, 490]) {
-        x.fillStyle = '#7a5520'
+        x.fillStyle = '#6b4716'
         x.beginPath()
         x.arc(sx, 40, 6, 0, 7)
         x.fill()
-        x.strokeStyle = '#e8cf8c'
+        x.strokeStyle = '#f5dea0'
         x.lineWidth = 1.5
         x.beginPath()
         x.moveTo(sx - 4, 40)
@@ -808,41 +808,43 @@ export default function LibraryShelf3D({
       }
       x.fillStyle = c.color
       x.beginPath()
-      x.arc(52, 40, 8, 0, 7)
+      x.arc(52, 40, 8.5, 0, 7)
       x.fill()
-      x.strokeStyle = 'rgba(60,35,10,.6)'
-      x.lineWidth = 1.5
+      x.strokeStyle = 'rgba(30,16,4,.75)'
+      x.lineWidth = 1.8
       x.stroke()
       x.textBaseline = 'middle'
       x.textAlign = 'left'
       const label = c.member ? `${c.name} · ${c.member}` : c.name
       let fontSize = 34
       x.font = `700 ${fontSize}px ${SERIF}`
-      while (x.measureText(label).width > 315 && fontSize > 22) {
+      while (x.measureText(label).width > 310 && fontSize > 22) {
         fontSize -= 2
         x.font = `700 ${fontSize}px ${SERIF}`
       }
-      x.fillStyle = 'rgba(255,240,200,.55)'
+      x.fillStyle = 'rgba(255,248,220,.72)'
       x.fillText(label, 72, 42)
-      x.fillStyle = '#3a240c'
+      x.fillStyle = '#1e1004'
       x.fillText(label, 72, 40)
       x.textAlign = 'right'
-      x.font = `400 28px ${SERIF}`
-      x.fillStyle = '#3a240c'
+      x.font = `700 28px ${SERIF}`
+      x.fillStyle = 'rgba(255,248,220,.65)'
+      x.fillText(`${c.count}권`, 468, 42.5)
+      x.fillStyle = '#1e1004'
       x.fillText(`${c.count}권`, 468, 41)
       return toTex(cv, true, hiAniso)
     }
 
     const plateBodyGeo = trackGeo(new THREE.BoxGeometry(0.24, 0.034, 0.004))
     const plateFaceGeo = trackGeo(new THREE.PlaneGeometry(0.24, 0.034))
-    const plateEdgeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x8a6428, metalness: 1, roughness: 0.4 }))
+    const plateEdgeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x8a6428, metalness: 0.75, roughness: 0.42 }))
     for (const c of cells) {
       const py = c.y0 - S.board / 2
       const body = new THREE.Mesh(plateBodyGeo, plateEdgeMat)
       body.position.set(c.cx, py, FRONT + 0.006)
       shelf.add(body)
 
-      const faceMat = new THREE.MeshStandardMaterial({ map: null, metalness: 0.85, roughness: 0.38, envMapIntensity: 1.2 })
+      const faceMat = new THREE.MeshStandardMaterial({ map: null, metalness: 0.42, roughness: 0.44, envMapIntensity: 0.9 })
       const faceMesh = new THREE.Mesh(plateFaceGeo, faceMat)
       faceMesh.position.set(c.cx, py, FRONT + 0.0082)
       shelf.add(faceMesh)

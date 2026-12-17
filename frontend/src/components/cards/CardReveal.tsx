@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import type { CardView } from '../../api/types'
 import { genreColor, RARITY_LABEL } from '../../lib/cardData'
 import { josa } from '../../lib/unlockData'
+import { UnlockIcon } from '../NavIcons'
 import HoloCard from './HoloCard'
 
 type Phase = 'charge' | 'flip' | 'show'
@@ -64,7 +65,7 @@ export default function CardReveal({ cards, onSeen, onDone }: Props) {
         <h2>{card.title}</h2>
         <p>{name}{josa(name, '과', '와')} <b>{card.stageName}</b>{josa(card.stageName, '이', '가')} 됐어요</p>
         {card.unlocks.length > 0 && (
-          <ul className="reveal-unlocks">{card.unlocks.map((u) => <li key={u}>🔓 {u}</li>)}</ul>
+          <ul className="reveal-unlocks">{card.unlocks.map((u) => <li key={u}><UnlockIcon /> {u}</li>)}</ul>
         )}
         <small className="reveal-next">{idx + 1 < cards.length ? `카드 밖을 누르면 다음 카드 (${idx + 1}/${cards.length})` : '카드 밖을 누르면 닫혀요'}</small>
       </div>

@@ -6,6 +6,7 @@ import HeroineImage from '../components/HeroineImage'
 import PageHeader from '../components/PageHeader'
 import StoryPlayer from '../components/StoryPlayer'
 import { firstMeetScene, legacyScene } from '../lib/script'
+import { useDelayedLoading } from '../lib/useDelayedLoading'
 
 export default function HeroineProfilePage() {
   const { code = '' } = useParams()
@@ -47,11 +48,13 @@ export default function HeroineProfilePage() {
     setReplay(true)
   }
 
+  const showLoading = useDelayedLoading(loading && !detail)
+
   if (loading && !detail) {
     return (
       <div className="page">
         <PageHeader title="부원" back fallback="/members" />
-        <p className="muted center-text">불러오는 중…</p>
+        {showLoading && <p className="muted center-text">불러오는 중…</p>}
       </div>
     )
   }

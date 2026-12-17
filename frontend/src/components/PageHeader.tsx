@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { BackIcon } from './NavIcons'
 
 export default function PageHeader({
   title,
@@ -18,8 +19,8 @@ export default function PageHeader({
   return (
     <header className="page-header">
       {back && (
-        <button type="button" className="icon-btn" onClick={goBack} aria-label="뒤로 가기">
-          ‹
+        <button type="button" className="icon-btn back-btn" onClick={goBack} aria-label="뒤로 가기">
+          <BackIcon />
         </button>
       )}
       <h1>{title}</h1>

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { CardView } from '../../api/types'
 import { artFrame, assetUrl, genreColor } from '../../lib/cardData'
 import { heroineArtCandidates } from '../HeroineImage'
+import { OpenBookIcon } from '../NavIcons'
 import { useTilt } from './useTilt'
 import '../../styles/cards.css'
 
@@ -54,7 +55,7 @@ export default function HoloCard({ card, tilt = false, idle = false, back = fals
         </div>
         <div className="holo-face holo-back">
           <div className="holo-back-emblem">
-            <span>📖</span>
+            <span className="holo-emblem-wrap"><OpenBookIcon className="holo-emblem-ic" /></span>
             {locked && <b>호감도 {card.threshold}</b>}
             {locked && <small>{card.stage}단계 · {card.stageName}</small>}
           </div>

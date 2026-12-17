@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { shopApi } from '../api/client'
 import type { ShopItemView, ShopResponse } from '../api/types'
-import { BookmarkIcon } from '../components/NavIcons'
+import { BackIcon, BookmarkIcon } from '../components/NavIcons'
 import ServerWakeNotice from '../components/ServerWakeNotice'
 import { IS_DEMO } from '../demo/demoMode'
 import { usePlacement } from '../layout/placement'
 import { useAuth } from '../lib/auth'
+import { useDelayedLoading } from '../lib/useDelayedLoading'
 
 function formatLogTime(iso: string): string {
   if (!iso) return ''
@@ -82,11 +83,15 @@ export default function BookmarkShopPage() {
     }
   }
 
+  const showLoading = useDelayedLoading(!data && !error)
+
   return (
     <div className={`shop-page${IS_DEMO ? ' is-demo' : ''}`}>
       <header className="shop-header" {...place('shop.header')}>
         <div className="shop-header-top">
-          <button type="button" className="icon-btn shop-back" onClick={goBack} aria-label="뒤로 가기">←</button>
+          <button type="button" className="icon-btn back-btn shop-back" onClick={goBack} aria-label="뒤로 가기">
+            <BackIcon />
+          </button>
           <h1>책갈피</h1>
           <div className="shop-count-pill" aria-label={`보유 책갈피 ${data?.bookmarks ?? 0}개`}>
             <BookmarkIcon />
@@ -108,7 +113,7 @@ export default function BookmarkShopPage() {
             <button onClick={() => void load()}>다시 불러오기</button>
           </div>
         )}
-        {!data && !error && (
+        {!data && !error && showLoading && (
           <>
             <p className="muted center-text">불러오는 중…</p>
             <ServerWakeNotice active compact />
@@ -161,7 +166,7 @@ export default function BookmarkShopPage() {
           <h2>책갈피 기록장</h2>
           <span className="muted">{data ? `${data.history.length}건` : ''}</span>
         </div>
-        {!data && !error && <p className="muted center-text">불러오는 중…</p>}
+        {!data && !error && showLoading && <p className="muted center-text">불러오는 중…</p>}
         {data && data.history.length === 0 && (
           <p className="muted shop-empty">아직 책갈피 기록이 없어요. 호감도가 넘치면 여기에 차곡차곡 쌓여요.</p>
         )}

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { heroineApi } from '../api/client'
 import type { HeroineState } from '../api/types'
 import HeroineImage from '../components/HeroineImage'
+import { CardsIcon } from '../components/NavIcons'
 import PageHeader from '../components/PageHeader'
 
 /** 부원 탭: 해금된 부원 + 잠긴 부원(실루엣) */
@@ -17,7 +18,10 @@ export default function MembersPage() {
   return (
     <div className="page">
       <PageHeader title="부원" />
-      <button className="cards-entry" onClick={() => navigate('/cards')}>🃏 카드 도감</button>
+      <button className="cards-entry" onClick={() => navigate('/cards')}>
+        <CardsIcon />
+        <span>카드 도감</span>
+      </button>
       <ul className="member-grid">
         {heroines.map((h) => (
           <li key={h.code} className={h.unlocked ? '' : 'locked'}>
