@@ -54,14 +54,22 @@ public class StubBookClient implements BookSearchClient {
     }
 
     @Override
-    public List<BookInfo> search(String query) {
-        if (query == null || query.isBlank()) return List.of();
+    public BookSearchPage searchPage(String query, int page) {
+        int p = BookSearchClient.clampPage(page);
+        if (query == null || query.isBlank()) return new BookSearchPage(List.of(), p, true);
         String q = query.toLowerCase(Locale.ROOT).strip();
-        return BOOKS.stream()
+        List<BookInfo> matched = BOOKS.stream()
                 .filter(b -> b.title().toLowerCase(Locale.ROOT).contains(q)
                         || b.author().toLowerCase(Locale.ROOT).contains(q)
                         || b.categoryName().toLowerCase(Locale.ROOT).contains(q))
                 .toList();
+        int from = (p - 1) * PAGE_SIZE;
+        if (from >= matched.size()) {
+            return new BookSearchPage(List.of(), p, true);
+        }
+        int to = Math.min(matched.size(), from + PAGE_SIZE);
+        boolean isEnd = to >= matched.size() || p >= MAX_PAGE;
+        return new BookSearchPage(matched.subList(from, to), p, isEnd);
     }
 
     @Override

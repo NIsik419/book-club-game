@@ -33,9 +33,10 @@ public class BookService {
     private final PointPolicy pointPolicy;
 
     @Transactional(readOnly = true)
-    public List<BookSearchItem> search(Long userId, String query) {
+    public BookSearchResponse search(Long userId, String query, int page) {
         Set<String> mine = userBookRepository.findAllIsbnByUserId(userId);
-        return bookClient.search(query).stream()
+        BookSearchClient.BookSearchPage result = bookClient.searchPage(query, page);
+        List<BookSearchItem> items = result.items().stream()
                 .map(b -> {
                     // 목록은 네트워크 호출 없이 가볍게. 정확한 장르는 등록할 때 정해짐
                     Optional<Genre> genre = genreResolver.resolveCheap(b);
@@ -45,6 +46,7 @@ public class BookService {
                             mine.contains(b.isbn13()));
                 })
                 .toList();
+        return new BookSearchResponse(items, result.page(), result.isEnd());
     }
 
     /**

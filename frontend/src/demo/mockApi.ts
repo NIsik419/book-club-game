@@ -1,6 +1,6 @@
 import { apiUrl } from '../api/client'
 import type {
-  BookmarkLogView, BookSearchItem, BuyResponse, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineCards, HeroineDetail,
+  BookmarkLogView, BookSearchItem, BookSearchResponse, BuyResponse, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineCards, HeroineDetail,
   HeroineState, Me, ReadingLogResponse, ReadingLogSummary, RecommendationCard, RecommendationResponse, RecommendedBook, ReflectionDetail, ReflectionResponse, RegisterBookResponse, ReplyLine, ShopItemView, ShopResponse, UserBook,
   UserBookStatus,
 } from '../api/types'
@@ -528,11 +528,14 @@ function wantToRead(body: { isbn13: string; recommendedBy?: string }): UserBook 
   return userBookView(row)
 }
 
-function search(q: string): BookSearchItem[] {
+const DEMO_SEARCH_PAGE_SIZE = 8
+
+function search(q: string, rawPage = 1): BookSearchResponse {
+  const page = Math.max(1, Math.min(50, Math.floor(Number(rawPage) || 1)))
   const query = q.toLowerCase().trim()
-  if (!query) return []
-  // 장르 이름으로도 찾히게 ("추리", "에세이", "만화" 등)
-  return BOOKS.filter((b) => {
+  if (!query) return { items: [], page, isEnd: true }
+  // 장르 이름으로도 찾히게 ("추리", "소설", "에세이", "만화" 등). 2~3페이지 테스트가 쉽도록 페이지당 8권
+  const all: BookSearchItem[] = BOOKS.filter((b) => {
     const gc = genreForCategory(b.category)
     const gname = gc ? genreOf(gc).name.toLowerCase() : ''
     return b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query)
@@ -545,6 +548,10 @@ function search(q: string): BookSearchItem[] {
       alreadyRead: state.shelf.some((r) => r.isbn13 === b.isbn13 && r.status === 'READ'),
     }
   })
+  const from = (page - 1) * DEMO_SEARCH_PAGE_SIZE
+  const items = all.slice(from, from + DEMO_SEARCH_PAGE_SIZE)
+  const isEnd = from + items.length >= all.length || page >= 50
+  return { items, page, isEnd }
 }
 
 function genreScores(): GenreScore[] {
@@ -867,7 +874,7 @@ const routes: [string, RegExp, Handler][] = [
     save()
     return meView()
   }],
-  ['GET', /^\/books\/search$/, (_m, _b, url) => search(url.searchParams.get('q') ?? '')],
+  ['GET', /^\/books\/search$/, (_m, _b, url) => search(url.searchParams.get('q') ?? '', Number(url.searchParams.get('page') ?? '1'))],
   ['POST', /^\/books$/, (_m, body) => register(body)],
   ['POST', /^\/books\/want$/, (_m, body) => wantToRead(body)],
   ['GET', /^\/books\/me$/, (_m, _b, url) => {

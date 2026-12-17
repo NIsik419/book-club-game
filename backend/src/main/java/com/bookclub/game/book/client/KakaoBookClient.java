@@ -49,42 +49,56 @@ public class KakaoBookClient implements BookSearchClient {
 
     /** 제목 검색: target=title 로 제목에만 맞춰서 관련 없는 책이 섞이는 걸 줄임 */
     @Override
-    public List<BookInfo> search(String query) {
-        if (query == null || query.isBlank()) return List.of();
-        return call(query.strip(), "title");
+    public BookSearchPage searchPage(String query, int page) {
+        int p = BookSearchClient.clampPage(page);
+        if (query == null || query.isBlank()) return new BookSearchPage(List.of(), p, true);
+        return callPage(query.strip(), "title", p);
     }
 
     /** 장르 키워드 검색: target 없이 제목·저자·출판사 전체에서 찾음 */
     @Override
     public List<BookInfo> searchByKeyword(String keyword) {
         if (keyword == null || keyword.isBlank()) return List.of();
-        return call(keyword.strip(), null);
+        return callPage(keyword.strip(), null, 1).items();
     }
 
     /** ISBN 으로 한 권 찾기 (target=isbn) */
     @Override
     public Optional<BookInfo> lookup(String isbn13) {
         if (isbn13 == null || isbn13.isBlank()) return Optional.empty();
-        return call(isbn13.strip(), "isbn").stream().filter(b -> b.isbn13().equals(isbn13.strip())).findFirst();
+        return callPage(isbn13.strip(), "isbn", 1).items().stream()
+                .filter(b -> b.isbn13().equals(isbn13.strip()))
+                .findFirst();
     }
 
-    private List<BookInfo> call(String query, String target) {
+    private BookSearchPage callPage(String query, String target, int page) {
         try {
             JsonNode body = restClient.get()
                     .uri(b -> {
-                        b.path("/v3/search/book").queryParam("query", query).queryParam("size", PAGE_SIZE);
+                        b.path("/v3/search/book")
+                                .queryParam("query", query)
+                                .queryParam("size", PAGE_SIZE)
+                                .queryParam("page", page);
                         if (target != null) b.queryParam("target", target);
                         return b.build();
                     })
                     .retrieve()
                     .body(JsonNode.class);
-            return parse(body);
+            return parsePage(body, page);
         } catch (RestClientResponseException e) {
             // 메시지에 요청 정보를 싣지 않는다
             throw new BookApiException("카카오 책 검색 실패: HTTP " + e.getStatusCode().value());
         } catch (RuntimeException e) {
             throw new BookApiException("카카오 책 검색 호출 실패: " + e.getClass().getSimpleName());
         }
+    }
+
+    static BookSearchPage parsePage(JsonNode body, int page) {
+        int p = BookSearchClient.clampPage(page);
+        List<BookInfo> items = parse(body);
+        boolean metaEnd = body == null || body.path("meta").path("is_end").asBoolean(true);
+        boolean isEnd = metaEnd || p >= MAX_PAGE || items.isEmpty();
+        return new BookSearchPage(items, p, isEnd);
     }
 
     static List<BookInfo> parse(JsonNode body) {

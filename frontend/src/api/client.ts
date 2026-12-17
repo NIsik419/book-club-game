@@ -1,5 +1,5 @@
 import type {
-  BookSearchItem, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineDetail, HeroineState, Me,
+  BookSearchResponse, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineDetail, HeroineState, Me,
   ReadingLogResponse, ReadingLogSummary, RecommendationCard, RecommendationResponse, ReflectionDetail, ReflectionResponse,
   RegisterBookResponse, ShopResponse, TokenResponse, UserBook, UserBookStatus, BuyResponse,
 } from './types'
@@ -142,7 +142,8 @@ export const authApi = {
 
 // ---- 책 검색 / 등록 / 서재
 export const bookApi = {
-  search: (q: string) => request<BookSearchItem[]>('GET', `/books/search?q=${encodeURIComponent(q)}`),
+  search: (q: string, page = 1) =>
+    request<BookSearchResponse>('GET', `/books/search?q=${encodeURIComponent(q)}&page=${page}`),
   register: (isbn13: string, rating: number, review?: string) =>
     request<RegisterBookResponse>('POST', '/books', { isbn13, rating, review }),
   wantToRead: (isbn13: string, recommendedBy?: string) =>

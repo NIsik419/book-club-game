@@ -31,6 +31,12 @@ export interface BookSearchItem {
   alreadyRead: boolean
 }
 
+export interface BookSearchResponse {
+  items: BookSearchItem[]
+  page: number
+  isEnd: boolean
+}
+
 export type UserBookStatus = 'READ' | 'WANT_TO_READ'
 
 export interface UserBook {

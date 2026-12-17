@@ -69,8 +69,26 @@ class BookFlowIntegrationTest {
     @Test
     void 추리_책_두권이면_채린이_해금되고_대화할_수_있다() throws Exception {
         JsonNode search = getJson("/api/books/search?q=추리");
-        assertThat(search).isNotEmpty();
-        assertThat(search.get(0).get("genreCode").asText()).isEqualTo("MYSTERY");
+        assertThat(search.get("page").asInt()).isEqualTo(1);
+        assertThat(search.get("isEnd").asBoolean()).isTrue();
+        assertThat(search.get("items")).isNotEmpty();
+        assertThat(search.get("items").get(0).get("genreCode").asText()).isEqualTo("MYSTERY");
+
+        // 스텁 23권 기준 페이지네이션 확인 (1페이지 20권, 2페이지 3권, page>50 클램프)
+        JsonNode page1 = getJson("/api/books/search?q=국내도서&page=1");
+        assertThat(page1.get("page").asInt()).isEqualTo(1);
+        assertThat(page1.get("isEnd").asBoolean()).isFalse();
+        assertThat(page1.get("items")).hasSize(20);
+
+        JsonNode page2 = getJson("/api/books/search?q=국내도서&page=2");
+        assertThat(page2.get("page").asInt()).isEqualTo(2);
+        assertThat(page2.get("isEnd").asBoolean()).isTrue();
+        assertThat(page2.get("items")).hasSize(3);
+
+        JsonNode clamped = getJson("/api/books/search?q=국내도서&page=99");
+        assertThat(clamped.get("page").asInt()).isEqualTo(50);
+        assertThat(clamped.get("isEnd").asBoolean()).isTrue();
+        assertThat(clamped.get("items")).isEmpty();
 
         JsonNode first = register("9790000000021", "명탐정 최고");
         assertThat(first.get("scoreAfter").asInt()).isEqualTo(15);
