@@ -4,6 +4,8 @@ import com.bookclub.game.card.CardDefinition;
 import com.bookclub.game.card.CardService;
 import com.bookclub.game.heroine.UserHeroine;
 import com.bookclub.game.heroine.UserHeroineRepository;
+import com.bookclub.game.shop.BookmarkLog;
+import com.bookclub.game.shop.BookmarkLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,7 @@ public class AffectionService {
     private final AffectionPolicy policy;
     private final CardService cardService;
     private final com.bookclub.game.user.UserRepository userRepository;
+    private final BookmarkLogRepository bookmarkLogRepository;
 
     /**
      * 호감도 반영 결과: 실제로 올라간 값, 단계 변화, 새로 받은 카드,
@@ -81,6 +84,7 @@ public class AffectionService {
         uh.addAffection(split.granted());
         if (split.overflow() > 0) {
             userRepository.findById(userId).ifPresent(u -> u.addBookmarks(split.overflow()));
+            bookmarkLogRepository.save(new BookmarkLog(userId, split.overflow(), bookmarkGainReason(uh, source)));
         }
         userHeroineRepository.save(uh);
         AffectionStage after = AffectionStage.of(uh.getAffection());
@@ -95,6 +99,17 @@ public class AffectionService {
     static Long daysSinceJoin(UserHeroine uh) {
         if (uh.getUnlockedAt() == null) return null;
         return ChronoUnit.DAYS.between(uh.getUnlockedAt().toLocalDate(), LocalDate.now());
+    }
+
+    private static String bookmarkGainReason(UserHeroine uh, AffectionSource source) {
+        String name = uh.getHeroine().getName();
+        String activity = switch (source) {
+            case REFLECTION -> "독후감";
+            case LOG -> "오늘 읽었어";
+            case CHAT -> "대화";
+            default -> "활동";
+        };
+        return name + " · " + activity + " 넘친 호감도";
     }
 
     private static LocalDateTime startOfToday() {

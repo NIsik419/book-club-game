@@ -140,10 +140,16 @@ export default function LobbyPage() {
         <div className="top-chip">부원 <b>{unlocked.length}</b>/{heroines.length}</div>
         <div className="top-chip">읽은 책 <b>{me?.booksRead ?? 0}</b></div>
         {me?.bookmarks != null && (
-          <div className="top-chip top-bookmark" title="모은 책갈피">
+          <button
+            type="button"
+            className="top-chip top-bookmark"
+            onClick={() => navigate('/bookmarks')}
+            title="책갈피 기록장 · 상점 열기"
+            aria-label={`모은 책갈피 ${me.bookmarks}개, 책갈피 화면 열기`}
+          >
             <BookmarkIcon />
             <b>{me.bookmarks}</b>
-          </div>
+          </button>
         )}
         <button className="icon-btn top-settings" onClick={() => showToast('설정은 MVP 이후에!')} aria-label="설정">
           <SettingsIcon />

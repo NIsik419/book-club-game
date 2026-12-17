@@ -1,7 +1,7 @@
 import { apiUrl } from '../api/client'
 import type {
-  BookSearchItem, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineCards, HeroineDetail,
-  HeroineState, Me, ReadingLogResponse, ReadingLogSummary, RecommendationCard, RecommendationResponse, RecommendedBook, ReflectionDetail, ReflectionResponse, RegisterBookResponse, ReplyLine, UserBook,
+  BookmarkLogView, BookSearchItem, BuyResponse, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineCards, HeroineDetail,
+  HeroineState, Me, ReadingLogResponse, ReadingLogSummary, RecommendationCard, RecommendationResponse, RecommendedBook, ReflectionDetail, ReflectionResponse, RegisterBookResponse, ReplyLine, ShopItemView, ShopResponse, UserBook,
   UserBookStatus,
 } from '../api/types'
 
@@ -212,6 +212,8 @@ interface LogRow {
 interface DemoState {
   reflections: ReflectionRow[]
   logs: LogRow[]
+  bookmarks: number
+  bookmarkLogs: BookmarkLogView[]
   me: { id: number; email: string; nickname: string; prologueSeen: boolean; tutorialDone: boolean } | null
   scores: Record<string, number>
   heroines: Record<string, HeroineRow>
@@ -221,7 +223,16 @@ interface DemoState {
   seq: number
 }
 
+const DEMO_SHOP_ITEMS: ShopItemView[] = [
+  { id: 'history-log', name: '책갈피 기록장', description: '책갈피를 모으고 쓴 기록을 한눈에 볼 수 있어요.', price: 0, enabled: true },
+  { id: 'extra-chat', name: '대화 한 번 더', description: '부원과 대화를 한 번 더 이어갈 수 있어요.', price: 3, enabled: false },
+  { id: 'lobby-bg', name: '로비 배경 바꾸기', description: '동아리방 분위기를 다른 시간대 배경으로 바꿔요.', price: 10, enabled: false },
+  { id: 'casual-preview', name: '부원 사복 미리보기', description: '부원의 사복 일러스트를 미리 구경할 수 있어요.', price: 15, enabled: false },
+]
+
 function freshState(): DemoState {
+  const yesterday = new Date(Date.now() - 86400_000).toISOString().slice(0, 19)
+  const twoDaysAgo = new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 19)
   return {
     me: null,
     scores: Object.fromEntries(GENRES.map((g) => [g.code, DEMO_START_SCORE])),
@@ -235,7 +246,12 @@ function freshState(): DemoState {
     cards: {},
     reflections: [],
     logs: [],
-    seq: 1,
+    bookmarks: 4,
+    bookmarkLogs: [
+      { id: 2, amount: 1, reason: '윤서하 · 오늘 읽었어 넘친 호감도', createdAt: yesterday },
+      { id: 1, amount: 3, reason: '윤서하 · 독후감 넘친 호감도', createdAt: twoDaysAgo },
+    ],
+    seq: 10,
   }
 }
 
@@ -270,7 +286,33 @@ function meView(): Me {
   const read = state.shelf.filter((b) => b.status === 'READ').length
   const rank = read >= 40 ? '명예 부원' : read >= 20 ? '책벌레' : read >= 10 ? '열혈 부원' : read >= 3 ? '정회원' : '신입'
   const main = Object.entries(state.heroines).find(([, h]) => h.main)?.[0] ?? null
-  return { ...m, rank, booksRead: read, mainHeroineCode: main, bookmarks: 0 }
+  return { ...m, rank, booksRead: read, mainHeroineCode: main, bookmarks: state.bookmarks ?? 0 }
+}
+
+function shopView(): ShopResponse {
+  return {
+    bookmarks: state.bookmarks ?? 0,
+    items: DEMO_SHOP_ITEMS,
+    history: [...(state.bookmarkLogs ?? [])],
+  }
+}
+
+function buyShopItem(itemId: string): BuyResponse {
+  const item = DEMO_SHOP_ITEMS.find((x) => x.id === itemId)
+  if (!item) throw new HttpError(404, 'SHOP_ITEM_NOT_FOUND', '없는 상점 항목이에요.')
+  if (!item.enabled) throw new HttpError(400, 'SHOP_ITEM_DISABLED', '아직 준비 중인 항목이에요.')
+  if (item.price > 0) {
+    if ((state.bookmarks ?? 0) < item.price) {
+      throw new HttpError(400, 'NOT_ENOUGH_BOOKMARKS', '책갈피가 부족해요.')
+    }
+    state.bookmarks -= item.price
+    state.bookmarkLogs = [
+      { id: nextId(), amount: -item.price, reason: `${item.name} 사용`, createdAt: now() },
+      ...(state.bookmarkLogs ?? []),
+    ]
+    save()
+  }
+  return { itemId: item.id, itemName: item.name, spent: item.price, bookmarks: state.bookmarks ?? 0 }
 }
 
 function heroineState(code: string): HeroineState {
@@ -854,6 +896,8 @@ const routes: [string, RegExp, Handler][] = [
     save()
     return undefined
   }],
+  ['GET', /^\/shop$/, () => shopView()],
+  ['POST', /^\/shop\/([\w-]+)\/buy$/, (m) => buyShopItem(m[1])],
   ['GET', /^\/chat\/([\w-]+)\/messages$/, (m) => { requireUnlocked(m[1]); return state.chat[m[1]] ?? [] }],
 ]
 
