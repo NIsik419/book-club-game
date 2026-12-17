@@ -1,3 +1,7 @@
 build
 .gradle
 .idea
+.env
+.env.*
+bin
+*.log

@@ -30,8 +30,8 @@ public class CardCatalog {
             {"너에게 건네는 책", "이 책, 너한테 제일 먼저 주고 싶었어."},
     };
 
-    private static final String CHAERIN_STAND = "/assets/heroines/chaerin/standing.png";
-    private static final String CHAERIN_CG = "/assets/heroines/chaerin/unlock.png";
+    private static final String CHAERIN_STAND = "/assets/heroines/chaerin/standing.webp";
+    private static final String CHAERIN_CG = "/assets/heroines/chaerin/unlock.webp";
 
     private final Map<String, CardDefinition> byCode = new LinkedHashMap<>();
 

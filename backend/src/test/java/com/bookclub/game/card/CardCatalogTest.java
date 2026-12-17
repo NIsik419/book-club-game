@@ -22,8 +22,15 @@ class CardCatalogTest {
         assertThat(sar.code()).isEqualTo("chaerin-5");
         assertThat(sar.rarity()).isEqualTo(CardRarity.SAR);
         assertThat(sar.title()).isEqualTo("마지막 페이지");
-        assertThat(sar.art()).isEqualTo("/assets/heroines/chaerin/unlock.png");
+        assertThat(sar.art()).isEqualTo("/assets/heroines/chaerin/unlock.webp");
         assertThat(catalog.forStage("chaerin", 3).orElseThrow().rarity()).isEqualTo(CardRarity.SR);
+    }
+
+    @Test
+    void 카드_그림_경로는_프론트에_있는_파일() {
+        assertThat(catalog.all()).extracting(CardDefinition::art).filteredOn(java.util.Objects::nonNull)
+                .isNotEmpty()
+                .allSatisfy(art -> assertThat(java.nio.file.Path.of("../frontend/public" + art)).exists());
     }
 
     @Test

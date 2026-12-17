@@ -22,7 +22,30 @@ spring:
         format_sql: true
 
 server:
-  port: 8080
+  port: ${PORT:8080}
+
+management:
+  # /actuator/health 만 공개. 헬스는 "프로세스가 응답하는가"만 본다:
+  # DB·외부 API(카카오, 정보나루, LLM)가 죽었다고 호스팅이 서버를 재시작하면 안 되고,
+  # DB 를 찌르면 잦은 헬스체크 때문에 Neon 같은 무료 DB 가 잠들지 못한다
+  endpoints:
+    access:
+      default: none
+    web:
+      exposure:
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
+      show-components: never
+  health:
+    defaults:
+      enabled: false
+    ping:
+      enabled: true
 
 jwt:
   # 운영에서는 반드시 JWT_SECRET 환경변수로 32바이트 이상 값을 넣을 것

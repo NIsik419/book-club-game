@@ -196,7 +196,7 @@ com.bookclub.game
 - **등급**: 읽은 책 0 신입, 3 정회원, 10 열혈 부원, 20 책벌레, 40 명예 부원 → `RankPolicy`
 - **호감도**: 독후감 한 번에 +2~6 보통(`Δ = 1 + clamp(round(T×F×Q), -1, 5)`), 히로인별 하루 상한 +10, 상한 뒤엔 +1만. 채팅은 하루 첫 대화에만 +1 → `affection/AffectionPolicy`, 설계는 `claude-handoff/.../design-reading-affection-recs.md`
 - **로비 상단 진행 막대**: 합류한 부원 수 / 전체 부원 수
-- **스키마**: `ddl-auto: update`. 구조가 굳으면 Flyway 로 바꾸는 걸 추천
+- **스키마**: `ddl-auto: update` (prod 프로필도 동일). **나중에 Flyway 로 바꿀 것** — `update` 는 컬럼 이름 변경·삭제를 못 하고 이력이 안 남음. 바꿀 때: 운영 스키마를 `V1__baseline.sql` 로 뜨고 `baseline-on-migrate: true`, `ddl-auto: validate`
 - **JWT**: 액세스 토큰만, 유효기간 7일. 리프레시 토큰은 아직 없음
 - **같은 책 두 번 등록**: 409 (ALREADY_READ)
 - **대화 기록**: 최근 20개를 LLM 컨텍스트로, 화면엔 최근 50개
@@ -226,6 +226,10 @@ com.bookclub.game
    뒤의 패턴은 브랜치·미리보기 배포 주소용.
 
 PWA 서비스워커가 예전 빌드를 잡고 있으면 새 배포가 안 보일 수 있어. 그럴 땐 한 번 새로고침하거나 개발자도구 Application → Service Workers 에서 Unregister.
+
+### 무료 호스팅에 올리기
+
+조합 비교, 설정 순서, 환경변수 목록은 [`docs/deploy.md`](docs/deploy.md).
 
 ### 서버
 
