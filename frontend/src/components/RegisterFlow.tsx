@@ -5,6 +5,7 @@ import BookCover from './BookCover'
 import ScoreBar from './ScoreBar'
 import Stars from './Stars'
 import ReflectionStep from './ReflectionStep'
+import ServerWakeNotice from './ServerWakeNotice'
 import UnlockEvent from './UnlockEvent'
 
 export type Step = 'search' | 'rate' | 'result' | 'unlock' | 'reflect'
@@ -102,6 +103,7 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="책 제목이나 작가" autoFocus />
             <button disabled={searching}>{searching ? '…' : '검색'}</button>
           </form>
+          <ServerWakeNotice active={searching} compact />
           <ul className="search-results">
             {results.map((b) => (
               <li key={b.isbn13} className={b.alreadyRead ? 'disabled' : ''}
@@ -143,6 +145,7 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
               )}
               <button className="primary" disabled={saving} onClick={submit}>{saving ? '등록 중…' : '다 읽었어요!'}</button>
             </div>
+            <ServerWakeNotice active={saving} compact />
           </div>
         </div>
       )}

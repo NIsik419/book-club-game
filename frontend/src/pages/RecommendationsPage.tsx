@@ -3,6 +3,7 @@ import { bookApi, recommendApi } from '../api/client'
 import type { RecommendedBook } from '../api/types'
 import BookCover from '../components/BookCover'
 import PageHeader from '../components/PageHeader'
+import ServerWakeNotice from '../components/ServerWakeNotice'
 import { IS_DEMO } from '../demo/demoMode'
 import { UNLOCK_ART } from '../lib/unlockData'
 
@@ -82,7 +83,12 @@ export default function RecommendationsPage() {
           <button className="ghost" onClick={load}>다시 불러오기</button>
         </div>
       )}
-      {books === null && <p className="muted center-text">추천 책 고르는 중…</p>}
+      {books === null && (
+        <div className="center-text">
+          <p className="muted">추천 책 고르는 중…</p>
+          <ServerWakeNotice active compact />
+        </div>
+      )}
 
       {popular.length > 0 && (
         <section className="rec-section">

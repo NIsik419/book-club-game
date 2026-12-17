@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './lib/auth'
+import { wakeServer } from './api/client'
 import { DEMO_BASE, IS_DEMO } from './demo/demoMode'
 import './styles/global.css'
 
@@ -18,6 +19,7 @@ function editMode() {
 }
 
 async function boot() {
+  wakeServer()
   let DemoBadge: ComponentType | null = null
   // /demo 로 들어오면 서버 대신 브라우저 안 가짜 데이터로 돎 (일반 접속 번들에서 mockApi 제외)
   if (IS_DEMO) {

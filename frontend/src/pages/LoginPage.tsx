@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authApi, tokenStore } from '../api/client'
+import ServerWakeNotice from '../components/ServerWakeNotice'
 import { IS_DEMO } from '../demo/demoMode'
 import { nextRouteFor, useAuth } from '../lib/auth'
 
@@ -67,6 +68,7 @@ export default function LoginPage() {
         )}
         {error && <p className="error">{error}</p>}
         <button className="primary" disabled={busy}>{mode === 'login' ? '로그인' : '가입하고 동아리 들어가기'}</button>
+        <ServerWakeNotice active={busy} compact />
       </form>
       <button className="link" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>
         {mode === 'login' ? '처음이에요 → 가입' : '이미 부원이에요 → 로그인'}
