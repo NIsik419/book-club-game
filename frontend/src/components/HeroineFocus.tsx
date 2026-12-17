@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { RigActor } from '../rig/RigActor'
 import { RigStage } from '../rig/RigStage'
-import { RIGGED, loadRig } from '../rig/registry'
+import { RIGGED, hasRig, loadRig } from '../rig/registry'
+import HeroineImage from './HeroineImage'
 
 /** 문장 끝 글자의 모음으로 입 모양 고르기: 아 계열 talk, 오·우·어 계열 o, 이·에·으 계열 i, 그 외 다문 입 */
 const JUNG_TALK = new Set([0, 1, 2, 3, 9, 10, 14, 15])
@@ -31,26 +32,36 @@ interface Props {
   name: string
   title?: string | null
   greeting?: string | null
+  /** 라이브 리그가 없는 부원이거나 리그 로드 실패 시 사용할 표정 */
+  expr?: string | null
   onChat: () => void
   onClose: () => void
 }
 
 /**
- * 로비에서 리그가 있는 부원을 누르면 뜨는 확대 화면.
- * 뒤는 흐리게, 가운데에 풀 리그(머리카락 흔들림, 시선 따라오기, 말할 때 입).
- * 부원을 한 번 더 누르면 포즈가 바뀌고 그 포즈 대사를 말함.
+ * 로비에서 부원을 누르면 뜨는 확대 화면.
+ * 라이브 리그가 있으면 풀 리그(머리카락 흔들림, 시선 따라오기, 말할 때 입)를 쓰고,
+ * 리그가 없거나 로드에 실패하면 공용 표정 폴백(HeroineImage)으로 스탠딩을 표시함.
  */
-export default function HeroineFocus({ code, name, title, greeting, onChat, onClose }: Props) {
+export default function HeroineFocus({ code, name, title, greeting, expr, onChat, onClose }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<HTMLDivElement>(null)
   const actorRef = useRef<RigActor | null>(null)
-  const [ready, setReady] = useState(false)
+  const rigged = hasRig(code)
+  const [rigFailed, setRigFailed] = useState(false)
+  const [ready, setReady] = useState(!rigged)
   const [line, setLine] = useState(greeting ?? '')
   const [shown, setShown] = useState('')
   const poseLines = RIGGED[code]?.poseLines ?? {}
+  const useStatic = !rigged || rigFailed
 
-  // 무대 + 풀 리그
+  // 무대 + 풀 리그 (리그가 있는 부원만)
   useEffect(() => {
+    if (!rigged) {
+      setReady(true)
+      return
+    }
+    setRigFailed(false)
     const host = hostRef.current
     const anchor = anchorRef.current
     if (!host || !anchor) return
@@ -64,13 +75,17 @@ export default function HeroineFocus({ code, name, title, greeting, onChat, onCl
         stage.add(code, actor, anchor, { minTop: 0.06 })
         setReady(true)
       })
-      .catch((err) => console.warn('[rig] 확대 리그를 못 불러옴', err))
+      .catch(() => {
+        if (!alive) return
+        setRigFailed(true)
+        setReady(true)
+      })
     return () => {
       alive = false
       actorRef.current = null
       stage.destroy()
     }
-  }, [code])
+  }, [code, rigged])
 
   // 대사를 한 글자씩, 그동안 입이 움직임
   useEffect(() => {
@@ -122,8 +137,10 @@ export default function HeroineFocus({ code, name, title, greeting, onChat, onCl
     <div className="focus-overlay" role="dialog" aria-label={`${name} 크게 보기`}>
       <button className="focus-backdrop" onClick={onClose} aria-label="닫기" />
       <div ref={hostRef} className="focus-stage">
-        <div ref={anchorRef} className="focus-anchor" />
-        <button className="focus-hit" onClick={switchPose} aria-label={`${name} 포즈 바꾸기`} />
+        <div ref={anchorRef} className="focus-anchor">
+          {useStatic && <HeroineImage code={code} expr={expr} className="focus-art" alt={name} />}
+        </div>
+        {!useStatic && <button className="focus-hit" onClick={switchPose} aria-label={`${name} 포즈 바꾸기`} />}
       </div>
       {!ready && <div className="focus-loading">불러오는 중…</div>}
       <div className="focus-card">

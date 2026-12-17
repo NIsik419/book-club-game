@@ -6,7 +6,7 @@ import {
   fillText, isChoice, poseFor, shortName,
   type Scene, type ScriptChoice, type ScriptLine, type ScriptSay, type ScriptVars,
 } from '../lib/script'
-import { artCacheKey, failedArtUrls, heroineArtCandidates, resolvedArtCache } from './HeroineImage'
+import { useHeroineArt } from './HeroineImage'
 
 interface Props {
   scene: Scene
@@ -62,7 +62,7 @@ export default function StoryPlayer({ scene, vars, names, showHook = true, onFin
     }
     return { artCode, expr }
   }, [seq, index, scene.heroine])
-  const artSrc = useArt(artCode, poseFor(expr))
+  const artSrc = useHeroineArt(artCode, poseFor(expr))
 
   useEffect(() => {
     setShown(0)
@@ -191,42 +191,4 @@ function useHeroineNames(): Record<string, string | null> {
     return () => { alive = false }
   }, [])
   return names
-}
-
-/**
- * 표정 그림 주소. standing_{expr}.webp → .png → .svg → standing.webp → .png → .svg 순서로 먼저 불러 보고,
- * 찾을 때까지는 앞 그림을 그대로 둬서 표정 바뀔 때 깜빡이지 않게 함.
- * HeroineImage 와 같은 캐시(resolvedArtCache / failedArtUrls)를 공유함.
- */
-function useArt(code: string, pose: string): string | null {
-  const key = artCacheKey(code, pose)
-  const [src, setSrc] = useState<string | null>(() => resolvedArtCache.get(key) ?? null)
-  useEffect(() => {
-    const cached = resolvedArtCache.get(key)
-    if (cached) {
-      setSrc(cached)
-      return
-    }
-    let alive = true
-    const list = heroineArtCandidates(code, pose)
-    const tryAt = (i: number) => {
-      let idx = i
-      while (idx < list.length && failedArtUrls.has(list[idx])) idx++
-      if (idx >= list.length) return
-      const url = list[idx]
-      const img = new Image()
-      img.onload = () => {
-        resolvedArtCache.set(key, url)
-        if (alive) setSrc(url)
-      }
-      img.onerror = () => {
-        failedArtUrls.add(url)
-        tryAt(idx + 1)
-      }
-      img.src = url
-    }
-    tryAt(0)
-    return () => { alive = false }
-  }, [key, code, pose])
-  return src
 }

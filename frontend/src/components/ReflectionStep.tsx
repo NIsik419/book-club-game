@@ -19,10 +19,6 @@ interface Props {
   onDone: (result: ChooseResponse | null) => void
 }
 
-/** 표정 중 따로 그림이 있을 수 있는 것만 포즈로 씀 (없으면 standing 으로 내려감) */
-const poseFor = (expr: string | undefined) =>
-  expr === 'excited' || expr === 'tired' ? `standing_${expr}` : 'standing'
-
 /**
  * 독후감 → 부원 답장 → 선택지 3개 → 호감도.
  * 독후감은 2~3줄(20~300자). 건너뛰면 "그 책 어땠어?" 기본 선택지가 나오고 기본 점수만 받음.
@@ -113,7 +109,7 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
   return (
     <div className="reflect">
       <div className="reflect-stage">
-        <HeroineImage code={code} pose={poseFor(current?.expr)} className={`reflect-art expr-${current?.expr ?? 'normal'}`} alt={name} />
+        <HeroineImage code={code} expr={current?.expr} className={`reflect-art expr-${current?.expr ?? 'normal'}`} alt={name} />
       </div>
 
       <div className="reflect-talk">

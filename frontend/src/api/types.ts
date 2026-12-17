@@ -114,6 +114,8 @@ export interface ChatMessage {
   role: 'USER' | 'HEROINE'
   content: string
   createdAt: string
+  /** 선택적 표정 (서버/데모가 내려주면 standing_<expr> 로 매핑, 없으면 standing 폴백) */
+  expr?: Expr | string
 }
 
 export interface RecommendationCard {

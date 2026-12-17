@@ -60,6 +60,12 @@ Jimin 이 "로비가 이상해 보인다"고 해서 원인 3가지를 순서대�
 - 검증 완료: `origin/main`(PR #5) 병합 → `npm run build` 통과(`809ms`, precache 466 KiB) → `/demo/lobby`, `/demo/library`, `/demo/members` 브라우저 확인 완료(`1280×800`, `844×390`, `390×844`, 콘솔 에러 0건, 404 0건).
   - 브라우저 확인 중 잡은 2건 수정 완료: 세로(`390×844`) `lobby.membersDock` 말풍선 겹침(왼쪽 하단 `calc(100% - 80px)` 이동), 데스크탑(`1280×800`) 채린 클릭 시 상단바 32px 포커스 스크롤 밀림(`overflow: clip` 적용).
 
+## 6. 캐시 헤더 · 공용 표정 폴백 · 문서 정리 (`antigravity/lobby-redesign` 추가 작업)
+- **Task 1 (Cloudflare `_headers`)**: `frontend/public/_headers` 의 `/assets/*` 1년 immutable 규칙을 해시된 Vite 빌드 결과물(`/assets/*.js`, `/assets/*.css`)로만 한정하고, 이름이 고정된 아트 파일(`/assets/heroines/*`, `/assets/backgrounds/*`, `/assets/icons/*`, `/*.webp`)은 1일(`public, max-age=86400`), `/index.html` 과 `/` 는 `no-cache` 로 분리해 규칙이 겹치지 않게 수정.
+- **Task 3 (공용 표정 아트 폴백)**: `HeroineImage.tsx` 에 `poseForExpression`·`useHeroineArt` 와 `expr` prop 을 추가하고 `lib/script.ts` 의 `poseFor` 가 이를 위임하도록 단일화. `StoryPlayer`, `ReflectionStep`, `ChatRoomPage`, `HeroineFocus`, `LobbyPage` 전체에서 공용 `resolvedArtCache`·`failedArtUrls` 로 `standing_<expr>` → `standing` 무스팸·무재시도 폴백 적용.
+- **잔여 문서 정리**: `README.md` 에서 삭제된 `lobbySlots.ts` 언급을 `layout.json` (`?edit=1`) 기준으로 교체 (`global.css` 는 이미 정리됨).
+- **검증**: `npm run build` 통과(`842ms`), `/demo` 에서 `otaku`(`standing_excited.webp`/`standing_tired.webp`/폴백)와 `seoha`(`standing.webp` 폴백)를 `844×390`, `1280×800`, `390×844` 로 확인(콘솔 에러 0건).
+
 ## 남은 일
 - 로비 개편(`antigravity/lobby-redesign`) main 병합 여부는 Jimin 이 정함.
 - 추천 화면이 느리거나 안 뜨는 건 PR #5(`claude2/backend-perf`)에서 백엔드 개선됨(실환경에서 확인 필요).

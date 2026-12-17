@@ -113,7 +113,7 @@ export default function LobbyPage() {
                   className={`lobby-member main scene-stand ${mainLive && liveReady[main.code] ? 'live' : ''}`}
                   onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}
                   aria-label={mainLive ? `${main.name} 크게 보기` : `${main.name}와 대화하기`}>
-            {!mainLive && <HeroineImage code={main.code} pose={main.code === 'otaku' ? 'standing_tired' : 'standing'} />}
+            {!mainLive && <HeroineImage code={main.code} expr={main.code === 'otaku' ? 'tired' : 'normal'} />}
           </button>
           <button className="lobby-bubble scene-bubble" {...place('lobby.bubble')} onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}>
             <small>{main.name}{main.title ? ` · ${main.title}` : ''}</small>
@@ -158,6 +158,7 @@ export default function LobbyPage() {
       {focused && (
         <Suspense fallback={null}>
           <HeroineFocus code={focused.code} name={focused.name ?? ''} title={focused.title} greeting={focused.greeting}
+                        expr={focused.code === 'otaku' ? 'tired' : 'normal'}
                         onChat={() => navigate(`/chat/${focused.code}`)} onClose={() => setFocus(null)} />
         </Suspense>
       )}

@@ -10,6 +10,7 @@ interface Item {
   key: string
   role: 'USER' | 'HEROINE'
   content: string
+  expr?: string
   card?: RecommendationCard
 }
 
@@ -26,7 +27,7 @@ export default function ChatRoomPage() {
   useEffect(() => {
     heroineApi.detail(code).then((d) => setHeroine(d.state))
     chatApi.history(code).then((msgs: ChatMessage[]) =>
-      setItems(msgs.map((m) => ({ key: `m${m.id}`, role: m.role, content: m.content }))))
+      setItems(msgs.map((m) => ({ key: `m${m.id}`, role: m.role, content: m.content, expr: m.expr }))))
   }, [code])
 
   useEffect(() => {
@@ -47,7 +48,7 @@ export default function ChatRoomPage() {
     await chatApi.send(code, text, {
       onChunk: (chunk) => patch((it) => ({ ...it, content: it.content + chunk })),
       onRecommendation: (card) => patch((it) => ({ ...it, card })),
-      onDone: (msg) => patch((it) => ({ ...it, content: msg.content })),
+      onDone: (msg) => patch((it) => ({ ...it, content: msg.content, expr: msg.expr ?? it.expr })),
       onError: (msg) => patch((it) => ({ ...it, content: `(${msg})` })),
     }).catch(() => patch((it) => ({ ...it, content: '(연결이 끊겼어요)' })))
     setStreaming(false)
@@ -61,10 +62,13 @@ export default function ChatRoomPage() {
     }
   }
 
+  const lastHeroine = [...items].reverse().find((it) => it.role === 'HEROINE')
+  const chatExpr = lastHeroine?.expr ?? (lastHeroine?.card ? 'smile' : code === 'otaku' ? 'excited' : 'normal')
+
   return (
     <div className="page chat-room">
       <PageHeader title={heroine?.name ?? '대화'} back />
-      <div className="chat-art"><HeroineImage code={code} pose={code === 'otaku' ? 'standing_excited' : 'standing'} /></div>
+      <div className="chat-art"><HeroineImage code={code} expr={chatExpr} alt={heroine?.name ?? ''} /></div>
       <div className="chat-log">
         {items.map((it) => (
           <div key={it.key} className={`bubble ${it.role === 'USER' ? 'me' : 'her'}`}>
