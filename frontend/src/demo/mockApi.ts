@@ -277,7 +277,22 @@ export function resetDemo() {
 // ---- 응답 만들기
 
 class HttpError extends Error {
-  constructor(public status: number, public code: string, message: string) { super(message) }
+  constructor(public status: number, public code: string, message: string, public retryAfterSec?: number) { super(message) }
+}
+
+const recentDemoChats: number[] = []
+function checkDemoRateLimit(text: string): Response | null {
+  const nowMs = Date.now()
+  while (recentDemoChats.length > 0 && nowMs - recentDemoChats[0] > 10_000) recentDemoChats.shift()
+  if (text.includes('429') || recentDemoChats.length >= 3) {
+    return json(429, {
+      code: 'LLM_BUSY',
+      retryAfterSec: 5,
+      message: '지금 부원들이 다른 책 얘기로 바빠요. 잠시 뒤 다시 말해 줘요.',
+    })
+  }
+  recentDemoChats.push(nowMs)
+  return null
 }
 
 function meView(): Me {
@@ -842,6 +857,16 @@ const routes: [string, RegExp, Handler][] = [
     save()
     return meView()
   }],
+  ['PATCH', /^\/me\/nickname$/, (_m, body) => {
+    meView()
+    const trimmed = typeof body?.nickname === 'string' ? body.nickname.trim() : ''
+    if (trimmed.length < 2 || trimmed.length > 12) {
+      throw new HttpError(400, 'INVALID_NICKNAME', '닉네임은 2~12자로 적어 줘요.')
+    }
+    state.me!.nickname = trimmed
+    save()
+    return meView()
+  }],
   ['GET', /^\/books\/search$/, (_m, _b, url) => search(url.searchParams.get('q') ?? '')],
   ['POST', /^\/books$/, (_m, body) => register(body)],
   ['POST', /^\/books\/want$/, (_m, body) => wantToRead(body)],
@@ -914,7 +939,11 @@ async function handle(url: URL, method: string, rawBody: unknown): Promise<Respo
   }
   try {
     const chat = path.match(/^\/chat\/([\w-]+)\/messages$/)
-    if (chat && method === 'POST') return chatStream(chat[1], body?.content ?? '')
+    if (chat && method === 'POST') {
+      const limited = checkDemoRateLimit(String(body?.content ?? ''))
+      if (limited) return limited
+      return chatStream(chat[1], body?.content ?? '')
+    }
     for (const [m, re, fn] of routes) {
       if (m !== method) continue
       const match = path.match(re)
@@ -922,7 +951,13 @@ async function handle(url: URL, method: string, rawBody: unknown): Promise<Respo
     }
     return json(404, { code: 'NOT_FOUND', message: '데모에서는 아직 없는 기능이에요.' })
   } catch (e) {
-    if (e instanceof HttpError) return json(e.status, { code: e.code, message: e.message })
+    if (e instanceof HttpError) {
+      return json(e.status, {
+        code: e.code,
+        message: e.message,
+        ...(e.retryAfterSec != null ? { retryAfterSec: e.retryAfterSec } : {}),
+      })
+    }
     return json(500, { code: 'DEMO_ERROR', message: (e as Error).message })
   }
 }

@@ -53,4 +53,8 @@ public class User extends BaseTimeEntity {
     public void addBookmarks(int amount) {
         if (amount > 0) this.bookmarks += amount;
     }
+
+    public void updateNickname(String nickname) {
+        this.nickname = nickname;
+    }
 }

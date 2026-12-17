@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { heroineApi, reflectionApi } from '../api/client'
+import { ApiError, heroineApi, reflectionApi } from '../api/client'
 import type { ChooseResponse, HeroineState, ReflectionResponse, ReplyLine } from '../api/types'
 import { josa } from '../lib/unlockData'
 import HeroineImage from './HeroineImage'
+import { useCooldown } from './RateLimitToast'
 
 const MIN_LENGTH = 20
 const MAX_LENGTH = 300
@@ -34,6 +35,7 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
   const [error, setError] = useState<string | null>(null)
   const [skipping, setSkipping] = useState(false)
   const [textOverflow, setTextOverflow] = useState(false)
+  const { cooldown, startCooldown } = useCooldown()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -66,6 +68,9 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
       setLineIdx(0)
       setPhase('reply')
     } catch (err) {
+      if (err instanceof ApiError && err.status === 429) {
+        startCooldown(err.retryAfterSec ?? 10)
+      }
       setError((err as Error).message)
       // 길이 같은 건 고쳐서 다시 보내게, 이미 보낸 책이면 끝내기만
       setPhase((err as { code?: string }).code === 'REFLECTION_EXISTS' ? 'error' : 'write')
@@ -135,8 +140,10 @@ export default function ReflectionStep({ userBookId, bookTitle, genreCode, resum
               </span>
             </div>
             <div className="row">
-              <button className="ghost" disabled={skipping} onClick={() => send(true)}>건너뛰기</button>
-              <button className="primary" disabled={skipping || length < MIN_LENGTH} onClick={() => send(false)}>보내기</button>
+              <button className="ghost" disabled={skipping || cooldown > 0} onClick={() => send(true)}>건너뛰기</button>
+              <button className="primary" disabled={skipping || cooldown > 0 || length < MIN_LENGTH} onClick={() => send(false)}>
+                {cooldown > 0 ? `${cooldown}초 뒤` : '보내기'}
+              </button>
             </div>
           </div>
         )}
