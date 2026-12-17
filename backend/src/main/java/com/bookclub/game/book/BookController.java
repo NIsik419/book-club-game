@@ -17,10 +17,12 @@ public class BookController {
 
     private final BookService bookService;
 
-    /** 책 검색 (알라딘) */
+    /** 책 검색 (카카오/스텁, 1-based page, max 50) */
     @GetMapping("/search")
-    public List<BookSearchItem> search(@AuthenticationPrincipal AuthUser authUser, @RequestParam("q") String query) {
-        return bookService.search(authUser.id(), query);
+    public BookSearchResponse search(@AuthenticationPrincipal AuthUser authUser,
+                                     @RequestParam("q") String query,
+                                     @RequestParam(defaultValue = "1") int page) {
+        return bookService.search(authUser.id(), query, page);
     }
 
     /** 책 등록 (읽음 + 점수 + 해금) */

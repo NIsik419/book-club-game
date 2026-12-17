@@ -27,6 +27,10 @@ public final class BookDtos {
         }
     }
 
+    /** 책 검색 페이지 응답 */
+    public record BookSearchResponse(List<BookSearchItem> items, int page, boolean isEnd) {
+    }
+
     public record RegisterBookRequest(
             @NotBlank String isbn13,
             @NotNull @Min(1) @Max(5) Integer rating,

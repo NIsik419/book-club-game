@@ -37,6 +37,19 @@ class KakaoBookClientTest {
     }
 
     @Test
+    void 카카오_meta_is_end와_페이지_상한을_반영한다() throws Exception {
+        String moreJson = SAMPLE.replace("\"total_count\":3", "\"total_count\":40,\"is_end\":false");
+        BookSearchClient.BookSearchPage p1 = KakaoBookClient.parsePage(new ObjectMapper().readTree(moreJson), 1);
+        assertThat(p1.page()).isEqualTo(1);
+        assertThat(p1.isEnd()).isFalse();
+        assertThat(p1.items()).hasSize(2);
+
+        BookSearchClient.BookSearchPage p50 = KakaoBookClient.parsePage(new ObjectMapper().readTree(moreJson), 99);
+        assertThat(p50.page()).isEqualTo(50);
+        assertThat(p50.isEnd()).isTrue();
+    }
+
+    @Test
     void 키가_없으면_기동을_거부한다() {
         assertThatThrownBy(() -> new KakaoBookClient("http://localhost:1", " "))
                 .isInstanceOf(IllegalStateException.class)

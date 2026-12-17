@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { bookApi } from '../api/client'
 import type { BookSearchItem, RegisterBookResponse, UserBook } from '../api/types'
 import BookCover from './BookCover'
@@ -40,6 +40,11 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<BookSearchItem[]>([])
   const [searching, setSearching] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [page, setPage] = useState(1)
+  const [isEnd, setIsEnd] = useState(true)
+  const activeQueryRef = useRef('')
+  const searchSeqRef = useRef(0)
   const [book, setBook] = useState<BookSearchItem | null>(initialBook ?? null)
   const [rating, setRating] = useState(4)
   const [review, setReview] = useState('')
@@ -47,18 +52,50 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const search = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!query.trim()) return
-    setSearching(true)
+  const runSearch = async (q: string, nextPage: number, append: boolean) => {
+    const seq = ++searchSeqRef.current
+    if (append) setLoadingMore(true)
+    else setSearching(true)
     setError(null)
     try {
-      setResults(await bookApi.search(query.trim()))
+      const res = await bookApi.search(q, nextPage)
+      if (seq !== searchSeqRef.current) return
+      setPage(res.page)
+      setIsEnd(res.isEnd)
+      if (append) {
+        setResults((prev) => {
+          const seen = new Set(prev.map((b) => b.isbn13))
+          const fresh = res.items.filter((b) => !seen.has(b.isbn13))
+          return [...prev, ...fresh]
+        })
+      } else {
+        setResults(res.items)
+      }
     } catch (err) {
+      if (seq !== searchSeqRef.current) return
       setError((err as Error).message)
     } finally {
-      setSearching(false)
+      if (seq === searchSeqRef.current) {
+        setSearching(false)
+        setLoadingMore(false)
+      }
     }
+  }
+
+  const search = async (e: FormEvent) => {
+    e.preventDefault()
+    const q = query.trim()
+    if (!q) return
+    activeQueryRef.current = q
+    setPage(1)
+    setIsEnd(true)
+    await runSearch(q, 1, false)
+  }
+
+  const loadMore = async () => {
+    const q = activeQueryRef.current
+    if (!q || isEnd || searching || loadingMore) return
+    await runSearch(q, page + 1, true)
   }
 
   const submit = async () => {
@@ -101,9 +138,9 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
         <>
           <form className="search-form" onSubmit={search}>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="책 제목이나 작가" autoFocus />
-            <button disabled={searching}>{searching ? '…' : '검색'}</button>
+            <button disabled={searching}>{searching ? <span className="btn-spinner" aria-label="검색 중" /> : '검색'}</button>
           </form>
-          <ServerWakeNotice active={searching} compact />
+          <ServerWakeNotice active={searching || loadingMore} compact />
           <ul className="search-results">
             {results.map((b) => (
               <li key={b.isbn13} className={b.alreadyRead ? 'disabled' : ''}
@@ -118,8 +155,15 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
               </li>
             ))}
           </ul>
+          {!isEnd && results.length > 0 && (
+            <div className="search-more">
+              <button type="button" className="ghost search-more-btn" disabled={loadingMore} onClick={() => void loadMore()}>
+                {loadingMore ? <><span className="btn-spinner" aria-hidden /> 불러오는 중…</> : '더 보기'}
+              </button>
+            </div>
+          )}
           {!searching && results.length === 0 && (
-            <p className="muted center-text">스텁 모드라면 "추리", "삼체", "에세이" 같은 검색어로 해 봐요.</p>
+            <p className="muted center-text">스텁 모드라면 "추리", "소설", "삼체", "에세이" 같은 검색어로 해 봐요.</p>
           )}
         </>
       )}

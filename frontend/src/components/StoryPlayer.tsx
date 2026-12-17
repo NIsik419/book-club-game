@@ -152,7 +152,7 @@ function HookCard({ hook, recommender, onDone }: {
     setState('saving')
     setMsg('')
     try {
-      const results = await bookApi.search(hook.query)
+      const { items: results } = await bookApi.search(hook.query)
       const norm = (s: string) => s.replace(/\s+/g, '')
       const hit = results.find((b) => norm(b.title).includes(norm(hook.title))) ?? results[0]
       if (!hit) throw new Error('책을 못 찾았어요. 나중에 서재에서 검색해 담아 줘요.')
