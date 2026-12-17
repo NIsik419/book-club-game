@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage'
 import SplashPage from './pages/SplashPage'
 
 const BookDetailPage = lazy(() => import('./pages/BookDetailPage'))
+const BookmarkShopPage = lazy(() => import('./pages/BookmarkShopPage'))
 const CardCollectionPage = lazy(() => import('./pages/CardCollectionPage'))
 const ChatListPage = lazy(() => import('./pages/ChatListPage'))
 const ChatRoomPage = lazy(() => import('./pages/ChatRoomPage'))
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/library" element={<Lazy><LibraryPage /></Lazy>} />
           <Route path="/library/:id" element={<Lazy><BookDetailPage /></Lazy>} />
           <Route path="/recommendations" element={<Lazy><RecommendationsPage /></Lazy>} />
+          <Route path="/bookmarks" element={<Lazy><BookmarkShopPage /></Lazy>} />
           <Route path="/register" element={<Lazy><RegisterPage /></Lazy>} />
           <Route path="/members" element={<Lazy><MembersPage /></Lazy>} />
           <Route path="/members/:code" element={<Lazy><HeroineProfilePage /></Lazy>} />
