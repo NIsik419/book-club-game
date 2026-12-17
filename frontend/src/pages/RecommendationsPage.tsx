@@ -6,6 +6,7 @@ import PageHeader from '../components/PageHeader'
 import ServerWakeNotice from '../components/ServerWakeNotice'
 import { IS_DEMO } from '../demo/demoMode'
 import { UNLOCK_ART } from '../lib/unlockData'
+import { useDelayedLoading } from '../lib/useDelayedLoading'
 
 const GENRE_COLOR: Record<string, string> = {
   LITERATURE: UNLOCK_ART.seoha.color,
@@ -73,6 +74,7 @@ export default function RecommendationsPage() {
 
   const popular = (books ?? []).filter((b) => b.slot === 'POPULAR')
   const taste = (books ?? []).filter((b) => b.slot !== 'POPULAR')
+  const showLoading = useDelayedLoading(books === null)
 
   return (
     <div className={`page recommendations ${IS_DEMO ? 'is-demo' : ''}`}>
@@ -83,7 +85,7 @@ export default function RecommendationsPage() {
           <button className="ghost" onClick={load}>다시 불러오기</button>
         </div>
       )}
-      {books === null && (
+      {books === null && showLoading && (
         <div className="center-text">
           <p className="muted">추천 책 고르는 중…</p>
           <ServerWakeNotice active compact />
@@ -164,11 +166,11 @@ function RecBookItem({
         </span>
         {book.reason && <p className="rec-book-reason">{book.reason}</p>}
         <button
-          className={isAdded ? 'ghost rec-add-btn' : 'primary rec-add-btn'}
+          className={isAdded ? 'rec-add-btn is-added' : 'primary rec-add-btn'}
           disabled={isAdded || isSaving}
           onClick={() => onAdd(book)}
         >
-          {isAdded ? '읽을 책에 담음' : isSaving ? '담는 중…' : '읽을 책에 담기'}
+          {isAdded ? '✓ 읽을 책에 담음' : isSaving ? '담는 중…' : '읽을 책에 담기'}
         </button>
       </div>
     </li>

@@ -3,10 +3,12 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { bookApi, reflectionApi } from '../api/client'
 import type { BookSearchItem, ReadingLogResponse, ReadingLogSummary, ReflectionDetail, UserBook } from '../api/types'
 import BookCover from '../components/BookCover'
+import { BookmarkIcon } from '../components/NavIcons'
 import PageHeader from '../components/PageHeader'
 import ReflectionStep from '../components/ReflectionStep'
 import Stars from '../components/Stars'
 import { useAuth } from '../lib/auth'
+import { useDelayedLoading } from '../lib/useDelayedLoading'
 
 export default function BookDetailPage() {
   const { id } = useParams()
@@ -42,11 +44,13 @@ export default function BookDetailPage() {
     return () => { alive = false }
   }, [id, retryTick])
 
+  const showLoading = useDelayedLoading(loading)
+
   if (loading) {
     return (
       <div className="page">
         <PageHeader title="책" back fallback="/library" />
-        <p className="muted center-text">불러오는 중…</p>
+        {showLoading && <p className="muted center-text">불러오는 중…</p>}
       </div>
     )
   }
@@ -163,18 +167,22 @@ function ReadingLogBox({ userBookId }: { userBookId: number }) {
   }
 
   const loading = summary === null
+  const showLogLoading = useDelayedLoading(loading)
   const done = summary?.loggedToday || result != null
   return (
     <section className="reading-log">
       <div className="reading-log-head">
         <h3>읽는 중{summary && summary.logDays > 0 ? ` · ${summary.logDays}일째` : ''}</h3>
         {me?.bookmarks != null && (
-          <span className="bookmark-pill" title="모은 책갈피">🔖 책갈피 {me.bookmarks}</span>
+          <span className="bookmark-pill" title="모은 책갈피">
+            <BookmarkIcon />
+            <span>책갈피 {me.bookmarks}</span>
+          </span>
         )}
       </div>
       {error && <p className="error">{error}</p>}
       {loading ? (
-        <p className="muted">불러오는 중…</p>
+        showLogLoading ? <p className="muted">불러오는 중…</p> : null
       ) : !done ? (
         <>
           <input value={memo} maxLength={100} placeholder="한 줄 메모 (5자 이상이면 호감도 +1 더)" onChange={(e) => setMemo(e.target.value)} />

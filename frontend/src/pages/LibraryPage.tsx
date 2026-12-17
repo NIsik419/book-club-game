@@ -6,6 +6,7 @@ import type { HeroineState, UserBook, UserBookStatus } from '../api/types'
 import BookCover from '../components/BookCover'
 import PageHeader from '../components/PageHeader'
 import { IS_DEMO } from '../demo/demoMode'
+import { useDelayedLoading } from '../lib/useDelayedLoading'
 
 const LibraryShelf3D = lazy(() => import('../components/LibraryShelf3D'))
 
@@ -277,6 +278,7 @@ function Library2DView({
   onOpenRecommendations: () => void
   onSwitchTo3D: () => void
 }) {
+  const showLoading = useDelayedLoading(books === null)
   return (
     <div className="page">
       <div className="library-2d-head">
@@ -292,7 +294,7 @@ function Library2DView({
         <button className={tab === 'READ' ? 'active' : ''} onClick={() => onTabChange('READ')}>읽은 책</button>
         <button className={tab === 'WANT_TO_READ' ? 'active' : ''} onClick={() => onTabChange('WANT_TO_READ')}>읽을 책</button>
       </div>
-      {books === null && <p className="muted center-text">불러오는 중…</p>}
+      {books === null && showLoading && <p className="muted center-text">불러오는 중…</p>}
       {books?.length === 0 && (
         <p className="muted center-text">{tab === 'READ' ? '아직 등록한 책이 없어요.' : '부원들에게 추천을 받아 봐요.'}</p>
       )}

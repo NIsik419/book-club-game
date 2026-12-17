@@ -51,7 +51,7 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .shell-main:has(.library-3d) { padding-bottom: 0; overflow: hidden; }
 .lobby .toast { bottom: calc(24px + var(--nav-cover)); }
 .bottom-nav { display: flex; justify-content: space-around; align-items: center; height: 64px; background: var(--ui); border-top: 1px solid rgba(122, 79, 51, 0.14); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 20px -12px rgba(0,0,0,.35); padding: 0 8px env(safe-area-inset-bottom); position: relative; z-index: 6; }
-.nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 52px; padding: 5px 8px; border-radius: 12px; text-decoration: none; color: var(--muted); transition: color .15s, background .15s, transform .15s; }
+.nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 52px; padding: 5px 8px; border-radius: 12px; text-decoration: none; color: #664937; transition: color .15s, background .15s, transform .15s; }
 .nav-item .nav-ic { width: 20px; height: 20px; flex: none; }
 .nav-item span { font-size: 11px; line-height: 1; letter-spacing: -.01em; }
 .nav-item.active { color: var(--wood-dark); font-weight: 700; background: rgba(122, 79, 51, 0.12); }
@@ -97,6 +97,8 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .page-header { display: flex; align-items: center; gap: 8px; height: 52px; }
 .page-header h1 { font-size: 18px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .icon-btn { border: none; background: none; font-size: 22px; padding: 4px 8px; }
+.back-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; color: var(--ink); flex: none; transition: background .15s; }
+.back-btn:hover { background: rgba(122, 79, 51, 0.1); }
 
 /* 스플래시 / 로그인 */
 .splash, .login { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
@@ -705,7 +707,7 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 .reading-log { width: 100%; display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px 12px; border-radius: var(--radius); background: rgba(0,0,0,.04); text-align: left; }
 .reading-log-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .reading-log h3 { margin: 0; font-size: 14px; }
-.bookmark-pill { font-size: 12px; color: var(--wood); background: #efe1cd; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.bookmark-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--wood); background: #efe1cd; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .reading-log input { width: 100%; }
 .reading-log-memo { margin: 0; font-size: 13px; }
 .reading-log-memo span { color: var(--accent); margin-right: 4px; }
@@ -902,3 +904,57 @@ blockquote { margin: 8px 0; padding: 8px 12px; background: var(--paper); border-
 .rec-genre-tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--gc, var(--accent)); display: inline-block; flex: none; }
 .rec-book-reason { margin: 2px 0 4px; font-size: 12px; color: var(--muted); line-height: 1.35; }
 .rec-add-btn { margin-top: auto; padding: 5px 10px; font-size: 12px; }
+.rec-add-btn.is-added { background: rgba(54, 166, 118, 0.15); border-color: rgba(36, 120, 80, 0.42); color: #1f6b47; font-weight: 700; opacity: 1; cursor: default; }
+
+/* 한글 안내 문구 단어 단위 줄바꿈 + 은은한 커스텀 스크롤바 */
+.guide-bubble,
+.description,
+.book-hint,
+.shop-explain,
+.shop-empty,
+.shop-item-info p,
+.soft-fallback-card p,
+.demo-menu p,
+.story-text,
+.lobby-bubble,
+.reflect-bubble,
+.rec-book-reason,
+.settings-credits,
+.muted {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.shell-main,
+.chat-log,
+.shop-panel,
+.book-page-inner {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(122, 79, 51, 0.3) transparent;
+}
+.shell-main::-webkit-scrollbar,
+.chat-log::-webkit-scrollbar,
+.shop-panel::-webkit-scrollbar,
+.book-page-inner::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.shell-main::-webkit-scrollbar-track,
+.chat-log::-webkit-scrollbar-track,
+.shop-panel::-webkit-scrollbar-track,
+.book-page-inner::-webkit-scrollbar-track {
+  background: transparent;
+}
+.shell-main::-webkit-scrollbar-thumb,
+.chat-log::-webkit-scrollbar-thumb,
+.shop-panel::-webkit-scrollbar-thumb,
+.book-page-inner::-webkit-scrollbar-thumb {
+  background: rgba(122, 79, 51, 0.28);
+  border-radius: 999px;
+}
+.shell-main::-webkit-scrollbar-thumb:hover,
+.chat-log::-webkit-scrollbar-thumb:hover,
+.shop-panel::-webkit-scrollbar-thumb:hover,
+.book-page-inner::-webkit-scrollbar-thumb:hover {
+  background: rgba(122, 79, 51, 0.48);
+}

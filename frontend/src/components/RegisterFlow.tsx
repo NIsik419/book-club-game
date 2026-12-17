@@ -170,7 +170,7 @@ export default function RegisterFlow({ initialBook, guide, onStepChange, onWantT
             </div>
           )}
           {!searching && results.length === 0 && (
-            <p className="muted center-text">스텁 모드라면 "추리", "소설", "삼체", "에세이" 같은 검색어로 해 봐요.</p>
+            <p className="muted center-text">"추리", "소설", "삼체", "에세이" 같은 제목이나 장르로 찾아봐요.</p>
           )}
         </>
       )}

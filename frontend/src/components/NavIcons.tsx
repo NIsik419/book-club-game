@@ -89,3 +89,30 @@ export function SettingsIcon(props: IconProps) {
     </svg>
   )
 }
+
+export function BackIcon(props: IconProps) {
+  return (
+    <svg {...base} width={20} height={20} strokeWidth={2.1} {...props}>
+      <path d="M15 5.5 8.5 12 15 18.5" />
+    </svg>
+  )
+}
+
+export function CardsIcon(props: IconProps) {
+  return (
+    <svg {...base} width={18} height={18} {...props}>
+      <rect x="7" y="4" width="12" height="16" rx="2" />
+      <path d="M5 7.5 4.2 7.8A2 2 0 0 0 3 10.3l2.6 8.3a2 2 0 0 0 2.5 1.3L10 19.3" />
+      <path d="M13 9.5 14 12l2 .2-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L10 12.2l2-.2 1-2.5Z" />
+    </svg>
+  )
+}
+
+export function UnlockIcon(props: IconProps) {
+  return (
+    <svg {...base} width={14} height={14} {...props}>
+      <rect x="5" y="11" width="14" height="9.5" rx="2" />
+      <path d="M8.5 11V7.5a3.5 3.5 0 0 1 6.7-1.4" />
+    </svg>
+  )
+}
