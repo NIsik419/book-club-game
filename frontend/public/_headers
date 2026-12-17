@@ -1,8 +1,21 @@
 # Cloudflare Workers 정적 자산 캐시 헤더. vite 가 public/ 을 dist/ 로 복사하고 wrangler 가 dist/_headers 를 읽음
-/assets/*
+# 1년 immutable 은 파일 이름에 해시가 붙는 vite 결과물만. 그림은 이름 그대로 교체되므로 하루
+# 규칙이 여러 개 걸리면 값이 콤마로 합쳐지므로, /*.webp 와 겹치는 규칙은 "! Cache-Control" 로 떼고 다시 넣음
+/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.css
   Cache-Control: public, max-age=31536000, immutable
 /*.webp
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400
+/assets/heroines/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/assets/backgrounds/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/assets/icons/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
 /index.html
   Cache-Control: no-cache
 /
