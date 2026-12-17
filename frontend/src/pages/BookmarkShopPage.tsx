@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { shopApi } from '../api/client'
 import type { ShopItemView, ShopResponse } from '../api/types'
 import { BookmarkIcon } from '../components/NavIcons'
+import ServerWakeNotice from '../components/ServerWakeNotice'
 import { IS_DEMO } from '../demo/demoMode'
 import { usePlacement } from '../layout/placement'
 import { useAuth } from '../lib/auth'
@@ -87,7 +88,12 @@ export default function BookmarkShopPage() {
             <button onClick={() => void load()}>다시 불러오기</button>
           </div>
         )}
-        {!data && !error && <p className="muted center-text">불러오는 중…</p>}
+        {!data && !error && (
+          <>
+            <p className="muted center-text">불러오는 중…</p>
+            <ServerWakeNotice active compact />
+          </>
+        )}
         {data && (
           <ul className="shop-item-list">
             {data.items.map((item) => {

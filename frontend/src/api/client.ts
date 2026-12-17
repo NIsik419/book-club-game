@@ -20,6 +20,15 @@ const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? '')
 
 export const apiUrl = (path: string) => `${API_BASE}/api${path}`
 
+/**
+ * 앱 부팅 시 무료 호스팅(Render 등) 슬립 해제를 앞당기기 위한 조기 핑.
+ * /demo 모드이거나 별도 API_BASE 가 없을 때는 보내지 않고, 실패해도 조용히 무시한다.
+ */
+export function wakeServer(): void {
+  if (IS_DEMO || !API_BASE) return
+  fetch(`${API_BASE}/actuator/health`, { method: 'GET', mode: 'cors' }).catch(() => { /* 무시 */ })
+}
+
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
   set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
@@ -40,12 +49,35 @@ function headers(json = true): HeadersInit {
   return h
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(apiUrl(path), {
-    method,
-    headers: headers(body !== undefined),
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+const DEFAULT_TIMEOUT_MS = 30_000
+const WAKE_TIMEOUT_MS = 90_000
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  opts?: { timeoutMs?: number },
+): Promise<T> {
+  const timeoutMs = opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  const controller = new AbortController()
+  const timer = timeoutMs > 0 ? window.setTimeout(() => controller.abort(), timeoutMs) : 0
+  let res: Response
+  try {
+    res = await fetch(apiUrl(path), {
+      method,
+      headers: headers(body !== undefined),
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    })
+  } catch (err) {
+    if ((err as DOMException)?.name === 'AbortError') {
+      throw new ApiError(0, 'TIMEOUT', '서버 응답이 너무 오래 걸려요. 잠시 뒤 다시 시도해 줘요.')
+    }
+    throw new ApiError(0, 'NETWORK_ERROR', '서버에 연결하지 못했어요.')
+  } finally {
+    if (timer) window.clearTimeout(timer)
+  }
+
   if (res.status === 401) {
     tokenStore.clear()
     throw new ApiError(401, 'UNAUTHORIZED', '다시 로그인해 주세요.')
@@ -61,10 +93,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 // ---- auth / me
 export const authApi = {
   signup: (email: string, password: string, nickname: string) =>
-    request<TokenResponse>('POST', '/auth/signup', { email, password, nickname }),
+    request<TokenResponse>('POST', '/auth/signup', { email, password, nickname }, { timeoutMs: WAKE_TIMEOUT_MS }),
   login: (email: string, password: string) =>
-    request<TokenResponse>('POST', '/auth/login', { email, password }),
-  me: () => request<Me>('GET', '/me'),
+    request<TokenResponse>('POST', '/auth/login', { email, password }, { timeoutMs: WAKE_TIMEOUT_MS }),
+  me: () => request<Me>('GET', '/me', undefined, { timeoutMs: WAKE_TIMEOUT_MS }),
   progress: (p: { prologueSeen?: boolean; tutorialDone?: boolean }) => request<Me>('PATCH', '/me/progress', p),
 }
 
@@ -87,7 +119,7 @@ export const bookApi = {
 export const reflectionApi = {
   /** 20~300자. 부원 답장(LLM)을 기다리느라 몇 초~1분 걸릴 수 있음 */
   write: (userBookId: number, text: string) =>
-    request<ReflectionResponse>('POST', `/user-books/${userBookId}/reflection`, { text }),
+    request<ReflectionResponse>('POST', `/user-books/${userBookId}/reflection`, { text }, { timeoutMs: WAKE_TIMEOUT_MS }),
   /** 독후감 없이 "그 책 어땠어?" 선택지만 */
   skip: (userBookId: number) => request<ReflectionResponse>('POST', `/user-books/${userBookId}/reflection/skip`),
   get: (userBookId: number) => request<ReflectionDetail>('GET', `/user-books/${userBookId}/reflection`),
