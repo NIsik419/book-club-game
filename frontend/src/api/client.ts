@@ -1,7 +1,7 @@
 import type {
   BookSearchItem, CardCollection, CardView, ChatMessage, ChooseResponse, GenreScore, HeroineDetail, HeroineState, Me,
   ReadingLogResponse, ReadingLogSummary, RecommendationCard, RecommendationResponse, ReflectionDetail, ReflectionResponse,
-  RegisterBookResponse, TokenResponse, UserBook, UserBookStatus,
+  RegisterBookResponse, ShopResponse, TokenResponse, UserBook, UserBookStatus, BuyResponse,
 } from './types'
 import { IS_DEMO } from '../demo/demoMode'
 
@@ -119,6 +119,12 @@ export const cardApi = {
   /** 아직 획득 연출을 안 본 카드 */
   pending: () => request<CardView[]>('GET', '/cards/pending'),
   seen: (code: string) => request<void>('POST', `/cards/${code}/seen`),
+}
+
+// ---- 책갈피 상점 · 기록장
+export const shopApi = {
+  get: () => request<ShopResponse>('GET', '/shop'),
+  buy: (id: string) => request<BuyResponse>('POST', `/shop/${encodeURIComponent(id)}/buy`),
 }
 
 // ---- 대화 (SSE over fetch)

@@ -95,3 +95,22 @@
   - `task8-recommendations-390x844.png`
   - `task8-library-1280x800.png`
   - `task8-lobby-1280x800.png`
+
+---
+
+# antigravity/bookmark-shop 작업 요약
+
+- **브랜치**: `antigravity/bookmark-shop` (`main` 미병합)
+- **백엔드 (`backend/`)**:
+  - `shop/ShopItem.java` 단일 enum 에 상점 항목 4종 정의 (`책갈피 기록장` 무료/활성, `대화 한 번 더` 3/비활성, `로비 배경 바꾸기` 10/비활성, `부원 사복 미리보기` 15/비활성 — 호감도 직접 지급 항목 없음).
+  - `shop/BookmarkLog.java` + `BookmarkLogRepository.java`: 책갈피 획득(`+`, `AffectionService.settle` 에서 넘친 호감도 발생 시 자동 기록)·사용(`-`, `ShopService.buyItem`) 이력 저장.
+  - `shop/ShopController.java` + `shop/ShopService.java` + `shop/ShopDtos.java`: `GET /api/shop` (보유 수·항목·이력), `POST /api/shop/{id}/buy` (활성 항목만 단일 트랜잭션 내 `UserRepository.spendBookmarks` 원자적 SQL 차감으로 음수 방지, 비활성 항목은 `400 SHOP_ITEM_DISABLED` 반환).
+  - `shop/ShopServiceTest.java`: 조회·정상 구매·잔액 부족·비활성 구매·동시 이중 구매 음수 방지 테스트 추가 (`gradlew.bat test` 전체 144개 통과).
+- **프론트엔드 (`frontend/`)**:
+  - `pages/BookmarkShopPage.tsx` (`/bookmarks`, `App.tsx` 지연 로딩): 로비 상단 책갈피 버튼에서 진입. 보유 수, 안내 문구("이번 주에 호감도가 가득 차면 넘친 만큼 책갈피로 모여요"), 항목 목록(비활성 항목 회색 + "준비 중"), 책갈피 기록장 이력 표시.
+  - `layout/layout.json` (`shop.header`, `shop.items`, `shop.history`) + `place()` 배치 적용 (`844×390`, `1280×800`, `390×844` 대응).
+  - `api/types.ts`, `api/client.ts` (`shopApi`), `demo/mockApi.ts` (`/api/shop`, `/api/shop/:id/buy` 및 초기 데모 이력/보유 수 지원).
+- **검증**:
+  - `backend`: `LANG=C.UTF-8 .\gradlew.bat test` 전체 144개 통과.
+  - `frontend`: `npm run build` 통과 (`711ms`, precache `475.98 KiB`).
+  - 브라우저 `/demo/lobby` → `/demo/bookmarks` (`1280×800`, `844×390`, `390×844`) 콘솔 에러 0건 확인.

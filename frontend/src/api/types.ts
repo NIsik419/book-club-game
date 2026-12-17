@@ -266,3 +266,32 @@ export interface ReflectionDetail {
   reaction: ReplyLine | null
   affectionDelta: number | null
 }
+
+// ---- 책갈피 상점 · 기록장
+export interface ShopItemView {
+  id: string
+  name: string
+  description: string
+  price: number
+  enabled: boolean
+}
+
+export interface BookmarkLogView {
+  id: number
+  amount: number
+  reason: string
+  createdAt: string
+}
+
+export interface ShopResponse {
+  bookmarks: number
+  items: ShopItemView[]
+  history: BookmarkLogView[]
+}
+
+export interface BuyResponse {
+  itemId: string
+  itemName: string
+  spent: number
+  bookmarks: number
+}
