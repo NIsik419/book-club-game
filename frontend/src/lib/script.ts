@@ -1,3 +1,5 @@
+import { poseForExpression } from '../components/HeroineImage'
+
 /**
  * 대본 JSON (src/scripts/) 읽기. 형식은 src/scripts/README.md.
  * 빌드할 때 번들에 같이 들어가서 서버 없이도 읽힘.
@@ -93,8 +95,8 @@ export function fillText(text: string, vars: ScriptVars): string {
 }
 
 /** 표정 → 그림 이름. normal 이나 없으면 standing */
-export function poseFor(expr?: string): string {
-  return !expr || expr === 'normal' ? 'standing' : `standing_${expr}`
+export function poseFor(expr?: string | null): string {
+  return poseForExpression(expr)
 }
 
 /** 이름칸: "윤서하" → "서하". 세 글자 한글 이름만 줄이고 나머지(가칭 등)는 그대로 */

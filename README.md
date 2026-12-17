@@ -201,7 +201,7 @@ com.bookclub.game
 - **같은 책 두 번 등록**: 409 (ALREADY_READ)
 - **대화 기록**: 최근 20개를 LLM 컨텍스트로, 화면엔 최근 50개
 - **PWA 아이콘**: 임시 SVG 하나 (`public/assets/icons/icon.svg`). 스토어급 PNG 아이콘은 나중에
-- **로비 자리 배치**: `frontend/src/lib/lobbySlots.ts` 에 가로/세로 좌표를 따로 둠. 메인 1자리 + 앉는 자리 7개(부원 8명 기준). 새 로비 시안이 나오면 이 파일 값만 바꾸면 돼.
+- **로비 자리 배치**: `frontend/src/layout/layout.json` 에 폰 가로·데스크탑·세로 좌표를 따로 둠(`lobby.character`, `lobby.membersDock`, `lobby.topBar`, `lobby.bottomNav`, `lobby.bubble` 등). 개발 서버에서 `?edit=1` 로 열어 드래그로 조정·저장할 수 있어.
 - **폰트**: Gowun Batang(제목) + Gowun Dodum(본문), 로비 시안과 같게
 
 ## 배포

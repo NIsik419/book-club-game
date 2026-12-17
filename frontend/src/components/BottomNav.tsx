@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { usePlacement } from '../layout/placement'
+import { ChatIcon, HomeIcon, MembersIcon, PlusIcon, ShelfIcon } from './NavIcons'
 
 export default function BottomNav() {
   const place = usePlacement()
@@ -7,11 +8,11 @@ export default function BottomNav() {
   const inLobby = useLocation().pathname === '/lobby'
   return (
     <nav className="bottom-nav" {...(inLobby ? place('lobby.bottomNav') : {})}>
-      <NavLink to="/lobby" className="nav-item">🏠<span>로비</span></NavLink>
-      <NavLink to="/library" className="nav-item">📚<span>서재</span></NavLink>
-      <NavLink to="/register" className="nav-item nav-register">＋<span>책 등록</span></NavLink>
-      <NavLink to="/members" className="nav-item">👭<span>부원</span></NavLink>
-      <NavLink to="/chat" className="nav-item">💬<span>대화</span></NavLink>
+      <NavLink to="/lobby" className="nav-item"><HomeIcon className="nav-ic" /><span>로비</span></NavLink>
+      <NavLink to="/library" className="nav-item"><ShelfIcon className="nav-ic" /><span>서재</span></NavLink>
+      <NavLink to="/register" className="nav-item nav-register"><PlusIcon className="nav-ic" /><span>책 등록</span></NavLink>
+      <NavLink to="/members" className="nav-item"><MembersIcon className="nav-ic" /><span>부원</span></NavLink>
+      <NavLink to="/chat" className="nav-item"><ChatIcon className="nav-ic" /><span>대화</span></NavLink>
     </nav>
   )
 }
