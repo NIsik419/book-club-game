@@ -23,6 +23,8 @@ export interface Box {
   height?: string
   /** 글 길이에 따라 줄어드는 요소(말풍선)용. 높이는 내용에 맞춤 */
   maxWidth?: string
+  /** 앞뒤 겹침 순서 (뒷줄 20대 < 중줄 40대 < 앞줄 60대) */
+  zIndex?: number
 }
 
 export type Layouts = Record<Profile, Record<string, Box>>
@@ -70,6 +72,7 @@ function styleFor(b: Box): CSSProperties {
     ...(b.height && { height: b.height }),
     // absolute 요소는 오른쪽 끝에 가까우면 줄어들기 때문에 max-content 로 고정
     ...(b.maxWidth && { width: 'max-content', maxWidth: b.maxWidth }),
+    ...(b.zIndex !== undefined && { zIndex: b.zIndex }),
   }
 }
 

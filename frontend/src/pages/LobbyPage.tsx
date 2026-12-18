@@ -1,6 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { genreApi, heroineApi } from '../api/client'
 import type { GenreScore, HeroineState } from '../api/types'
 import HeroineImage from '../components/HeroineImage'
@@ -8,12 +7,40 @@ import LobbyRoom from '../components/LobbyRoom'
 import { BookmarkIcon, OpenBookIcon, SettingsIcon } from '../components/NavIcons'
 import { usePlacement } from '../layout/placement'
 import { useAuth } from '../lib/auth'
-import { DEFAULT_UNLOCK_ART, UNLOCK_ART } from '../lib/unlockData'
 import { hasRig } from '../rig/meta'
 
 const BookshelfBook = lazy(() => import('../components/BookshelfBook'))
 const HeroineFocus = lazy(() => import('../components/HeroineFocus'))
 const LiveLayer = lazy(() => import('../components/LiveLayer'))
+
+interface LobbySeatDef {
+  code: string
+  name: string
+  row: 'back' | 'middle' | 'front'
+  pose: string
+  placeId: string
+  /** 아직 저장소에 데이터가 없는 예정 부원(한여울 등) */
+  upcoming?: boolean
+}
+
+/**
+ * 9명 동아리방 자리표 (좌표·앵커·zIndex 는 layout.json 의 lobby.seat.* 에서 관리).
+ * 합류하지 않은 부원 및 아직 데이터가 없는 한여울(철학)은 빈 자리로 둠.
+ */
+const LOBBY_SEATS: readonly LobbySeatDef[] = [
+  // 뒷줄 (z: 20~22, 서있는 포즈)
+  { code: 'seoha', name: '서하', row: 'back', pose: '창가 · 환영', placeId: 'lobby.seat.seoha' },
+  { code: 'history', name: '유하', row: 'back', pose: '책장 앞 · 설명', placeId: 'lobby.seat.history' },
+  { code: 'soeun', name: '소은', row: 'back', pose: '책장 옆 · 기대기', placeId: 'lobby.seat.soeun' },
+  // 중줄 (z: 40~42, 원형 테이블 착석)
+  { code: 'chaerin', name: '채린', row: 'middle', pose: '원형 테이블 · 턱 괴기', placeId: 'lobby.seat.chaerin' },
+  { code: 'business', name: '유진', row: 'middle', pose: '테이블 · 플래너', placeId: 'lobby.seat.business' },
+  { code: 'otaku', name: '하루', row: 'middle', pose: '테이블 끝 · 만화', placeId: 'lobby.seat.otaku' },
+  // 앞줄 (z: 60~62, 소파·창가 쿠션)
+  { code: 'ara', name: '아라', row: 'front', pose: '소파 팔걸이 · 브이', placeId: 'lobby.seat.ara' },
+  { code: 'jiwoo', name: '지우', row: 'front', pose: '소파 구석 · 시집', placeId: 'lobby.seat.jiwoo' },
+  { code: 'yeoul', name: '한여울', row: 'front', pose: '창가 쿠션 · 철학 (빈 자리)', placeId: 'lobby.seat.yeoul', upcoming: true },
+]
 
 let webglSupported: boolean | null = null
 function canUseWebGL(): boolean {
@@ -29,19 +56,13 @@ function canUseWebGL(): boolean {
   return webglSupported
 }
 
-/**
- * 로비 (시안 A 나무 도서관 + 부원 모임).
- * 가로(웹, 폰 가로)가 기본이고 세로도 깨지지 않게 둠.
- * 메인 히로인은 가운데 서서 말풍선, 합류한 다른 부원들은 방 곳곳에 앉아 있음 (누르면 대화).
- * 앉은 그림은 /assets/heroines/{code}/sitting.webp, 없으면 standing 으로 대체.
- * 메인 부원에게 라이브 리그(src/rig)가 있으면 그림 대신 움직이는 리그로 그리고,
- * 누르면 바로 대화로 가지 않고 확대 화면(HeroineFocus)이 뜸.
- */
 /** 노을빛 동아리방에 맞춰 부원 그림을 살짝 따뜻하게 (리그에만 적용) */
 const SCENE_TINT = 0xf7e6d1
 
 export default function LobbyPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const showSeatGuides = params.get('seats') === '1' || params.get('edit') === '1'
   const place = usePlacement()
   const { me, refresh } = useAuth()
   const [heroines, setHeroines] = useState<HeroineState[]>([])
@@ -68,57 +89,82 @@ export default function LobbyPage() {
     void refresh()
   }, [load, refresh])
 
+  const heroineMap = useMemo(() => new Map(heroines.map((h) => [h.code, h])), [heroines])
   const unlocked = heroines.filter((h) => h.unlocked)
   const main = unlocked.find((h) => h.main) ?? unlocked[0]
-  const otherMembers = unlocked.filter((h) => h !== main).slice(0, 7)
   const sparkle = heroines.some((h) => h.nearUnlock)
   const mainLive = !!main && hasRig(main.code) && canUseWebGL()
   const focused = focus ? heroines.find((h) => h.code === focus) : undefined
 
   return (
-    <div className={`lobby${focus ? ' is-focused' : ''}`}>
+    <div className={`lobby${focus ? ' is-focused' : ''}${showSeatGuides ? ' show-seats' : ''}`}>
       <LobbyRoom sparkle={sparkle} onShelfClick={openBook} />
 
-      {otherMembers.length > 0 && (
-        <div className="lobby-members-dock" {...place('lobby.membersDock')} aria-label="동아리방 부원">
-          <span className="members-dock-label">동아리방</span>
-          <div className="members-dock-list">
-            {otherMembers.map((h) => {
-              const color = (UNLOCK_ART[h.code] ?? DEFAULT_UNLOCK_ART).color
-              return (
-                <button
-                  key={h.code}
-                  className="member-pin"
-                  style={{ '--pin-color': color } as CSSProperties}
-                  onClick={() => navigate(`/chat/${h.code}`)}
-                  aria-label={`${h.name}와 대화하기`}
-                >
-                  <span className="member-pin-ring">
-                    <HeroineImage code={h.code} pose="standing" />
+      <div className="room-scene scene-layer">
+        {LOBBY_SEATS.map((seat) => {
+          const h = heroineMap.get(seat.code)
+          const joined = !!h?.unlocked
+          if (!joined) {
+            return (
+              <div
+                key={seat.code}
+                {...place(seat.placeId)}
+                className={`lobby-seat lobby-seat-empty row-${seat.row}${seat.upcoming ? ' is-upcoming' : ''}`}
+                data-seat={seat.code}
+                aria-hidden={!showSeatGuides}
+              >
+                {showSeatGuides && (
+                  <span className="seat-tag is-empty">
+                    <b>{seat.name}</b>
+                    <small>{seat.pose}</small>
                   </span>
-                  <span className="member-pin-name">{h.name}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
+                )}
+              </div>
+            )
+          }
+
+          const isMain = h === main
+          const isLive = isMain && mainLive
+          return (
+            <button
+              key={seat.code}
+              type="button"
+              ref={isLive ? setMainEl : undefined}
+              {...place(seat.placeId)}
+              className={`lobby-seat row-${seat.row}${isMain ? ' is-main' : ''}${isLive && liveReady[h.code] ? ' live' : ''}`}
+              data-seat={seat.code}
+              onClick={() => (isLive ? setFocus(h.code) : navigate(`/chat/${h.code}`))}
+              aria-label={isLive ? `${h.name} 크게 보기` : `${h.name}와 대화하기`}
+            >
+              {!isLive && (
+                <HeroineImage
+                  code={h.code}
+                  expr={h.code === 'otaku' ? 'tired' : 'normal'}
+                />
+              )}
+              {showSeatGuides && (
+                <span className="seat-tag">
+                  <b>{seat.name}</b>
+                  <small>{seat.pose}</small>
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
 
       {main && (
-        // 그림 배경 위 자리는 그림 기준 좌표 (.room-scene). 메인 부원은 오른쪽 책장 옆에 서 있고 앞 화분에 살짝 가려짐.
-        <div className="room-scene scene-layer">
-          <button ref={setMainEl} {...place('lobby.character')}
-                  className={`lobby-member main scene-stand ${mainLive && liveReady[main.code] ? 'live' : ''}`}
-                  onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}
-                  aria-label={mainLive ? `${main.name} 크게 보기` : `${main.name}와 대화하기`}>
-            {!mainLive && <HeroineImage code={main.code} expr={main.code === 'otaku' ? 'tired' : 'normal'} />}
-          </button>
-          <button className="lobby-bubble scene-bubble" {...place('lobby.bubble')} onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}>
-            <small>{main.name}{main.title ? ` · ${main.title}` : ''}</small>
-            {main.greeting}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="lobby-bubble scene-bubble"
+          {...place('lobby.bubble')}
+          onClick={() => (mainLive ? setFocus(main.code) : navigate(`/chat/${main.code}`))}
+        >
+          <small>{main.name}{main.title ? ` · ${main.title}` : ''}</small>
+          {main.greeting}
+        </button>
       )}
+
       {mainLive && (
         <Suspense fallback={null}>
           <LiveLayer anchors={{ [main.code]: mainEl }} paused={!!focus} onReady={onLiveReady} tint={SCENE_TINT} />
