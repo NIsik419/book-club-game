@@ -13,3 +13,4 @@ dist/
 bin/
 tsconfig.tsbuildinfo
 graphify-out/
+.claude/settings.local.json

@@ -67,7 +67,7 @@ cd frontend && npm ci && npm run build       # tsc -b && vite build
 - 백엔드: `cd backend && LANG=C.UTF-8 ./gradlew test` 통과 (Windows는 `gradlew.bat test`)
 - UI를 바꿨으면 Playwright로 `844x390`, `1280x720` 스크린샷 찍어서 확인
 - 브라우저 콘솔 에러가 있으면 완료 아님
-- UI 작업 전에는 `.claude/skills` 의 PixiJS·Impeccable 규칙을 따를 것 (Antigravity는 스킬을 못 읽으면 이 줄만 따라)
+- UI 작업 전에는 .claude/skills/pixijs/SKILL.md 와 .claude/skills/impeccable/SKILL.md 를 직접 열어 읽고 따를 것 (Antigravity 포함)
 
 ## 보고
 
