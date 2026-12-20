@@ -64,3 +64,12 @@ cd frontend && npm ci && npm run build       # tsc -b && vite build
 ## 보고
 
 - 끝나면 짧게: 무슨 브랜치에 뭘 바꿨는지, 테스트/빌드 결과, main 에 합칠지 물어보기.
+
+## graphify
+
+이 저장소에는 `graphify-out/` 에 지식 그래프가 있어 (god node, 커뮤니티 구조, 파일 간 관계). `graphify-out/` 는 gitignore 라서 각자 로컬에서 만들어 써 (`/graphify .`).
+
+- `graphify-out/graph.json` 이 있으면, 코드 질문에서 첫 grep·검색·소스 파일 읽기 전에 `graphify query "<질문>"` 부터 돌려. 서브에이전트 프롬프트에도 이 규칙을 넣어. 그래프나 앞선 읽기로 위치가 잡힌 줄만 원본 파일로 읽어. 관계는 `graphify path "<A>" "<B>"`, 개념은 `graphify explain "<개념>"`, 마크다운 제목 아래 내용은 `graphify section "<제목>"`.
+- `graphify-out/wiki/index.md` 가 있으면 전체 탐색은 원본 소스 대신 그걸 써.
+- `graphify-out/GRAPH_REPORT.md` 는 전체 구조 리뷰할 때, 또는 query/path/explain 으로 부족할 때만 읽어.
+- 코드를 고친 뒤엔 `graphify update .` 로 그래프를 갱신해 (AST 만, API 비용 없음).
