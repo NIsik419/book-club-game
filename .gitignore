@@ -12,5 +12,7 @@ dist/
 # IDE/Eclipse 빌드 산출물
 bin/
 tsconfig.tsbuildinfo
+
+# graphify output
 graphify-out/
 .claude/settings.local.json
