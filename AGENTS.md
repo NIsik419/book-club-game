@@ -61,6 +61,14 @@ cd frontend && npm ci && npm run build       # tsc -b && vite build
 
 - `/demo` 는 백엔드 없이 `frontend/src/demo/` 의 가짜 데이터(localStorage)로 돈다. 프론트 고칠 때 데모가 계속 동작하는지 확인하고, 새 API 를 쓰면 `demo/mockApi.ts` 도 맞춰 줘.
 
+## 완료 조건
+
+- 프론트: `cd frontend && npm run build` 통과
+- 백엔드: `cd backend && LANG=C.UTF-8 ./gradlew test` 통과 (Windows는 `gradlew.bat test`)
+- UI를 바꿨으면 Playwright로 `844x390`, `1280x720` 스크린샷 찍어서 확인
+- 브라우저 콘솔 에러가 있으면 완료 아님
+- UI 작업 전에는 .claude/skills/pixijs/SKILL.md 와 .claude/skills/impeccable/SKILL.md 를 직접 열어 읽고 따를 것 (Antigravity 포함)
+
 ## 보고
 
 - 끝나면 짧게: 무슨 브랜치에 뭘 바꿨는지, 테스트/빌드 결과, main 에 합칠지 물어보기.
