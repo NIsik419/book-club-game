@@ -1,0 +1,14 @@
+# vendored three.js bundle (minified, drowns out real code)
+frontend/public/shelf-test/three.module.min.js
+frontend/public/shelf-test/RoomEnvironment.js
+*.min.js
+# deps / build output
+node_modules/
+dist/
+build/
+.gradle/
+bin/
+# image folders
+frontend/public/assets/
+docs/audit/img/
+claude-handoff/claude-handoff/unlock-mockup/img/
