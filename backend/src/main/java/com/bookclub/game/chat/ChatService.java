@@ -3,12 +3,20 @@ package com.bookclub.game.chat;
 import com.bookclub.game.affection.AffectionService;
 import com.bookclub.game.chat.ChatDtos.ChatMessageResponse;
 import com.bookclub.game.chat.ChatDtos.RecommendationCard;
+import com.bookclub.game.book.Book;
+import com.bookclub.game.book.card.BookCard;
+import com.bookclub.game.book.card.BookCardSource;
+import com.bookclub.game.chat.llm.LlmClient;
 import com.bookclub.game.chat.llm.LlmMessage;
 import com.bookclub.game.chat.llm.LlmRequest;
 import com.bookclub.game.chat.llm.PromptBuilder;
 import com.bookclub.game.heroine.Heroine;
 import com.bookclub.game.heroine.HeroineService;
+import com.bookclub.game.reading.ReadingLog;
+import com.bookclub.game.reading.ReadingLogRepository;
 import com.bookclub.game.recommend.RecommendationService;
+import com.bookclub.game.reflection.BookReflection;
+import com.bookclub.game.reflection.BookReflectionRepository;
 import com.bookclub.game.heroine.UserHeroine;
 import com.bookclub.game.user.User;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +45,10 @@ public class ChatService {
     private final PromptBuilder promptBuilder;
     private final RecommendationService recommendationService;
     private final AffectionService affectionService;
+    private final LlmClient llmClient;
+    private final BookCardSource bookCardSource;
+    private final BookReflectionRepository reflectionRepository;
+    private final ReadingLogRepository readingLogRepository;
 
     @Transactional(readOnly = true)
     public List<ChatMessageResponse> history(Long userId, String heroineCode) {
@@ -105,6 +117,46 @@ public class ChatService {
         LlmRequest base = prepared.llmRequest();
         return new PreparedChat(prepared.userId(), prepared.heroineCode(),
                 new LlmRequest(base.systemPrompt() + rules, base.history(), base.userMessage()), true, card);
+    }
+
+    /** 채팅에서 이야기할 책 (제목·저자·서점 소개글) */
+    record ChatBook(String title, String author, String description) {
+    }
+
+    /**
+     * 이 부원과 나눈 마지막 독후감의 책 → 없으면 지금 읽는 중인 책 → 없으면 null.
+     * 독후감은 부원에게 보낸 것이라 그 부원과는 이미 아는 책이고, 읽는 중인 책은 부원과 상관없이 요즘 관심사다.
+     */
+    @Transactional(readOnly = true)
+    public ChatBook pickChatBook(Long userId, String heroineCode) {
+        Book book = reflectionRepository.findFirstByUserIdAndHeroineCodeOrderByIdDesc(userId, heroineCode)
+                .map(BookReflection::getUserBook).map(ub -> ub.getBook()).orElse(null);
+        if (book == null) {
+            book = readingLogRepository.findRecentOnUnreadBooks(userId, PageRequest.of(0, 1)).stream()
+                    .findFirst().map(ReadingLog::getUserBook).map(ub -> ub.getBook()).orElse(null);
+        }
+        return book == null ? null : new ChatBook(book.getTitle(), book.getAuthor(), book.getDescription());
+    }
+
+    /**
+     * 말하는 책의 카드를 시스템 프롬프트 뒤에 붙인다. 책이 없거나 LLM 이 카드를 안 쓰거나 조회가 실패하면 프롬프트는 그대로.
+     * 위키 조회는 바깥 API 라 {@link #withRecommendation} 처럼 트랜잭션 밖에서 한다. 추천 턴에는 붙이지 않는다(추천 책만 말해야 함).
+     */
+    public PreparedChat withBookCard(PreparedChat prepared) {
+        if (prepared.wantsRecommendation() || !llmClient.usesBookCard()) return prepared;
+        try {
+            ChatBook book = pickChatBook(prepared.userId(), prepared.heroineCode());
+            if (book == null) return prepared;
+            BookCard card = bookCardSource.find(book.title(), book.author()).orElse(null);
+            String rules = promptBuilder.bookCardRules(book.title(), book.author(), card, book.description());
+            LlmRequest base = prepared.llmRequest();
+            return new PreparedChat(prepared.userId(), prepared.heroineCode(),
+                    new LlmRequest(base.systemPrompt() + rules, base.history(), base.userMessage()),
+                    prepared.wantsRecommendation(), prepared.card());
+        } catch (RuntimeException e) {
+            log.warn("chat book card failed, replying without it ({})", e.getClass().getSimpleName());
+            return prepared;
+        }
     }
 
     static boolean wantsRecommendation(String content) {

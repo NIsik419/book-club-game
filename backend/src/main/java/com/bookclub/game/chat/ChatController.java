@@ -73,7 +73,7 @@ public class ChatController {
         chatStreamExecutor.execute(() -> {
             try {
                 // 추천이면 책을 먼저 고른다: 대사와 카드가 같은 책이어야 함
-                PreparedChat ready = chatService.withRecommendation(prepared);
+                PreparedChat ready = chatService.withBookCard(chatService.withRecommendation(prepared));
                 String reply = llmClient.stream(ready.llmRequest(), chunk -> send(emitter, "chunk", chunk));
                 if (ready.card() != null) send(emitter, "recommendation", ready.card());
                 ChatMessageResponse saved = chatService.complete(ready, reply);

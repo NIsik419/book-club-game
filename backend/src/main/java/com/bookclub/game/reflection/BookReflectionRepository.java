@@ -13,6 +13,10 @@ public interface BookReflectionRepository extends JpaRepository<BookReflection, 
     @EntityGraph(attributePaths = {"userBook", "userBook.book", "userBook.book.genre"})
     Optional<BookReflection> findByUserBookIdAndUserId(Long userBookId, Long userId);
 
+    /** 이 부원과 나눈 가장 최근 독후감 (채팅 책 카드용) */
+    @EntityGraph(attributePaths = {"userBook", "userBook.book"})
+    Optional<BookReflection> findFirstByUserIdAndHeroineCodeOrderByIdDesc(Long userId, String heroineCode);
+
     boolean existsByUserBookId(Long userBookId);
 
     Optional<BookReflection> findByUserBookId(Long userBookId);
