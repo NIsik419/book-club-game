@@ -10,4 +10,9 @@ import java.util.Optional;
 public interface BookCardSource {
 
     Optional<BookCard> find(String title, String author);
+
+    /** 토론거리 생성용: 같은 문서·같은 섹션을 더 길게. 따로 구현하지 않으면 {@link #find} 와 같다 */
+    default Optional<BookCard> findForDebate(String title, String author) {
+        return find(title, author);
+    }
 }

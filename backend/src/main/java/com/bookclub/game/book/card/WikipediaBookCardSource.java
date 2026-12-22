@@ -10,6 +10,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -45,6 +46,8 @@ public class WikipediaBookCardSource implements BookCardSource {
     static final int INTRO_MAX = 250;
     static final int PLOT_MAX = 600;
     static final int CHARACTERS_MAX = 400;
+    private static final Limits CARD = new Limits(INTRO_MAX, PLOT_MAX, CHARACTERS_MAX);
+    private static final Limits DEBATE = new Limits(800, 5000, 2500);
     private static final int CACHE_SIZE = 300;
     private static final int MAX_PAGES = 3;
     private static final int RETRIES = 1;
@@ -54,6 +57,9 @@ public class WikipediaBookCardSource implements BookCardSource {
     private static final Pattern CHAR_HEAD = Pattern.compile("등장\\s?인물|주요\\s?인물|인물|캐릭터");
     private static final Pattern DERIVED = Pattern.compile("\\((영화|드라마|애니메이션|만화|음반|앨범|게임|연극|뮤지컬|노래|웹툰|배우|가수)");
     private static final Pattern NOISE = Pattern.compile("[\\s·・\\-.:,()'\"“”‘’]");
+
+    private record Limits(int intro, int plot, int characters) {
+    }
 
     private final String baseUrl;
     private final ObjectMapper objectMapper;
@@ -89,7 +95,7 @@ public class WikipediaBookCardSource implements BookCardSource {
             if (hit != null) return hit;
         }
         try {
-            Optional<BookCard> card = lookup(cleanTitle, authorTokens);
+            Optional<BookCard> card = lookup(cleanTitle, authorTokens, CARD);
             synchronized (cache) {
                 cache.put(key, card);
             }
@@ -101,7 +107,22 @@ public class WikipediaBookCardSource implements BookCardSource {
         }
     }
 
-    private Optional<BookCard> lookup(String title, List<String> authorTokens) throws IOException {
+    /**
+     * 토론거리는 ISBN 당 한 번만 만들어서 여기서는 캐시하지 않는다. 조회 실패는 "없음"과 달리 예외로 알린다 —
+     * 빠진 자료로 만든 토론거리가 영구 저장되면 안 된다.
+     */
+    @Override
+    public Optional<BookCard> findForDebate(String title, String author) {
+        String cleanTitle = cleanTitle(title);
+        if (cleanTitle.isEmpty()) return Optional.empty();
+        try {
+            return lookup(cleanTitle, authorTokens(author), DEBATE);
+        } catch (IOException e) {
+            throw new UncheckedIOException("위키백과 조회 실패", e);
+        }
+    }
+
+    private Optional<BookCard> lookup(String title, List<String> authorTokens, Limits limits) throws IOException {
         Set<String> candidates = new LinkedHashSet<>();
         String first = authorTokens.isEmpty() ? "" : " " + authorTokens.get(0);
         for (String query : List.of(title + first, title)) {
@@ -123,7 +144,7 @@ public class WikipediaBookCardSource implements BookCardSource {
             String text = page.path("extract").asText("");
             if (page.path("missing").asBoolean(false) || text.isBlank()) continue;
             if (!authorTokens.isEmpty() && authorTokens.stream().noneMatch(t -> norm(text).contains(norm(t)))) continue;
-            BookCard card = toCard(page.path("title").asText(candidate), page.path("fullurl").asText(""), text);
+            BookCard card = toCard(page.path("title").asText(candidate), page.path("fullurl").asText(""), text, limits);
             if (!card.hasDetail() && (card.intro() == null || card.intro().isBlank())) continue;
             return Optional.of(card);
         }
@@ -132,6 +153,10 @@ public class WikipediaBookCardSource implements BookCardSource {
 
     /** 본문을 == 제목 == 단위로 나눠 줄거리·인물 섹션(하위 섹션 포함)만 골라 길이를 줄인다 */
     static BookCard toCard(String title, String url, String text) {
+        return toCard(title, url, text, CARD);
+    }
+
+    private static BookCard toCard(String title, String url, String text, Limits limits) {
         Matcher m = HEADING.matcher(text);
         List<int[]> spans = new ArrayList<>(); // [level, headStart, bodyStart]
         List<String> heads = new ArrayList<>();
@@ -155,8 +180,8 @@ public class WikipediaBookCardSource implements BookCardSource {
             if (isPlot) plot = squash(body.toString());
             else characters = squash(body.toString());
         }
-        return new BookCard("위키백과", title, url, shorten(intro, INTRO_MAX), shorten(plot, PLOT_MAX),
-                shorten(characters, CHARACTERS_MAX));
+        return new BookCard("위키백과", title, url, shorten(intro, limits.intro()), shorten(plot, limits.plot()),
+                shorten(characters, limits.characters()));
     }
 
     private JsonNode api(String... kv) throws IOException {

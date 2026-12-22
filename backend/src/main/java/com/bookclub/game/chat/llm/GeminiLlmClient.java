@@ -123,6 +123,28 @@ public class GeminiLlmClient implements LlmClient {
         }
     }
 
+    private static final double EXTRACT_TEMPERATURE = 0.2;
+
+    @Override
+    public java.util.Optional<String> generateJson(String prompt, JsonNode schema) {
+        ObjectNode body = om.createObjectNode();
+        addTurn(body.putArray("contents"), "user", prompt);
+        ObjectNode gen = body.putObject("generationConfig");
+        gen.put("temperature", EXTRACT_TEMPERATURE);
+        gen.put("maxOutputTokens", MAX_OUTPUT_TOKENS);
+        gen.put("responseMimeType", "application/json");
+        gen.set("responseSchema", schema);
+
+        String raw = api.generate(write(body));
+        try {
+            String text = textOf(om.readTree(raw));
+            if (text.isBlank()) throw new LlmException("Gemini 가 빈 답을 줌");
+            return java.util.Optional.of(stripFence(text));
+        } catch (IOException e) {
+            throw new LlmException("Gemini 답장이 JSON 이 아님", e);
+        }
+    }
+
     @Override
     public boolean usesBookCard() {
         return true;

@@ -134,4 +134,19 @@ class PromptBuilderTest {
         assertThat(base).doesNotContain("[지금 이야기하는 책]").doesNotContain("book_card");
         assertThat(base + builder.bookCardRules("어린 왕자", null, null, null)).startsWith(base).contains("저자 미상");
     }
+
+    @Test
+    void 토론거리가_있으면_없음_줄을_대신하고_채팅에는_스포_축이_없다() {
+        var claim = new com.bookclub.game.book.debate.DebateCard.Claim("주장", "근거문구", "개요");
+        var debate = new com.bookclub.game.book.debate.DebateCard("novel", List.of(), List.of(
+                new com.bookclub.game.book.debate.DebateCard.Axis("안전한 질문",
+                        com.bookclub.game.book.debate.DebateCard.Spoiler.NONE, claim, claim),
+                new com.bookclub.game.book.debate.DebateCard.Axis("결말 질문",
+                        com.bookclub.game.book.debate.DebateCard.Spoiler.ENDING, claim, claim)), List.of(), List.of());
+
+        assertThat(PromptBuilder.cardForReply(null, "소개", null)).contains("토론거리: 없음");
+        assertThat(PromptBuilder.cardForReply(null, "소개", debate)).doesNotContain("토론거리: 없음")
+                .contains("결말 질문").contains("스포: 상대가");
+        assertThat(builder.bookCardRules("t", "a", null, "소개", debate)).contains("안전한 질문").doesNotContain("결말 질문");
+    }
 }

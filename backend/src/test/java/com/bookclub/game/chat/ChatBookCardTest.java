@@ -22,7 +22,8 @@ class ChatBookCardTest {
     final LlmClient llm = mock(LlmClient.class);
     final BookCardSource source = mock(BookCardSource.class);
     final PromptBuilder pb = new PromptBuilder();
-    final ChatService service = spy(new ChatService(null, null, pb, null, null, llm, source, null, null));
+    final ChatService service = spy(new ChatService(null, null, pb, null, null, llm, source,
+            mock(com.bookclub.game.book.debate.DebateCardService.class), null, null));
 
     PreparedChat prepared(boolean recommend) {
         return new PreparedChat(1L, "seoha", new LlmRequest("SYSTEM", List.of(), "안녕"), recommend, null);

@@ -1,5 +1,8 @@
 package com.bookclub.game.chat.llm;
 
+import com.fasterxml.jackson.databind.JsonNode;
+
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -23,5 +26,10 @@ public interface LlmClient {
     /** 책 카드(위키 조회)를 프롬프트에 쓰는 구현체인지. false 면 서버가 외부 조회를 건너뜀 */
     default boolean usesBookCard() {
         return false;
+    }
+
+    /** 스키마를 건 JSON 생성 한 번 (토론거리 만들기). 지원하지 않으면 empty */
+    default Optional<String> generateJson(String prompt, JsonNode schema) {
+        return Optional.empty();
     }
 }

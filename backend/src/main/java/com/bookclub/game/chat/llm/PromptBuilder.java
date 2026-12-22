@@ -1,6 +1,7 @@
 package com.bookclub.game.chat.llm;
 
 import com.bookclub.game.book.card.BookCard;
+import com.bookclub.game.book.debate.DebateCard;
 import com.bookclub.game.heroine.Heroine;
 import com.bookclub.game.affection.Tone;
 import org.springframework.core.io.ClassPathResource;
@@ -80,6 +81,14 @@ public class PromptBuilder {
      * 위키 줄거리·인물이 있으면 high, 개요만이거나 소개글만이면 medium, 없으면 low.
      */
     public String bookCardRules(String title, String author, BookCard card, String description) {
+        return bookCardRules(title, author, card, description, null);
+    }
+
+    /** 토론거리가 있으면 스포일러 없는 항목만 덧붙인다 */
+    public String bookCardRules(String title, String author, BookCard card, String description, DebateCard debate) {
+        String body = cardForChat(card, description);
+        String extra = debate == null ? "" : debateLines(debate.spoilerFree(), false);
+        if (!extra.isEmpty()) body = body + "\n" + extra.stripTrailing();
         return """
 
                 [지금 이야기하는 책]
@@ -91,7 +100,7 @@ public class PromptBuilder {
                 저자: %s
                 %s
                 </book_card>
-                """.formatted(oneLine(title, 200), isBlank(author) ? "저자 미상" : oneLine(author, 100), cardForChat(card, description));
+                """.formatted(oneLine(title, 200), isBlank(author) ? "저자 미상" : oneLine(author, 100), body);
     }
 
     /** 채팅용 책 카드 본문 (줄거리·토론거리 줄 없음) */
@@ -142,7 +151,7 @@ public class PromptBuilder {
                 "level", String.valueOf(Math.max(1, p.affectionLevel())),
                 "book", p.bookTitle(),
                 "author", p.bookAuthor() == null || p.bookAuthor().isBlank() ? "저자 미상" : p.bookAuthor(),
-                "card_for_reply", cardForReply(p.bookCard(), p.bookDescription()),
+                "card_for_reply", cardForReply(p.bookCard(), p.bookDescription(), p.debateCard()),
                 "reflection", TAG.matcher(p.reflectionText()).replaceAll(""),
                 "tones", p.tones().stream().map(Tone::name).map(s -> s.toLowerCase(Locale.ROOT)).collect(Collectors.joining(", ")));
         // 한 번에 치환: 사용자 글 속의 {name} 같은 글자가 다시 치환되지 않게
@@ -158,6 +167,10 @@ public class PromptBuilder {
      * 위키 줄거리·인물이 있으면 high, 위키 개요만이거나 서점 소개글만 있으면 medium, 아무것도 없으면 low.
      */
     static String cardForReply(BookCard card, String description) {
+        return cardForReply(card, description, null);
+    }
+
+    static String cardForReply(BookCard card, String description, DebateCard debate) {
         String desc = description == null ? "" : TAG.matcher(description).replaceAll("").strip();
         if (desc.length() > DESCRIPTION_MAX) desc = desc.substring(0, DESCRIPTION_MAX) + "…";
         if (card == null && desc.isEmpty()) {
@@ -180,9 +193,42 @@ public class PromptBuilder {
             sb.append("인물: ").append(isBlank(card.characters()) ? "없음" : clean(card.characters())).append('\n');
         }
         if (!desc.isEmpty()) sb.append("서점 소개글: ").append(desc).append('\n');
-        sb.append("토론거리: 없음 (독후감에 나온 소재로 네 입장을 내)\n");
+        if (debate != null) sb.append(debateLines(debate, true));
+        if (debate == null || debate.axes().isEmpty()) sb.append("토론거리: 없음 (독후감에 나온 소재로 네 입장을 내)\n");
         sb.append("확실하지 않음: 발췌에 없는 인물·장면·대사는 말하지 마.");
         return sb.toString();
+    }
+
+    /** 주제·앵커·토론거리·오해 줄. 근거 문구와 출처는 프롬프트에 넣지 않는다 */
+    private static String debateLines(DebateCard d, boolean markSpoiler) {
+        StringBuilder sb = new StringBuilder();
+        if (!d.themes().isEmpty()) {
+            sb.append("주제: ").append(d.themes().stream().map(c -> clean(c.text())).collect(Collectors.joining(" / "))).append('\n');
+        }
+        for (DebateCard.Anchor a : d.anchors()) {
+            String label = switch (a.kind()) {
+                case "relation" -> "인물 관계";
+                case "scene" -> "장면";
+                case "ending" -> "결말 해석";
+                case "arc" -> "이야기 구간";
+                default -> "핵심 개념";
+            };
+            sb.append(label).append(mark(a.spoiler(), markSpoiler)).append(": ").append(clean(a.claim().text())).append('\n');
+        }
+        for (DebateCard.Axis a : d.axes()) {
+            sb.append("토론거리").append(mark(a.spoiler(), markSpoiler)).append(": ").append(clean(a.question()))
+                    .append(" | 한쪽: ").append(clean(a.pro().text()))
+                    .append(" | 다른 쪽: ").append(clean(a.con().text())).append('\n');
+        }
+        for (DebateCard.Misreading m : d.misreadings()) {
+            sb.append("흔한 오해").append(mark(m.spoiler(), markSpoiler)).append(": \"").append(clean(m.misreading()))
+                    .append("\" → ").append(clean(m.correction().text())).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String mark(DebateCard.Spoiler s, boolean on) {
+        return !on || s == DebateCard.Spoiler.NONE ? "" : " (스포: 상대가 독후감에서 먼저 꺼낸 경우만)";
     }
 
     Optional<String> personaSheet(String heroineCode) {

@@ -47,6 +47,7 @@ public class ChatService {
     private final AffectionService affectionService;
     private final LlmClient llmClient;
     private final BookCardSource bookCardSource;
+    private final com.bookclub.game.book.debate.DebateCardService debateCardService;
     private final BookReflectionRepository reflectionRepository;
     private final ReadingLogRepository readingLogRepository;
 
@@ -120,7 +121,11 @@ public class ChatService {
     }
 
     /** 채팅에서 이야기할 책 (제목·저자·서점 소개글) */
-    record ChatBook(String title, String author, String description) {
+    record ChatBook(String isbn13, String title, String author, String description) {
+
+        ChatBook(String title, String author, String description) {
+            this(null, title, author, description);
+        }
     }
 
     /**
@@ -135,7 +140,7 @@ public class ChatService {
             book = readingLogRepository.findRecentOnUnreadBooks(userId, PageRequest.of(0, 1)).stream()
                     .findFirst().map(ReadingLog::getUserBook).map(ub -> ub.getBook()).orElse(null);
         }
-        return book == null ? null : new ChatBook(book.getTitle(), book.getAuthor(), book.getDescription());
+        return book == null ? null : new ChatBook(book.getIsbn13(), book.getTitle(), book.getAuthor(), book.getDescription());
     }
 
     /**
@@ -148,7 +153,8 @@ public class ChatService {
             ChatBook book = pickChatBook(prepared.userId(), prepared.heroineCode());
             if (book == null) return prepared;
             BookCard card = bookCardSource.find(book.title(), book.author()).orElse(null);
-            String rules = promptBuilder.bookCardRules(book.title(), book.author(), card, book.description());
+            String rules = promptBuilder.bookCardRules(book.title(), book.author(), card, book.description(),
+                    debateCardService.cached(book.isbn13()).orElse(null));
             LlmRequest base = prepared.llmRequest();
             return new PreparedChat(prepared.userId(), prepared.heroineCode(),
                     new LlmRequest(base.systemPrompt() + rules, base.history(), base.userMessage()),

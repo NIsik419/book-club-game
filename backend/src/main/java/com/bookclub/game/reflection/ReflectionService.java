@@ -64,6 +64,7 @@ public class ReflectionService {
     private final CardService cardService;
     private final LlmClient llmClient;
     private final BookCardSource bookCardSource;
+    private final com.bookclub.game.book.debate.DebateCardService debateCardService;
     private final UserRepository userRepository;
     private final TransactionTemplate tx;
     private final com.bookclub.game.heroine.BookReceiverPicker receiverPicker;
@@ -85,7 +86,7 @@ public class ReflectionService {
         ReflectionReply reply;
         try {
             llmGuard.acquire(userId);
-            reply = llmClient.reflect(withBookCard(draft.prompt()));
+            reply = llmClient.reflect(withBookCard(draft.prompt(), draft.isbn13()));
             validate(reply, draft.tones());
         } catch (RuntimeException e) {
             log.warn("reflection LLM failed, using fallback ({})", e.getClass().getSimpleName());
@@ -117,12 +118,14 @@ public class ReflectionService {
         }
     }
 
-    private ReflectionPrompt withBookCard(ReflectionPrompt prompt) {
+    private ReflectionPrompt withBookCard(ReflectionPrompt prompt, String isbn13) {
         if (!llmClient.usesBookCard()) return prompt;
         BookCard card = bookCardSource.find(prompt.bookTitle(), prompt.bookAuthor()).orElse(null);
         return new ReflectionPrompt(prompt.heroineCode(), prompt.heroineName(), prompt.genreName(), prompt.nickname(),
                 prompt.bookTitle(), prompt.bookAuthor(), prompt.rating(), prompt.reflectionText(),
-                prompt.affectionLevel(), prompt.tones(), card, prompt.bookDescription());
+                prompt.affectionLevel(), prompt.tones(), card, prompt.bookDescription(),
+                debateCardService.getOrCreate(isbn13, prompt.bookTitle(), prompt.bookAuthor(), prompt.bookDescription())
+                        .orElse(null));
     }
 
     private static boolean isRateLimited(RuntimeException e) {
@@ -167,7 +170,7 @@ public class ReflectionService {
         }
     }
 
-    private record Draft(ReflectionPrompt prompt, List<Tone> tones, String hash, boolean sloppy) {
+    private record Draft(ReflectionPrompt prompt, List<Tone> tones, String hash, boolean sloppy, String isbn13) {
     }
 
     private Draft prepare(Long userId, Long userBookId, String text) {
@@ -195,7 +198,7 @@ public class ReflectionService {
         ReflectionPrompt prompt = new ReflectionPrompt(heroine.getCode(), heroine.getName(), heroine.getGenre().getName(),
                 nickname, book.getTitle(), book.getAuthor(), userBook.getRating(), text,
                 policy.level(receiver.getAffection()), tones, null, book.getDescription());
-        return new Draft(prompt, tones, hash, sloppy);
+        return new Draft(prompt, tones, hash, sloppy, book.getIsbn13());
     }
 
     @Transactional
