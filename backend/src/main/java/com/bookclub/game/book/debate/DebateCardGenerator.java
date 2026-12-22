@@ -11,11 +11,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /** 토론거리 생성 프롬프트·응답 스키마·근거 검사. LLM 호출은 하지 않는다 */
@@ -34,6 +36,12 @@ public final class DebateCardGenerator {
             "nonfiction", Map.of("concept", 5, "thesis", 1));
     /** 앵커에 긴 따옴표 인용이 있으면 버린다 (원문 인용 금지) */
     private static final Pattern QUOTE = Pattern.compile("[\"“「『][^\"”」』]{10,}[\"”」』]");
+
+    /** 만화 앵커 완화 검사: 근거 문구의 낱말, 앵커 문장의 낱말 중 자료에 있어야 하는 최소 비율 */
+    static final double MIN_EVIDENCE_WORDS = 0.8;
+    static final double MIN_TEXT_WORDS = 0.6;
+    private static final Pattern PARTICLE = Pattern.compile(
+            "(에게서|에서는|으로는|에게|에서|으로|부터|까지|처럼|보다|과|와|은|는|이|가|을|를|의|에|도|로|만)$");
 
     private DebateCardGenerator() {
     }
@@ -102,6 +110,11 @@ public final class DebateCardGenerator {
 
     /** 모델 JSON → DebateCard. evidence 가 자료에 없는 주장, 한쪽 근거라도 없는 축은 버린다 */
     public static DebateCard parse(JsonNode j, Map<String, String> materials) {
+        return parse(j, materials, reason -> { });
+    }
+
+    /** @param dropped 버려진 앵커마다 사유 한 줄 */
+    public static DebateCard parse(JsonNode j, Map<String, String> materials, Consumer<String> dropped) {
         List<Claim> themes = new ArrayList<>();
         for (JsonNode n : j.path("themes")) {
             Claim c = claim(n, materials);
@@ -130,9 +143,18 @@ public final class DebateCardGenerator {
         List<Anchor> anchors = new ArrayList<>();
         for (JsonNode n : j.path("anchors")) {
             String kind = n.path("kind").asText("");
-            Claim c = claim(n.path("claim"), materials);
-            if (c == null || !limits.containsKey(kind) || QUOTE.matcher(c.text()).find()
-                    || anchors.stream().filter(a -> a.kind().equals(kind)).count() >= limits.get(kind)) continue;
+            String text = line(n.path("claim").path("text"));
+            // 만화는 근거 문구 대신 낱말 검사 (근거가 맞아도 앵커 문장에 없는 장면이 붙으면 버린다)
+            Claim c = "manga".equals(type) ? looseClaim(n.path("claim"), materials) : claim(n.path("claim"), materials);
+            String reason = !limits.containsKey(kind) ? "이 장르에서 안 받는 종류(" + kind + ")"
+                    : c == null ? rejection(n.path("claim"), materials, "manga".equals(type))
+                    : QUOTE.matcher(c.text()).find() ? "긴 따옴표 인용"
+                    : anchors.stream().filter(a -> a.kind().equals(kind)).count() >= limits.get(kind) ? "개수 초과"
+                    : null;
+            if (reason != null) {
+                dropped.accept(reason + ": " + text);
+                continue;
+            }
             anchors.add(new Anchor(kind, spoiler(n), c));
         }
         return new DebateCard(type, themes, axes, misreadings, anchors);
@@ -150,6 +172,50 @@ public final class DebateCardGenerator {
                 .findFirst()
                 .map(e -> new Claim(text, evidence, e.getKey()))
                 .orElse(null);
+    }
+
+    /**
+     * 만화 전용: 근거 문구가 글자 그대로가 아니어도 (앞 글자가 잘려 복사되는 등) 근거의 낱말 대부분과
+     * 앵커 문장의 낱말(인물명·핵심 명사) 과반이 자료에 있으면 받는다. 자료에 없는 장면은 낱말이 안 맞아 버려진다.
+     * 자료 속 낱말만 다시 조합한 거짓 문장까지는 못 거른다.
+     */
+    private static Claim looseClaim(JsonNode n, Map<String, String> materials) {
+        String text = line(n.path("text"));
+        String evidence = line(n.path("evidence"));
+        if (text.isEmpty() || norm(evidence).length() < MIN_EVIDENCE) return null;
+        if (share(text, String.join(" ", materials.values())) < MIN_TEXT_WORDS) return null;
+        // 근거 낱말은 한 자료 안에서 찾는다. 같으면 앞 순서(개요 → 줄거리 → 인물 → 소개글)
+        String source = null;
+        double best = 0;
+        for (Map.Entry<String, String> e : materials.entrySet()) {
+            double s = share(evidence, e.getValue());
+            if (s > best) {
+                best = s;
+                source = e.getKey();
+            }
+        }
+        return best >= MIN_EVIDENCE_WORDS ? new Claim(text, evidence, source) : null;
+    }
+
+    /** words 의 낱말(조사 뗀 2자 이상) 중 material 에 있는 비율. 긴 낱말은 어미가 달라도 맞게 앞부분만 본다 */
+    static double share(String words, String material) {
+        String hay = norm(material);
+        List<String> stems = Arrays.stream(words.split("\\s+"))
+                .map(w -> norm(PARTICLE.matcher(w.replaceAll("\\p{Punct}+$", "")).replaceFirst("")))
+                .filter(w -> w.length() >= 2)
+                .map(w -> w.substring(0, Math.max(2, w.length() - 2)))
+                .toList();
+        return stems.isEmpty() ? 0 : (double) stems.stream().filter(hay::contains).count() / stems.size();
+    }
+
+    private static String rejection(JsonNode n, Map<String, String> materials, boolean loose) {
+        String evidence = line(n.path("evidence"));
+        if (line(n.path("text")).isEmpty()) return "내용 없음";
+        if (norm(evidence).length() < MIN_EVIDENCE) return "근거 문구가 너무 짧음";
+        if (!loose) return "근거 문구가 자료에 없음";
+        String all = String.join(" ", materials.values());
+        return String.format(Locale.ROOT, "핵심어 부족(문장 %.0f%%, 근거 %.0f%%)",
+                100 * share(line(n.path("text")), all), 100 * share(evidence, all));
     }
 
     private static Spoiler spoiler(JsonNode n) {

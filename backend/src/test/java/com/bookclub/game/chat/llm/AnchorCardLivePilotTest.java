@@ -40,7 +40,8 @@ class AnchorCardLivePilotTest {
         StringBuilder table = new StringBuilder("# 앵커·개념 시범 5권 (" + props.model() + ")\n\n");
         StringBuilder compare = new StringBuilder("# 독후감 답장: 앵커 없음 / 있음 (케이스당 1회씩, 표본 1개)\n\n");
 
-        String suffix = System.getenv("PILOT_ONLY") == null ? "" : "-rerun";
+        boolean onOnly = "1".equals(System.getenv("PILOT_ON_ONLY")); // 저장된 raw 로 "앵커 있음" 답장만 다시 (z2c)
+        String suffix = onOnly ? "-z2c" : System.getenv("PILOT_ONLY") == null ? "" : "-rerun";
 
         for (DebateCardLivePilotTest.Pilot p : DebateCardLivePilotTest.PILOTS) {
             String only = System.getenv("PILOT_ONLY"); // 예: "4-how-to-lie" → 결과는 *-rerun.md
@@ -76,8 +77,9 @@ class AnchorCardLivePilotTest {
                 raw = om.readTree(client.generateJson(DebateCardGenerator.prompt(p.title(), p.author(), materials),
                         DebateCardGenerator.schema(om)).orElseThrow());
             }
-            DebateCard full = raw == null ? null : DebateCardGenerator.parse(raw, materials);
-            if (full != null) {
+            java.util.List<String> dropped = new java.util.ArrayList<>();
+            DebateCard full = raw == null ? null : DebateCardGenerator.parse(raw, materials, dropped::add);
+            if (full != null && !onOnly) {
                 Files.writeString(file, om.writerWithDefaultPrettyPrinter().writeValueAsString(Map.of("raw", raw, "card", full)));
             }
             DebateCard anchors = full == null ? null : full.only(false, true);
@@ -99,10 +101,12 @@ class AnchorCardLivePilotTest {
                 }
             }
             table.append('\n');
+            dropped.forEach(r -> table.append("- 버림: ").append(r).append('\n'));
+            table.append('\n');
 
             compare.append("## ").append(p.id()).append(" 『").append(p.title()).append("』 (").append(p.kind()).append(", ")
                     .append(p.heroineName()).append(")\n\n- 독후감: ").append(p.reflection()).append("\n\n");
-            for (boolean on : new boolean[]{false, true}) {
+            for (boolean on : onOnly ? new boolean[]{true} : new boolean[]{false, true}) {
                 compare.append("**").append(on ? "앵커 있음" : "앵커 없음").append("**\n\n");
                 try {
                     calls++;

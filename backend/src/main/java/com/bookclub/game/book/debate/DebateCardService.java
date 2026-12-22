@@ -69,7 +69,8 @@ public class DebateCardService {
             Optional<String> raw = llmClient.generateJson(DebateCardGenerator.prompt(title, author, materials),
                     DebateCardGenerator.schema(om));
             if (raw.isEmpty()) return Optional.empty();
-            DebateCard card = DebateCardGenerator.parse(om.readTree(raw.get()), materials);
+            DebateCard card = DebateCardGenerator.parse(om.readTree(raw.get()), materials,
+                    reason -> log.info("앵커 버림 (isbn {}): {}", isbn13, reason));
             repository.save(new BookDebateCardEntry(isbn13, om.writeValueAsString(card)));
             return Optional.of(card.only(debate, anchor));
         } catch (IOException | RuntimeException e) {

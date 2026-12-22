@@ -216,6 +216,7 @@ public class PromptBuilder {
             };
             // 채팅(markSpoiler=false)은 다 읽었다는 보장이 없어 중반 앵커에 따로 표시
             String mark = !markSpoiler && a.spoiler() == DebateCard.Spoiler.MID ? " (중반: 상대가 먼저 꺼낸 경우만)"
+                    : markSpoiler && a.spoiler() == DebateCard.Spoiler.ENDING ? " (결말: 상대가 독후감에서 먼저 꺼낸 경우만)"
                     : mark(a.spoiler(), markSpoiler);
             sb.append(label).append(mark).append(": ").append(clean(a.claim().text())).append('\n');
         }

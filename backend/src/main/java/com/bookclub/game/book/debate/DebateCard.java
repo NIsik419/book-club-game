@@ -12,7 +12,7 @@ public record DebateCard(String bookType, List<Claim> themes, List<Axis> axes, L
                          List<Anchor> anchors, int version) {
 
     /** 생성 프롬프트·검사 규칙이 바뀌면 올린다. 저장된 카드의 버전이 다르면 다시 만든다 (버전 없는 옛 카드는 0) */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     public static final String PLOT = "줄거리";
 

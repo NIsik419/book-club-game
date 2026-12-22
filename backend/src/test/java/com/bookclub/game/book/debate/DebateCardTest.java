@@ -48,6 +48,25 @@ class DebateCardTest {
     }
 
     @Test
+    void 만화_앵커는_근거가_조금_잘려도_받고_지어낸_장면은_버린다() throws Exception {
+        var json = om.readTree("""
+                {"bookType":"manga","anchors":[
+                 {"kind":"scene","spoiler":"NONE","claim":{"text":"어린 왕자가 사막에서 조종사를 만난다","evidence":"막에 불시착한 조종사가 어린 왕자를 만난다"}},
+                 {"kind":"scene","spoiler":"MID","claim":{"text":"어린 왕자가 화산을 폭발시켜 별을 불태운다","evidence":"막에 불시착한 조종사가 어린 왕자를 만난다"}},
+                 {"kind":"scene","spoiler":"MID","claim":{"text":"조종사가 어린 왕자를 만난다","evidence":"로봇 군단이 지구를 침공한다"}}]}
+                """);
+        var dropped = new java.util.ArrayList<String>();
+
+        DebateCard card = DebateCardGenerator.parse(json, materials, dropped::add);
+
+        assertThat(card.anchors()).extracting(a -> a.claim().text()).containsExactly("어린 왕자가 사막에서 조종사를 만난다");
+        assertThat(dropped).hasSize(2).allMatch(r -> r.startsWith("핵심어 부족"));
+
+        ((com.fasterxml.jackson.databind.node.ObjectNode) json).put("bookType", "novel");
+        assertThat(DebateCardGenerator.parse(json, materials).anchors()).hasSize(2); // 소설은 그대로 근거 문구 일치만 본다
+    }
+
+    @Test
     void 채팅용은_줄거리에서_나온_항목과_결말을_뺀다() throws Exception {
         DebateCard chat = DebateCardGenerator.parse(om.readTree(JSON), materials).spoilerFree();
 
