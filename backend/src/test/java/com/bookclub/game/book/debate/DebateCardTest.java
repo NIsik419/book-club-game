@@ -31,7 +31,10 @@ class DebateCardTest {
               {"question":"줄거리 근거","spoiler":"NONE",
                "pro":{"text":"a","evidence":"마지막에 뱀에게 물린다"},"con":{"text":"b","evidence":"어른들을 위한 동화라고"}}],
              "misreadings":[],
-             "anchors":[{"kind":"ending","spoiler":"NONE","claim":{"text":"결말","evidence":"마지막에 뱀에게 물린다"}}]}
+             "anchors":[{"kind":"scene","spoiler":"ENDING","claim":{"text":"결말","evidence":"마지막에 뱀에게 물린다"}},
+              {"kind":"scene","spoiler":"MID","claim":{"text":"여우와 친해진다","evidence":"관계를 맺는 것이라고 말한다"}},
+              {"kind":"scene","spoiler":"NONE","claim":{"text":"여우가 \\"길들인다는 것은 관계를 맺는 거야\\" 라고 함","evidence":"관계를 맺는 것이라고 말한다"}},
+              {"kind":"concept","spoiler":"NONE","claim":{"text":"소설에는 개념 없음","evidence":"관계를 맺는 것이라고 말한다"}}]}
             """;
 
     @Test
@@ -50,7 +53,7 @@ class DebateCardTest {
 
         assertThat(chat.axes()).extracting(DebateCard.Axis::question).containsExactly("길들임은 책임인가");
         assertThat(chat.themes()).isEmpty();
-        assertThat(chat.anchors()).isEmpty();
+        assertThat(chat.anchors()).extracting(a -> a.claim().text()).containsExactly("여우와 친해진다");
     }
 
     @Test
@@ -60,7 +63,7 @@ class DebateCardTest {
         LlmClient llm = mock(LlmClient.class);
         when(source.findForDebate(any(), any())).thenThrow(new java.io.UncheckedIOException(new java.io.IOException("429")));
 
-        assertThat(new DebateCardService(repo, source, llm, om, true).getOrCreate("9790000000000", "t", "a", "소개글"))
+        assertThat(new DebateCardService(repo, source, llm, om, true, false).getOrCreate("9790000000000", "t", "a", "소개글"))
                 .isEmpty();
         verify(repo, never()).save(any());
         verifyNoInteractions(llm);
@@ -73,11 +76,11 @@ class DebateCardTest {
         LlmClient llm = mock(LlmClient.class);
         when(source.findForDebate(any(), any())).thenReturn(Optional.empty());
 
-        assertThat(new DebateCardService(repo, source, llm, om, false).getOrCreate("9790000000000", "t", "a", "소개글"))
+        assertThat(new DebateCardService(repo, source, llm, om, false, false).getOrCreate("9790000000000", "t", "a", "소개글"))
                 .isEmpty();
         verifyNoInteractions(repo, source, llm);
 
-        DebateCardService on = new DebateCardService(repo, source, llm, om, true);
+        DebateCardService on = new DebateCardService(repo, source, llm, om, false, true);
         when(llm.generateJson(any(), any())).thenReturn(Optional.of(JSON));
         BookDebateCardEntry[] saved = new BookDebateCardEntry[1];
         when(repo.save(any())).thenAnswer(i -> saved[0] = i.getArgument(0));
@@ -86,5 +89,23 @@ class DebateCardTest {
         on.getOrCreate("9790000000000", "t", "a", "어른들을 위한 동화라고 불리는 책이다.");
         assertThat(on.getOrCreate("9790000000000", "t", "a", "어른들을 위한 동화라고 불리는 책이다.")).isPresent();
         verify(llm, times(1)).generateJson(any(), any());
+        assertThat(on.cached("9790000000000").orElseThrow().axes()).isEmpty(); // 토론 축은 꺼져 있음
+    }
+
+    @Test
+    void 버전_없는_옛_카드는_다시_만든다() {
+        BookDebateCardRepository repo = mock(BookDebateCardRepository.class);
+        BookCardSource source = mock(BookCardSource.class);
+        LlmClient llm = mock(LlmClient.class);
+        when(source.findForDebate(any(), any())).thenReturn(Optional.empty());
+        when(llm.generateJson(any(), any())).thenReturn(Optional.of(JSON));
+        when(repo.findById("9790000000000")).thenReturn(Optional.of(new BookDebateCardEntry("9790000000000",
+                "{\"bookType\":\"novel\",\"themes\":[],\"axes\":[],\"misreadings\":[],\"anchors\":[]}")));
+        DebateCardService service = new DebateCardService(repo, source, llm, om, false, true);
+
+        assertThat(service.cached("9790000000000")).isEmpty();
+        service.getOrCreate("9790000000000", "t", "a", "어른들을 위한 동화라고 불리는 책이다.");
+        verify(llm).generateJson(any(), any());
+        verify(repo).save(any());
     }
 }

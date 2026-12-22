@@ -122,8 +122,12 @@ book-card:
   # wikipedia: 한국어 위키백과에서 줄거리·인물 발췌 / none: 카드 없음. 다른 소스는 BookCardSource 구현체를 추가
   source: ${BOOK_CARD_SOURCE:wikipedia}
 
+book-anchor:
+  # ISBN 당 한 번 장면 앵커(소설·만화)·핵심 개념(비문학)을 만들어 답장에 넣음. 켜면 처음 보는 책의 독후감에 LLM 호출이 1회 더 든다
+  enabled: ${BOOK_ANCHOR_ENABLED:false}
+
 book-debate:
-  # ISBN 당 한 번 토론거리(주제·찬반 축·앵커)를 만들어 DB 에 저장. 켜면 처음 보는 책의 독후감에 LLM 호출이 1회 더 든다
+  # ISBN 당 한 번 토론거리(주제·찬반 축)를 만들어 DB 에 저장. 켜면 처음 보는 책의 독후감에 LLM 호출이 1회 더 든다
   enabled: ${BOOK_DEBATE_ENABLED:false}
 
 game:

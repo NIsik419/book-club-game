@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** 토론거리 생성 프롬프트·응답 스키마·근거 검사. LLM 호출은 하지 않는다 */
 public final class DebateCardGenerator {
@@ -23,11 +24,16 @@ public final class DebateCardGenerator {
     static final int MAX_THEMES = 4;
     static final int MAX_AXES = 3;
     static final int MAX_MISREADINGS = 2;
-    static final int MAX_ANCHORS = 10;
     /** 근거 문구의 최소 길이 (공백·기호 제외). 이보다 짧으면 우연히 맞을 수 있다 */
     static final int MIN_EVIDENCE = 8;
     private static final Set<String> TYPES = Set.of("novel", "manga", "nonfiction");
-    private static final Map<String, Integer> ANCHOR_LIMITS = Map.of("relation", 5, "scene", 5, "ending", 1, "arc", 5, "concept", 4);
+    /** 책 종류별로 받는 앵커 종류와 개수. 만화는 서브 담당이라 가볍게 */
+    private static final Map<String, Map<String, Integer>> ANCHOR_LIMITS = Map.of(
+            "novel", Map.of("scene", 5),
+            "manga", Map.of("scene", 3),
+            "nonfiction", Map.of("concept", 5, "thesis", 1));
+    /** 앵커에 긴 따옴표 인용이 있으면 버린다 (원문 인용 금지) */
+    private static final Pattern QUOTE = Pattern.compile("[\"“「『][^\"”」』]{10,}[\"”」』]");
 
     private DebateCardGenerator() {
     }
@@ -64,12 +70,12 @@ public final class DebateCardGenerator {
                 3. themes: 책의 주제 최대 4개.
                 4. axes: 읽은 사람끼리 의견이 갈릴 질문 최대 3개. pro 와 con 은 서로 반대되는 주장 한 문장씩이고 각자 evidence 를 달아. 양쪽 근거가 다 없으면 그 축은 빼. 사실 확인 질문은 안 돼.
                 5. misreadings: 자료로 바로잡을 수 있는 흔한 오해 최대 2개. 확실하지 않으면 빈 배열.
-                6. anchors (장르에 맞게). text 는 네 말로 짧게 요약해. 원문 대사 인용 금지.
-                   - novel: relation(인물 관계) 최대 5, scene(핵심 장면) 3~5, ending(결말 해석 갈림점) 최대 1
-                   - manga: arc(이야기 구간 요약) 최대 5, relation 최대 5, scene(유명 장면·연출, 사실 서술만) 최대 5
-                   - nonfiction: concept(핵심 개념·저자 주장) 최대 4. 반론은 axes 에 넣어.
+                6. anchors (장르에 맞게). text 는 네 말로 요약한 1~2문장. 원문 대사·문장 인용 금지. 자료에 없는 장면·세부 묘사를 덧붙이지 마.
+                   - novel: scene(핵심 장면) 3~5개. 누가 누구와 어떤 관계에서 무엇을 했고 그때 무엇이 달라졌는지 담아.
+                   - manga: scene(시리즈에서 유명한 장면·연출, 사실 서술만) 2~3개까지만.
+                   - nonfiction: concept(핵심 개념 이름과 뜻) 3~5개와 thesis(저자 주장 한 줄) 1개. 자료가 개념 이름만 나열하고 뜻을 설명하지 않으면 그 개념은 만들지 마(네 지식으로 뜻을 채우지 마). thesis 는 저자의 의견이 자료에 있을 때만. 사건·연도 같은 사실은 thesis 가 아니야.
                    자료가 부족하면 적게 만들어. 개수를 채우려고 지어내지 마.
-                7. spoiler: NONE(책 뒤표지에 나올 만한 설정) / MID(중반 전개를 알려 줌) / ENDING(결말·반전·인물의 죽음이나 정체). 헷갈리면 더 높은 쪽.
+                7. spoiler: NONE(책 뒤표지에 나올 만한 초반 설정) / MID(중반 전개를 알려 줌) / ENDING(결말·반전·인물의 죽음이나 정체). 헷갈리면 더 높은 쪽.
                 8. JSON만 출력.
                 """.formatted(title, author == null || author.isBlank() ? "저자 미상" : author, src);
     }
@@ -84,7 +90,7 @@ public final class DebateCardGenerator {
                 + ",\"pro\":" + claim + ",\"con\":" + claim + "},\"required\":[\"question\",\"spoiler\",\"pro\",\"con\"]}},"
                 + "\"misreadings\":{\"type\":\"ARRAY\",\"items\":{\"type\":\"OBJECT\",\"properties\":{\"misreading\":{\"type\":\"STRING\"},\"spoiler\":" + spoiler
                 + ",\"correction\":" + claim + "},\"required\":[\"misreading\",\"spoiler\",\"correction\"]}},"
-                + "\"anchors\":{\"type\":\"ARRAY\",\"items\":{\"type\":\"OBJECT\",\"properties\":{\"kind\":{\"type\":\"STRING\",\"enum\":[\"relation\",\"scene\",\"ending\",\"arc\",\"concept\"]},\"spoiler\":" + spoiler
+                + "\"anchors\":{\"type\":\"ARRAY\",\"items\":{\"type\":\"OBJECT\",\"properties\":{\"kind\":{\"type\":\"STRING\",\"enum\":[\"scene\",\"concept\",\"thesis\"]},\"spoiler\":" + spoiler
                 + ",\"claim\":" + claim + "},\"required\":[\"kind\",\"spoiler\",\"claim\"]}}"
                 + "},\"required\":[\"bookType\",\"themes\",\"axes\",\"misreadings\",\"anchors\"]}";
         try {
@@ -118,16 +124,18 @@ public final class DebateCardGenerator {
                 misreadings.add(new Misreading(m, spoiler(n), c));
             }
         }
+        String type = j.path("bookType").asText("");
+        if (!TYPES.contains(type)) type = "nonfiction";
+        Map<String, Integer> limits = ANCHOR_LIMITS.get(type);
         List<Anchor> anchors = new ArrayList<>();
         for (JsonNode n : j.path("anchors")) {
             String kind = n.path("kind").asText("");
             Claim c = claim(n.path("claim"), materials);
-            if (c == null || !ANCHOR_LIMITS.containsKey(kind) || anchors.size() >= MAX_ANCHORS
-                    || anchors.stream().filter(a -> a.kind().equals(kind)).count() >= ANCHOR_LIMITS.get(kind)) continue;
-            anchors.add(new Anchor(kind, "ending".equals(kind) ? Spoiler.ENDING : spoiler(n), c));
+            if (c == null || !limits.containsKey(kind) || QUOTE.matcher(c.text()).find()
+                    || anchors.stream().filter(a -> a.kind().equals(kind)).count() >= limits.get(kind)) continue;
+            anchors.add(new Anchor(kind, spoiler(n), c));
         }
-        String type = j.path("bookType").asText("");
-        return new DebateCard(TYPES.contains(type) ? type : "nonfiction", themes, axes, misreadings, anchors);
+        return new DebateCard(type, themes, axes, misreadings, anchors);
     }
 
     private static Claim claim(JsonNode n, Map<String, String> materials) {
